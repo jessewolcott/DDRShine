@@ -32,6 +32,7 @@ def find(rec, clip):
     corr = np.fft.irfft(R * C, size)[len(clip) - 1:len(rec)]
     # normalize by the local energy of the recording
     e = np.sqrt(np.convolve(rec ** 2, np.ones(len(clip)), "valid")) * np.sqrt((clip ** 2).sum()) + 1e-9
+    e[e < 0.05 * np.median(e[e > 1]) if (e > 1).any() else e < 1] = np.inf   # ignore silence
     k = min(len(corr), len(e))
     score = corr[:k] / e[:k]
     i = int(np.argmax(score))

@@ -25,7 +25,9 @@ import tim  # noqa: E402
 
 ART = (("th", "_th.tim", "banner.png", (256, 80)), ("ta", "_ta.tim", "banner_small.png", (128, 40)),
        ("nm", "_nm.tim", "title.png", (192, 32)), ("bk", "_bk.cmt", "bg.png", (320, 240)))
-# Extreme's series bits (mdb.SERIES_BITS): title colour class by origin
+# Extreme's series bits (mdb.SERIES_BITS) by origin. Recorded as series_origin only: in MAME an
+# imported song with an older mix's bit (0x200-0x8000) never showed on the song wheel, and with
+# 0x100 ("new in EXTREME") it did (2026-12-19, HOT LIMIT, b5 build). Cause not found.
 SERIES = {1: 0x200, 2: 0x400, 3: 0x800, 4: 0x1000, 5: 0x2000, 6: 0x4000, 7: 0x8000}
 # Audio budget (tools/remaster.py: the I/O board preload cache holds every preloaded preview plus
 # the largest full track). Mix songs' previews are streamed like full tracks (not preloaded), so
@@ -333,7 +335,7 @@ def convert(ws, entry, template="radu"):
                artist=meta.get("artist", ""),
                ratings={st: {sl: f for sl, f in v.items() if sl != "beginner"} for st, v in meta["ratings"].items()},
                bpm_display=[meta["bpm_min"], meta["bpm_max"]], kind="mix", mix=meta["mix"],
-               mix_name=meta["mix_name"], mix_code=meta["code"], series_flag=SERIES.get(int(meta["mix_order"]), 0x100),
+               mix_name=meta["mix_name"], mix_code=meta["code"], series_flag=0x100, series_origin=SERIES.get(int(meta["mix_order"])),
                long=bool(meta.get("long")), filled=filled, preview_priority=PREVIEW_STREAMED, onset_lag_ms=round(lag, 1),
                check="PASS" if not problems else "FAIL", problems=problems, warnings=warnings,
                ratings_estimated=meta.get("ratings_estimated", False), source=src)
