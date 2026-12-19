@@ -82,11 +82,16 @@ python tools/ddrshine.py test --song <code> --wav      # select and play that so
   `DAT/` (moving the directory when it grows), and verifies every new file reads back.
 - When the record order changes, the build disables Clarity's boot-time write into record 141
   and puts that rating in `suns`'s record instead.
-- New songs reuse a stock song's background-movie script (`--template`, default: the shortest
-  stock song at least as long). Groove radar values are 0 for now.
+- A song folder's video becomes background clips under free disc clip names (`docs/sm-import.md`,
+  "Videos"); without one, a song reuses a stock song's movie script (`--template`).
+- Groove radar values are computed from the charts (`radar.py`, fitted to the stock songs).
+- `add` also measures where the music's beats fall against the notes (`onsets.py`) and warns
+  when a `.sm` offset looks wrong.
+- `build --unlocks stock` brings back EXTREME's play-count unlocks (`docs/unlocks.md`).
 - Limits: 248 songs (song id), 499 audio-table entries, flash space (`docs/song-cap.md`).
 - Tested in MAME (2026-12-19): two stock songs removed, three StepMania songs added; the new
   songs appear on the wheel with their banners, and KUNG FU FIGHTING played to the result screen
-  with its own audio. Note timing against the audio wasn't measured in the game.
+  with its own audio. `tools/synctest.py` autoplays a chart in MAME: imports are judged within
+  about 6 ms of stock songs against the music (`docs/sm-import.md`, "Sync in the game").
 - `test --song` finds the song by watching the highlighted-song id at RAM `0x800ebf44` (found by
   matching wheel banners against RAM dumps), because the wheel's start position varies by run.

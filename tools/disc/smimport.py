@@ -265,6 +265,7 @@ class ImportResult:
     art: dict = field(default_factory=dict)    # th/ta/nm/bk -> PIL image
     tims: dict = field(default_factory=dict)   # th/ta/nm/bk -> TIM bytes
     video: str = None
+    video_start: float = None                  # game-audio seconds at which the video's first frame plays
     warnings: list = field(default_factory=list)
     filled: dict = field(default_factory=dict)  # slot filled -> slot copied from
     ratings: dict = field(default_factory=dict)  # mdb feet: {"single": {"basic": 1..10, ...}, "double": ...}; 0 = no chart
@@ -587,19 +588,24 @@ def convert(sm_path, template=None, *, mdb_dir=DEFAULT_MDB, audio_duration=None,
     if pad < 0:
         warnings.append(f"audio trimmed by {-pad:.3f} s at the start")
 
-    video = None
+    video, video_start = None, None
     for item in song.tag("BGCHANGES").split(","):
         parts = item.split("=")
         if len(parts) > 1 and parts[1].strip().lower().endswith(VIDEO_EXT):
             video = os.path.join(song.folder, parts[1].strip())
+            try:   # the video starts at this beat; in game-audio seconds:
+                video_start = float(timing.time(Fraction(parts[0].strip()))) + pad
+            except (ValueError, ZeroDivisionError):
+                video_start = pad
             break
     if video is None:
         for key in ("BACKGROUND", "PREVIEWVID"):
             if song.tag(key).lower().endswith(VIDEO_EXT):
                 video = os.path.join(song.folder, song.tag(key))
+                video_start = pad          # plays from the start of the music
 
     res = ImportResult(c, data, title, artist, meters, plan, K, grid, os.path.basename(tdir),
-                       video=video, warnings=_dedupe(warnings), filled=filled)
+                       video=video, video_start=video_start, warnings=_dedupe(warnings), filled=filled)
     for style in ("single", "double"):
         res.ratings[style] = {}
         for d in ("basic", "difficult", "expert", "challenge"):
@@ -858,21 +864,29 @@ def _nm_template(tpl):
 
 
 # ---------------------------------------------------------------- output
+LAME_DELAY = 1105   # samples from encoder input to raw decoder output (576 encoder + 529 decoder)
+
+
 def render_audio(plan: AudioPlan, full_out, preview_out=None, bitrate="160k"):
     """Apply the plan with ffmpeg: 44.1 kHz stereo MP3, padded/trimmed; preview with fades."""
     if not plan.source:
         raise ImportError_("no source audio")
-    n = round(abs(plan.pad) * 44100)
-    if plan.pad >= 0:
+    # The arcade's decoder plays the raw MPEG stream: it doesn't skip a LAME "Info" frame or the
+    # encoder delay the way ffmpeg does (measured in MAME: imported songs judged ~50 ms late).
+    # So write no Info frame and start the source LAME_DELAY samples early: the raw decoded
+    # stream then has the song's first sample at time 0, like Konami's untagged files.
+    n = round(plan.pad * 44100) - LAME_DELAY
+    if n >= 0:
         af = f"aresample=44100,adelay=delays={n}S:all=1"
     else:
-        af = f"aresample=44100,atrim=start_sample={n},asetpts=N/SR/TB"
-    base = ["ffmpeg", "-y", "-v", "error", "-i", plan.source, "-vn", "-ac", "2", "-ar", "44100", "-c:a", "libmp3lame", "-b:a", bitrate]
+        af = f"aresample=44100,atrim=start_sample={-n},asetpts=N/SR/TB"
+    base = ["ffmpeg", "-y", "-v", "error", "-i", plan.source, "-vn", "-ac", "2", "-ar", "44100", "-c:a", "libmp3lame",
+            "-b:a", bitrate, "-write_xing", "0"]
     subprocess.run(base + ["-af", af, full_out], check=True)
     if preview_out:
         L = plan.preview_length
         subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", f"{plan.preview_start:.3f}", "-t", f"{L:.3f}", "-i", full_out,
-                        "-ac", "2", "-ar", "44100", "-c:a", "libmp3lame", "-b:a", bitrate,
+                        "-ac", "2", "-ar", "44100", "-c:a", "libmp3lame", "-b:a", bitrate, "-write_xing", "0",
                         "-af", f"afade=t=in:d=0.3,afade=t=out:st={max(0, L - 1.5):.3f}:d=1.5", preview_out], check=True)
 
 
@@ -892,6 +906,7 @@ def write_song(res: ImportResult, out_dir, code, audio=True):
     meta = dict(code=code, title=res.title, artist=res.artist, meters=res.meters, ratings=res.ratings,
                 bpm_display=res.bpm_display, measure_shift=res.measure_shift,
                 grid=res.grid, template=res.template, audio=res.audio.as_dict(), video=res.video,
+                video_start=res.video_start,
                 filled=res.filled, end=max(p for p, e in res.csq.events if e == 0x0402),
                 csq_bytes=len(res.csq_bytes), warnings=res.warnings)
     with open(os.path.join(out_dir, "import.json"), "w", encoding="utf-8") as f:

@@ -101,3 +101,42 @@ rating field.
   missing Beginner chart, and LAME's encoder delay (about 25 ms of leading silence that the
   hardware decoder may not skip).
 - `memo`: what the game does past the last tempo point.
+
+## Sync in the game (measured 2026-12-19)
+
+`tools/synctest.py` plays a chart in MAME by pressing every note at its time, measured from where
+the song's audio really starts in the recording. Then it reads the judgments on the result screen.
+
+- **MP3 encoding fix.** LAME writes an "Info" frame and 1,105 samples of encoder delay. ffmpeg
+  skips both; the arcade's decoder plays them, so the first imports reached the game ~51 ms late
+  (every step GREAT + SLOW). `render_audio` now writes no Info frame (`-write_xing 0`) and starts
+  the source 1,105 samples early, so the raw decoded stream starts with the song's first sample.
+- **Result.** The game's judging centre, compared with the beats as heard (onsets, `onsets.py`):
+
+  | Song | Beats vs notes | Judging centre vs notes | Judged after the beat |
+  |---|---|---|---|
+  | ichi (stock) | +38 ms | ≈ +63 ms (+50: 33 Fast, +75: 28 Slow) | ≈ 25 ms |
+  | KUNG FU FIGHTING (import) | −23 ms | ≈ −4 ms (0 ms: 72 Marvelous, 3 Slow) | ≈ 19 ms |
+
+  So an imported song is judged within about 6 ms of a stock song against the music: inside the
+  Marvelous window. The bitrate doesn't matter (112 and 160 kbps measured the same).
+- **Harness latency.** Pressing exactly at the recorded audio grades the stock song C (all GREAT +
+  FAST). `synctest.py` therefore presses 50 ms later by default (`--latency-ms`).
+- **Import check.** `library add` measures where the music's beats fall against the notes. The
+  imports median is −14 ms (12 of 13 songs within −26..+9 ms). It warns beyond ±45 ms: Butterfly's
+  `.sm` has no `#OFFSET` and its beats land +188 ms from the notes, so it's off in StepMania too.
+
+## Videos
+
+A song folder's video (the first video in `#BGCHANGES`, else `#BACKGROUND`) becomes background
+movies (`tools/disc/songmovie.py`):
+
+- At `library add`, the song is cut into 8 measure-aligned parts and one 80-frame clip is encoded
+  per part. Each clip covers up to 8 s of the video from where that part starts (12 beats at 116
+  BPM), and it loops beat-locked (op 4) until the next part.
+- At `build`, songs get clip names from a free pool, since new names need a program patch. The
+  pool is the 4 disc clips no stock song uses (`jsbapa jsrera jstera juhmsa`), plus every clip used
+  only by removed songs. Names are shared out evenly; a song with fewer names than parts reuses
+  clips. A song that gets none keeps its template's stock movies.
+- Tested in MAME: That's The Way (I Like It) on Light played its own video across 4 clips.
+

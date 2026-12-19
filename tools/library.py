@@ -23,7 +23,12 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "disc"))
 
+import csq  # noqa: E402
 import mdb as mdbmod  # noqa: E402
+import onsets  # noqa: E402
+import radar  # noqa: E402
+import sbs  # noqa: E402
+import songmovie  # noqa: E402
 import smimport  # noqa: E402
 
 SONG_FILES = ("all.csq", "{c}_th.tim", "{c}_ta.tim", "{c}_nm.tim", "{c}_bk.cmt")
@@ -36,6 +41,7 @@ FULL_PRIORITY = 0xFF                   # as on every stock full track (streamed,
 SUNS_RECORD = 141                      # Clarity's boot hook writes a rating into this record
 SUNS_RATING = 0x8744                   # ... this value, into +0x1c (sw at 0x8003a7e8)
 SUNS_STORE = 0x8003a7e8
+UNLOCK_STORE = 0x8003a7fc   # Clarity's boot hook: sw 0xffffffff to the unlock mask 0x8014ba9c
 DEFAULT_TEMPLATE = "radu"              # record fields copied for new songs (icon, unk_0a, flags)
 
 
@@ -130,6 +136,23 @@ def _convert(ws, entry):
     r = subprocess.run(cmd, capture_output=True, text=True)
     open(os.path.join(built, "check.txt"), "w", encoding="utf-8").write(r.stdout + r.stderr)
     meta["check"] = "PASS" if "RESULT: PASS" in r.stdout else "FAIL"
+    # sync against the music itself (independent of the chart's offset bookkeeping)
+    lag, strength = onsets.lag_ms(os.path.join(built, "full.mp3"), open(os.path.join(built, "all.csq"), "rb").read())
+    meta["onset_lag_ms"] = round(lag, 1)
+    if strength >= 3 and abs(lag - SM_LAG_MS) > SYNC_TOLERANCE_MS:
+        meta["warnings"].append(f"sync: the music's beats land {lag:+.0f} ms from the notes (imports usually "
+                                f"{SM_LAG_MS:+.0f} ms): the .sm offset looks wrong; fix #OFFSET and refresh")
+    # the song's own video, as background clips (encoded now; clip names are given out at build)
+    video = meta.get("video")
+    if video:
+        orig = os.path.join(entry["source"], os.path.basename(video))
+        if os.path.isfile(orig) and meta.get("video_start") is not None:
+            try:
+                songmovie.encode(orig, open(os.path.join(built, "all.csq"), "rb").read(), meta["video_start"],
+                                 os.path.join(built, "movie"))
+                meta["movie"] = "movie/movie.json"
+            except (SystemExit, subprocess.CalledProcessError) as e:
+                meta["warnings"].append(f"video not encoded: {e}")
     json.dump(meta, open(os.path.join(built, "import.json"), "w", encoding="utf-8"), indent=2, ensure_ascii=False)
     return meta
 
@@ -210,8 +233,14 @@ class Plan:
         self.add_files = {}          # flash name -> (decoded bytes, flags, device)
         self.add_dats = {}           # "NAME.DAT" -> (plain mp3 bytes, (k1, k2, k3))
         self.patch_suns = False      # disable Clarity's record-141 write
+        self.movies = {}             # "NAME.SBS" (in MOV/) -> clip bytes
         self.problems = []
         self.summary = []
+
+
+SM_LAG_MS = -14.0          # onsets vs notes, median of 12 good StepMania imports (tools/disc/onsets.py)
+SYNC_TOLERANCE_MS = 45.0
+RADAR_SLOTS = ("basic", "difficult", "expert", "challenge")
 
 
 def plan(ws, mp3_tab_bytes):
@@ -247,6 +276,12 @@ def plan(ws, mp3_tab_bytes):
         for style in ("single", "double"):
             for slot, feet in meta["ratings"].get(style, {}).items():
                 rec.set_rating(style, slot, min(int(feet), 15))
+        chart = csq.parse(open(os.path.join(built, "all.csq"), "rb").read())
+        for ch in chart.charts:
+            if ch.difficulty in RADAR_SLOTS and ch.style in ("single", "double"):
+                vals = radar.compute(chart, ch)
+                for k in range(5):
+                    rec.radar[k][("single", "double").index(ch.style)][RADAR_SLOTS.index(ch.difficulty)] = vals[k]
         m.add(rec)
         for f in SONG_FILES:
             name = f.format(c=code)
@@ -262,6 +297,8 @@ def plan(ws, mp3_tab_bytes):
             p.add_dats[f"{_mp3_name(e)}.DAT"] = (open(os.path.join(built, fname), "rb").read(), keys)
         p.summary.append(f"+ {code}  {meta['title']} / {meta['artist']}  (check {meta.get('check')})")
 
+    _plan_movies(ws, lib, m, p)
+
     suns_after = next((i for i, r in enumerate(m.records) if r.code == "suns"), None)
     if suns_after != suns_before or suns_before != SUNS_RECORD:
         p.patch_suns = True
@@ -273,6 +310,69 @@ def plan(ws, mp3_tab_bytes):
     p.mdb = m.build()
     p.mp3_tab = build_mp3_tab(ents)
     return p
+
+
+def _nop(img, addr, expect, what):
+    off = 0x80800 + (addr - 0x80010000)
+    word = struct.unpack_from("<I", img, off)[0]
+    if word == 0:
+        return
+    if word != expect:
+        raise SystemExit(f"unexpected instruction {word:#x} at {addr:#x}; not patching {what}")
+    struct.pack_into("<I", img, off, 0)
+
+
+def patch_unlocks(img: bytearray):
+    """NOP Clarity's 'unlock everything' store, so Extreme's own unlock progression runs:
+    the mask lives in RTC NVRAM, each of 30 stages opens after 600-750 plays (table at
+    0x800173e0), and songs with mdb unlock_stage n need bit n-1."""
+    _nop(img, UNLOCK_STORE, 0xAC24BA9C, "the unlock store")
+
+
+def free_clips(ws, lib):
+    """Disc clip names an imported song may take: no stock song uses them, or only removed ones do."""
+    mdb_dir = os.path.join(ws, "files", "data", "mdb")
+    kept, removed = set(), set()
+    for r in stock_mdb(ws).songs():
+        path = os.path.join(mdb_dir, r.code, "all.csq")
+        if os.path.isfile(path):
+            (removed if r.code in lib["remove"] else kept).update(sbs.song_movies(open(path, "rb").read())[2])
+    return list(songmovie.UNUSED_CLIPS) + sorted(removed - kept - set(songmovie.UNUSED_CLIPS))
+
+
+def _plan_movies(ws, lib, m, p):
+    """Give imported songs with a video clip names from the free pool, evenly, and write their
+    movie scripts. A song that gets none keeps its template's script (stock clips)."""
+    wants = []
+    for a in lib["add"]:
+        built = os.path.join(song_dir(ws, a["code"]), "built")
+        mj = os.path.join(built, "movie", "movie.json")
+        if os.path.isfile(mj):
+            wants.append((a["code"], built, json.load(open(mj))))
+    if not wants:
+        return
+    pool = free_clips(ws, lib)
+    share = {code: 0 for code, _, _ in wants}
+    left = len(pool)
+    while left and any(share[c] < min(len(mv["clips"]), 10) for c, _, mv in wants):
+        for code, _, mv in wants:
+            if left and share[code] < min(len(mv["clips"]), 10):
+                share[code] += 1
+                left -= 1
+    it = iter(pool)
+    for code, built, mv in wants:
+        k = share[code]
+        if k == 0:
+            p.summary.append(f"  {code}: no free movie clip names left; it uses its template's movies")
+            continue
+        names = [next(it) for _ in range(k)]
+        body, use = songmovie.script(mv, names)
+        key = f"data/mdb/{code}/all.csq"
+        data, flags, dev = p.add_files[key]
+        p.add_files[key] = (songmovie.set_script(data, body), flags, dev)
+        for n, ci in zip(names, use):
+            p.movies[n.upper() + ".SBS"] = open(os.path.join(built, "movie", mv["clips"][ci]["file"]), "rb").read()
+        p.summary.append(f"  {code}: video in {k} clip{'s' if k > 1 else ''} ({', '.join(names)})")
 
 
 def patch_program(img: bytearray):

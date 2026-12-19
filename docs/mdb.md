@@ -68,7 +68,11 @@ Checked against `csq.py` note, jump and freeze counts on 10 songs:
 | 4 | 0x68 | 0 when the chart has no freezes | **Freeze** |
 
 Which of these the on-screen radar points correspond to hasn't been checked in MAME (inferred).
-Charts for new songs need computed values. A formula fitted to these data is still to do.
+Formulas fitted to all 1,416 stock charts are in `tools/disc/radar.py` (L = seconds from the
+0x202 event to the 0x402 event). Voltage = most notes in any 4 beats × average BPM / 4; stream =
+notes per minute; air = rows with 2+ arrows per minute; freeze = share of the beats under a freeze
+× 10000. Each is within about 1% of the stored value on most charts. Chaos is a fitted weighting
+of off-beat notes per minute (median error 13%). `library` fills these in for imported songs.
 
 ### Flags (`+0x24`)
 

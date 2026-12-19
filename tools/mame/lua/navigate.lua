@@ -5,6 +5,10 @@
 --            DDRS_SHOT_EVERY, DDRS_SHOT_FROM, DDRS_STOP
 -- DDRS_TARGET_ID: scroll only until the highlighted song (u32 at 0x800ebf44, found by RAM
 --   search) is this song id, then go back to pressing Start (selects it).
+-- DDRS_PLAY_FILE: autoplay. Lines "seconds arrowmask hold_seconds" (single: 1 L, 2 D, 4 U, 8 R);
+--   times count from DDRS_PLAY_DELAY seconds after the target song is found.
+-- DDRS_HARDER: after the target song is highlighted, double-tap Down this many times (one
+--   difficulty step each) before Start. Beginner shows no movie.
 -- DDRS_DUMP_DIR: also write main RAM (4 MB) to <dir>/ram_NNNN.bin with each snapshot.
 local P = manager.machine.ioport.ports
 P[":IN1"].fields["Start Up Device"].user_value = 0
@@ -34,6 +38,17 @@ local coined = false
 local dump_dir = os.getenv("DDRS_DUMP_DIR")
 local target = tonumber(os.getenv("DDRS_TARGET_ID") or "0")
 local SELECTED_SONG = 0x800ebf44
+local harder = tonumber(os.getenv("DDRS_HARDER") or "0")
+local taps = {}
+local play_file = os.getenv("DDRS_PLAY_FILE")
+local play_delay = tonumber(os.getenv("DDRS_PLAY_DELAY") or "0")
+local notes, ni, play_base = {}, 1, nil
+if play_file then
+  for line in io.lines(play_file) do
+    local a, b, c = line:match("([%d%.%-]+)%s+(%d+)%s+([%d%.]+)")
+    if a then table.insert(notes, {tonumber(a), tonumber(b), tonumber(c)}) end
+  end
+end
 local dumps = 0
 emu.register_frame_done(function()
   local t = manager.machine.time:as_double()
@@ -49,12 +64,26 @@ emu.register_frame_done(function()
      manager.machine.devices[":maincpu"].spaces["program"]:read_u32(SELECTED_SONG) == target then
     print(string.format("ddrshine: song %d highlighted at %.1f s", target, t))
     r_until = t; next_start = t + 1.0; mash_from = t + 15; start_until = t + 40
+    if play_file then play_base = t + play_delay; mash_from = 1e9 end
+    for k = 0, harder - 1 do
+      table.insert(taps, t + 0.4 + 0.8 * k); table.insert(taps, t + 0.55 + 0.8 * k)
+    end
+    if harder > 0 then next_start = t + 1.0 + 0.8 * harder end
   end
   if t >= r_from and t < r_until and t >= next_right then press(right, t, 0.12); next_right = t + tonumber(os.getenv("DDRS_RIGHT_EVERY") or "1.5") end
   if t >= mash_from then
     mash_frame = mash_frame + 1
     local v = (mash_frame % 4 < 2) and 1 or 0
     for _, a in ipairs(arrows) do a:set_value(v) end
+  end
+  while #taps > 0 and t >= taps[1] do press(arrows[2], t, 0.06); table.remove(taps, 1) end
+  if play_base then
+    while ni <= #notes and t >= play_base + notes[ni][1] do
+      for b = 0, 3 do
+        if notes[ni][2] & (1 << b) ~= 0 then press(arrows[b + 1], t, math.max(0.05, notes[ni][3])) end
+      end
+      ni = ni + 1
+    end
   end
   if t >= nextshot and dump_dir then
     local mem = manager.machine.devices[":maincpu"].spaces["program"]

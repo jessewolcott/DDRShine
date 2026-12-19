@@ -332,6 +332,9 @@ def cmd_build(args):
     if p.patch_suns:
         library.patch_program(imgs[0])
         report["changed"].append("program: Clarity's record-141 write disabled")
+    if args.unlocks == "stock":
+        library.patch_unlocks(imgs[0])
+        report["changed"].append("program: Clarity's unlock-all disabled (Extreme's unlock progression)")
     ck_off = ck_entry["sector"] * SECTOR
     old_ck = bytes(imgs[0][ck_off:ck_off + ck_entry["size"]])
     checksum.regenerate(imgs[0], bytes(imgs[1]), old_ck, ck_off)
@@ -362,6 +365,9 @@ def cmd_build(args):
         enc = k573mp3.encrypt(new, *k573mp3.keys_from_entry(bytes.fromhex(a["key"])))
         iso.replace(f"DAT/{a['dat']}.DAT", enc)
         report["changed"].append("audio/" + a["path"])
+    for name, clip in p.movies.items():
+        iso.replace(f"MOV/{name}", clip)
+        report["changed"].append(f"MOV/{name}")
     if p.add_dats:
         import iso9660
         iso9660.add_files(iso, "DAT", {n: k573mp3.encrypt(d, *keys) for n, (d, keys) in p.add_dats.items()})
@@ -412,8 +418,9 @@ def cmd_test(args):
         for k, v in (("DDRS_COIN_AT", "110"), ("DDRS_START_EVERY", "3"), ("DDRS_START_UNTIL", "138"),
                      ("DDRS_RIGHT_FROM", "142"), ("DDRS_RIGHT_UNTIL", "400"), ("DDRS_RIGHT_EVERY", "1.0")):
             env.setdefault(k, v)
-    subprocess.run(common + extra + ["-snapname", "play_%i", "-autoboot_script", script],
-                   cwd=MAME_DIR, env=env, check=True, capture_output=True, timeout=1200)
+    r = subprocess.run(common + extra + ["-snapname", "play_%i", "-autoboot_script", script],
+                       cwd=MAME_DIR, env=env, check=True, capture_output=True, timeout=1200, text=True)
+    open(os.path.join(out, "mame_play.log"), "w").write(r.stdout + r.stderr)
     from PIL import Image
     shots = sorted(f for f in os.listdir(snaps) if f.startswith("play_"))
     ims = [Image.open(os.path.join(snaps, f)).convert("RGB") for f in shots]
@@ -477,6 +484,8 @@ def main():
     b.add_argument("--workspace", default=DEFAULT_WS)
     b.add_argument("--out", default=DEFAULT_OUT)
     b.add_argument("--no-chd", action="store_true")
+    b.add_argument("--unlocks", choices=("all", "stock"), default="all",
+                   help="all: Clarity's everything-unlocked (default); stock: Extreme's play-count unlocks")
     lb = sub.add_parser("library", help="list / add / remove / refresh / restore songs")
     lb.add_argument("action", choices=["list", "add", "remove", "refresh", "restore"])
     lb.add_argument("items", nargs="*", help="StepMania song folders (add) or song codes")
