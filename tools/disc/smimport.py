@@ -36,7 +36,8 @@ import csq  # noqa: E402
 import tim  # noqa: E402
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-DEFAULT_MDB = os.path.join(REPO, "Source", "workspace", "files", "data", "mdb")
+SOURCE = os.environ.get("DDRSHINE_SOURCE") or os.path.join(REPO, "Source")   # data folder (git-ignored)
+DEFAULT_MDB = os.path.join(SOURCE, "workspace", "files", "data", "mdb")
 
 MEASURE = csq.MEASURE            # positions per measure
 BEAT = MEASURE // 4              # positions per beat

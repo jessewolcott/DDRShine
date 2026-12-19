@@ -24,6 +24,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
+SOURCE = os.environ.get("DDRSHINE_SOURCE") or os.path.join(REPO, "Source")   # data folder (git-ignored)
 sys.path.insert(0, os.path.join(HERE, "disc"))
 import csq  # noqa: E402
 import mdb as mdbmod  # noqa: E402
@@ -116,7 +117,7 @@ def main():
     ap.add_argument("--build", required=True, help="build folder with 8GP, 8C and ddrshine.chd")
     ap.add_argument("--song", required=True)
     ap.add_argument("--chart", default="single/beginner")
-    ap.add_argument("--workspace", default=os.path.join(REPO, "Source", "workspace"))
+    ap.add_argument("--workspace", default=os.path.join(SOURCE, "workspace"))
     ap.add_argument("--delay", type=float, help="skip calibration: seconds from highlight to audio start")
     ap.add_argument("--seconds", type=int, default=420)
     ap.add_argument("--latency-ms", type=float, default=50.0,

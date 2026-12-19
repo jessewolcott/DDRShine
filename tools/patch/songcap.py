@@ -26,6 +26,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
+SOURCE = os.environ.get("DDRSHINE_SOURCE") or os.path.join(REPO, "Source")
 sys.path.insert(0, os.path.join(REPO, "tools", "disc"))
 
 EXE_OFFSET = 0x80000          # PS-X EXE header in 8GP
@@ -208,15 +209,15 @@ def main():
     ap = sub.add_parser("apply")
     ap.add_argument("input")
     ap.add_argument("output")
-    ap.add_argument("--card", default=os.path.join(REPO, "Source", "workspace", "base", "8C"))
+    ap.add_argument("--card", default=os.path.join(SOURCE, "workspace", "base", "8C"))
     ap.add_argument("--patch", nargs="+", default=["mp3tab"], choices=list(PATCHES))
     b = sub.add_parser("build")
-    b.add_argument("--base", default=os.path.join(REPO, "Source", "workspace", "base"))
-    b.add_argument("--iso", default=os.path.join(REPO, "Source", "clarity-with-stage2-cd.iso"))
-    b.add_argument("--out", default=os.path.join(REPO, "Source", "agents", "songcap", "build"))
+    b.add_argument("--base", default=os.path.join(SOURCE, "workspace", "base"))
+    b.add_argument("--iso", default=os.path.join(SOURCE, "clarity-with-stage2-cd.iso"))
+    b.add_argument("--out", default=os.path.join(SOURCE, "agents", "songcap", "build"))
     b.add_argument("--patch", nargs="*", default=["mp3tab"], choices=list(PATCHES))
     t = sub.add_parser("test")
-    t.add_argument("--out", default=os.path.join(REPO, "Source", "agents", "songcap", "build"))
+    t.add_argument("--out", default=os.path.join(SOURCE, "agents", "songcap", "build"))
     t.add_argument("--seconds", type=int, default=300)
     t.add_argument("--wav", action="store_true")
     a = p.parse_args()

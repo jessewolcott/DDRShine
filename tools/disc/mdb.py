@@ -313,7 +313,8 @@ def audio_key(code: str) -> str:
 def _default_path():
     import os
     here = os.path.dirname(os.path.abspath(__file__))
-    return os.path.join(here, "..", "..", "Source", "workspace", "files", "data", "mdb", "mdb.bin")
+    src = os.environ.get("DDRSHINE_SOURCE") or os.path.join(here, "..", "..", "Source")
+    return os.path.join(src, "workspace", "files", "data", "mdb", "mdb.bin")
 
 
 def _selftest(path):

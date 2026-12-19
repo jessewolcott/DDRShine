@@ -23,6 +23,7 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
+SOURCE = os.environ.get("DDRSHINE_SOURCE") or os.path.join(REPO, "Source")   # data folder (git-ignored)
 sys.path.insert(0, os.path.join(HERE, "disc"))
 
 from ddrfs import FlashFS, khash, crypt, TABLE_START  # noqa: E402
@@ -32,9 +33,9 @@ import checksum  # noqa: E402
 from map_disc import SHARED_NAMES, SONG_FILES, song_codes, mp3_table, song_audio  # noqa: E402
 import k573mp3  # noqa: E402
 
-DEFAULT_ISO = os.path.join(REPO, "Source", "clarity-with-stage2-cd.iso")
-DEFAULT_WS = os.path.join(REPO, "Source", "workspace")
-DEFAULT_OUT = os.path.join(REPO, "Source", "build")
+DEFAULT_ISO = os.path.join(SOURCE, "clarity-with-stage2-cd.iso")
+DEFAULT_WS = os.path.join(SOURCE, "workspace")
+DEFAULT_OUT = os.path.join(SOURCE, "build")
 MAME_DIR = os.environ.get("DDRSHINE_MAME", r"H:\Github\mame")
 SECTOR = 0x800
 ONBOARD_RESERVED_BELOW = 0x100      # boot area (sectors) - never allocate new files here

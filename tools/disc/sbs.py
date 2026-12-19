@@ -26,6 +26,7 @@ import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
+SOURCE = os.environ.get("DDRSHINE_SOURCE") or os.path.join(REPO, "Source")   # data folder (git-ignored)
 sys.path.insert(0, HERE)
 
 WIDTH, HEIGHT = 304, 176
@@ -82,8 +83,8 @@ def _ffmpeg():
 
 def _psxavenc(explicit=None):
     for cand in (explicit, os.environ.get("PSXAVENC"), shutil.which("psxavenc"),
-                 os.path.join(REPO, "Source", "tools", "psxavenc", "psxavenc.exe"),
-                 os.path.join(REPO, "Source", "agents", "movies", "tools", "psxavenc-dl", "x", "bin", "psxavenc.exe")):
+                 os.path.join(SOURCE, "tools", "psxavenc", "psxavenc.exe"),
+                 os.path.join(SOURCE, "agents", "movies", "tools", "psxavenc-dl", "x", "bin", "psxavenc.exe")):
         if cand and os.path.exists(cand):
             return cand
     raise SystemExit("psxavenc not found: download psxavenc-windows.zip from "
@@ -202,7 +203,7 @@ def main():
     a.add_argument("--start", type=float, default=0.0); a.add_argument("--speed", type=float, default=1.0)
     a.add_argument("--frames", type=int, default=FRAMES); a.add_argument("--fit", choices=["crop", "pad", "stretch"], default="crop")
     a.add_argument("--psxavenc")
-    a = sub.add_parser("songs"); a.add_argument("--workspace", default=os.path.join(REPO, "Source", "workspace"))
+    a = sub.add_parser("songs"); a.add_argument("--workspace", default=os.path.join(SOURCE, "workspace"))
     a.add_argument("--code")
     a = sub.add_parser("replace"); a.add_argument("iso"); a.add_argument("name"); a.add_argument("file")
     args = p.parse_args()

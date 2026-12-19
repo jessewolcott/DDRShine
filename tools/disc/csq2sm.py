@@ -21,8 +21,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import csq  # noqa: E402
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-DEFAULT_MDB = os.path.join(REPO, "Source", "workspace", "files", "data", "mdb")
-DEFAULT_AUDIO = os.path.join(REPO, "Source", "workspace", "audio", "songs")
+SOURCE = os.environ.get("DDRSHINE_SOURCE") or os.path.join(REPO, "Source")   # data folder (git-ignored)
+DEFAULT_MDB = os.path.join(SOURCE, "workspace", "files", "data", "mdb")
+DEFAULT_AUDIO = os.path.join(SOURCE, "workspace", "audio", "songs")
 SM_DIFF = {"beginner": "Beginner", "basic": "Easy", "difficult": "Medium", "expert": "Hard", "challenge": "Challenge"}
 STYLE = {"single": ("dance-single", 4), "double": ("dance-double", 8)}
 
@@ -163,7 +164,7 @@ def compare(a: csq.Csq, b: csq.Csq):
 def roundtrip(mdb_dir=DEFAULT_MDB, audio_dir=DEFAULT_AUDIO, out_root=None, codes=None, verbose=False):
     import smimport
     import smcheck
-    out_root = out_root or os.path.join(REPO, "Source", "agents", "smimport", "roundtrip")
+    out_root = out_root or os.path.join(SOURCE, "agents", "smimport", "roundtrip")
     codes = codes or sorted(c for c in os.listdir(mdb_dir) if os.path.isfile(os.path.join(mdb_dir, c, "all.csq")))
     stats = {"songs": 0, "byte_identical": 0, "content_identical": 0, "check_pass": 0}
     reasons = {}
