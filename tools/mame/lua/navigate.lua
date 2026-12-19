@@ -17,7 +17,8 @@
 --   "ddrshine: watch t=<s> shot=<next snapshot no.> <addr>=<old>-><new>".
 -- DDRS_DUMP_DIR: also write main RAM (4 MB) to <dir>/ram_NNNN.bin with each snapshot.
 -- DDRS_OPTIONS: after the target song is chosen, run these moves one every DDRS_OPT_EVERY s (0.8)
---   from DDRS_OPT_AT s (1.6) after it: S Start, H hold Start 2.5 s, U/D/L/R pad arrows, W wait. A snapshot follows
+--   from DDRS_OPT_AT s (1.6) after it: S Start, H hold Start 2.5 s, U/D/L/R pad arrows, < / > the menu
+--   buttons (P1 Button 1 / 2: EXTREME's Select Option changes the choice with these), W wait. A snapshot follows
 --   each move; arrow mashing starts 12 s after the last move.
 local P = manager.machine.ioport.ports
 P[":IN1"].fields["Start Up Device"].user_value = 0
@@ -62,6 +63,7 @@ local taps = {}
 local opts, opt_i, opt_t = os.getenv("DDRS_OPTIONS"), 1, nil
 local opt_every = tonumber(os.getenv("DDRS_OPT_EVERY") or "0.8")
 local opt_keys = {L = 1, D = 2, U = 3, R = 4}
+local menu_keys = {["<"] = P[":IN2"].fields["P1 Button 1"], [">"] = P[":IN2"].fields["P1 Button 2"]}
 local play_file = os.getenv("DDRS_PLAY_FILE")
 local play_delay = tonumber(os.getenv("DDRS_PLAY_DELAY") or "0")
 local notes, ni, play_base = {}, 1, nil
@@ -109,7 +111,7 @@ emu.register_frame_done(function()
   end
   if opt_t and opt_i <= #opts and t >= opt_t then
     local k = opts:sub(opt_i, opt_i)
-    if k == "S" then press(start, t, 0.2) elseif k == "H" then press(start, t, 2.5) elseif opt_keys[k] then press(arrows[opt_keys[k]], t, 0.12) end
+    if k == "S" then press(start, t, 0.2) elseif k == "H" then press(start, t, 2.5) elseif opt_keys[k] then press(arrows[opt_keys[k]], t, 0.12) elseif menu_keys[k] then press(menu_keys[k], t, 0.25) end
     print(string.format("ddrshine: option move %d %s at %.1f s", opt_i, k, t))
     opt_i = opt_i + 1; opt_t = t + opt_every; nextshot = math.min(nextshot, t + opt_every * 0.7)
   end
