@@ -16,6 +16,9 @@
 -- DDRS_WATCH: comma-separated hex addresses (u32); every change is printed as
 --   "ddrshine: watch t=<s> shot=<next snapshot no.> <addr>=<old>-><new>".
 -- DDRS_DUMP_DIR: also write main RAM (4 MB) to <dir>/ram_NNNN.bin with each snapshot.
+-- DDRS_OPTIONS: after the target song is chosen, run these moves one every DDRS_OPT_EVERY s (0.8)
+--   from DDRS_OPT_AT s (1.6) after it: S Start, H hold Start 2.5 s, U/D/L/R pad arrows, W wait. A snapshot follows
+--   each move; arrow mashing starts 12 s after the last move.
 local P = manager.machine.ioport.ports
 P[":IN1"].fields["Start Up Device"].user_value = 0
 local test = P[":IN3"].fields["Service Mode"]
@@ -56,6 +59,9 @@ local watch, wvals, shots = {}, {}, 0
 for a in (os.getenv("DDRS_WATCH") or ""):gmatch("[^,]+") do table.insert(watch, tonumber(a, 16)) end
 local harder = tonumber(os.getenv("DDRS_HARDER") or "0")
 local taps = {}
+local opts, opt_i, opt_t = os.getenv("DDRS_OPTIONS"), 1, nil
+local opt_every = tonumber(os.getenv("DDRS_OPT_EVERY") or "0.8")
+local opt_keys = {L = 1, D = 2, U = 3, R = 4}
 local play_file = os.getenv("DDRS_PLAY_FILE")
 local play_delay = tonumber(os.getenv("DDRS_PLAY_DELAY") or "0")
 local notes, ni, play_base = {}, 1, nil
@@ -91,12 +97,21 @@ emu.register_frame_done(function()
       table.insert(taps, t + 0.4 + 0.8 * k); table.insert(taps, t + 0.55 + 0.8 * k)
     end
     if harder > 0 then next_start = t + 1.0 + 0.8 * harder end
+    if opts then opt_t = next_start + tonumber(os.getenv("DDRS_OPT_AT") or "1.6"); start_until = next_start + 0.5
+      if opts:sub(1, 1) == "H" then start_until = next_start - 0.5 end
+      mash_from = opt_t + opt_every * #opts + 12 end
   end
   if t >= r_from and t < r_until and t >= next_right then press(right, t, 0.12); next_right = t + tonumber(os.getenv("DDRS_RIGHT_EVERY") or "1.5") end
   if t >= mash_from then
     mash_frame = mash_frame + 1
     local v = (mash_frame % 4 < 2) and 1 or 0
     for _, a in ipairs(arrows) do a:set_value(v) end
+  end
+  if opt_t and opt_i <= #opts and t >= opt_t then
+    local k = opts:sub(opt_i, opt_i)
+    if k == "S" then press(start, t, 0.2) elseif k == "H" then press(start, t, 2.5) elseif opt_keys[k] then press(arrows[opt_keys[k]], t, 0.12) end
+    print(string.format("ddrshine: option move %d %s at %.1f s", opt_i, k, t))
+    opt_i = opt_i + 1; opt_t = t + opt_every; nextshot = math.min(nextshot, t + opt_every * 0.7)
   end
   while #taps > 0 and t >= taps[1] do press(arrows[2], t, 0.06); table.remove(taps, 1) end
   if play_base then
