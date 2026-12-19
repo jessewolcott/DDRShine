@@ -78,6 +78,50 @@ build only rewrites `mdb.bin` when the library changes, so a stock rebuild keeps
 Adding more than 3 songs means removing stock songs. Going past 119 would need an id patch like
 EXTREME's `idcap`: the 120-entry table and every `0x78` compare would have to grow.
 
+## Going past 119 songs: what a patch needs (not built yet)
+
+Mapped on 2026-12-19 for a `max2_idcap` patch like EXTREME's `idcap` (docs/song-cap.md). The patch
+itself isn't written: it's about the size of EXTREME's (322 words), which needs its own stream.
+
+**Decompile.** `IN/7G` bytes `0x80800`.. (`t_size 0xd5800`) with `tools/ghidra`, pc0
+`0x80017aa8`: 1,966 functions (`Source/agents/max2plus/game_7g.c`, git-ignored).
+
+**What bounds the song ids (observed):**
+
+| What | Where | Size |
+|---|---|---|
+| id limit | `sltiu …,0x78` in the loader (`0x8009f30c`) and about 70 other `slti/sltiu 0x78` sites; clamps `addiu 0x77` | ids 1..119 |
+| id → record table | `0x801aa758`, 120 × u32; directly followed by the radar max/min arrays at `0x801aa938`/`0x801aa958` | 120 |
+| mdb buffer | `0x801a3b28`..`0x801aa728` (27,648 B); record count at `0x801aa748`, capped at 256 | about 205 records at stock's average of 134 bytes each (18,588 B for 139 records), so about 185 wheel songs plus the 19 Nonstop/Oni-only ones |
+| song-select object | `0x80110aa0` (state words at `0x80110a90`); wheel lists at `+0x16` and `+0x106`, s16 × 120 each (0xf0 apart, seen in a song-select RAM dump) | 120 |
+| wheel specials | ROULETTE shows as 199; 55 `slti/sltiu/addiu 0xc7/0xc8` sites in 25 functions | ids must stay below 199 |
+| Nonstop/Oni-only records | ids 120..138 (19 songs, save slot 0xffff) | must move above the new cap |
+
+`tools/patch/max2_idscan.py` lists every candidate site by function: 0x77–0x7b give 175
+immediates in 69 functions, many of which are screen coordinates or struct offsets rather than
+ids, so each needs classifying.
+
+**A workable target** is ids 1..0xa0 or so, below the 199 specials and still one byte, so no
+id has to widen to 16 bits (EXTREME's patch had to, past 248). The steps:
+
+1. raise every id-bound compare from 0x78 to the new cap N (and the 0x77 clamps to N−1);
+2. move the id → record table and the radar arrays to free RAM, sized N;
+3. grow or move the song-select object's two s16 lists (and any other per-id arrays the
+   classification finds), the way `idcap` moved EXTREME's object to `0x80230000`;
+4. move the mdb buffer if the library outgrows 27,648 bytes;
+5. renumber the 19 Nonstop/Oni-only records to ids above N. Courses name songs by code, not id
+   (`tools/mixes/courses.py`), so they keep working;
+6. survey free RAM in MAME (as `Source/agents/songcap/survey.lua` did for EXTREME); MAX2's map
+   is different;
+7. check save slots: stock uses 0..115 plus 0xffff; card and edit data limits not mapped.
+
+## Marvelous and modifiers
+
+See docs/mods.md. In short: MAX2 has no Marvelous judgment at all (no graphic, no results row,
+no code path), so it can't be switched on the way EXTREME PRO does it for EXTREME. MAX2's courses
+use only x1.5, REVERSE and DARK, all of which its options menu already offers; BRAKE, WAVE and
+x0.5 are EXTREME additions that MAX2's engine doesn't implement (its boost is one bit).
+
 ## RAM variables (for `navigate.lua`)
 
 | | EXTREME | MAX2 |
