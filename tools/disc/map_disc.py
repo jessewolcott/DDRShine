@@ -74,9 +74,11 @@ def main():
     with open(os.path.join(out, "songs.csv"), "w", newline="") as fh:
         w = csv.writer(fh)
         w.writerow(["index", "code", "id", "preview_dat", "song_dat"])
+        alpha = {code: k for k, (_, code, _) in enumerate(sorted(songs, key=lambda s: s[1]))}
         for i, code, sid in songs:
-            prev = mp3[8 + i][0] if 8 + i < len(mp3) else ""
-            full = mp3[8 + len(songs) + i][0] if 8 + len(songs) + i < len(mp3) else ""
+            k = alpha[code]  # audio is ordered alphabetically by song code
+            prev = mp3[8 + k][0] if 8 + k < len(mp3) else ""
+            full = mp3[8 + len(songs) + k][0] if 8 + len(songs) + k < len(mp3) else ""
             w.writerow([i, code, sid, prev, full])
 
     named = sum(1 for h in fs.table if h in names)

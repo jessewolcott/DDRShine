@@ -36,7 +36,7 @@ analyzeHeadless.bat <proj dir> ddrx -import Source/work/game_8gp.bin -processor 
 ```
 python tools/ddrshine.py extract                 # ISO -> Source/workspace (files/, base/, manifest.json, songs.csv)
 python tools/ddrshine.py build                   # workspace -> Source/build (8GP, 8C, ddrshine.iso, ddrshine.chd)
-python tools/ddrshine.py test [--script LUA]     # install the build in MAME (fresh nvram), boot it, write boot_sheet.png
+python tools/ddrshine.py test [--script LUA] [--wav]  # headless MAME: install (fresh nvram), boot, boot_sheet.png, play.wav
 ```
 
 - Edit files in `Source/workspace/files/`. Images are TIMs with a `.png` next to them. Edit the PNG at the
@@ -49,6 +49,14 @@ python tools/ddrshine.py test [--script LUA]     # install the build in MAME (fr
 - An unchanged build gives a byte-identical `8C`. `8GP` differs only in `checksum.dat` and the unused
   padding at 0xFEF000–0xFF0000, which balances the last block's checksum. The original PRO image fails its
   own check on 12 blocks; the rebuilt one passes all of them.
+- Song audio is decrypted to `Source/workspace/audio/songs/<code>/preview.mp3` and `full.mp3`
+  (system sounds in `audio/other/`). To replace a track, overwrite the MP3, or put a
+  `.wav/.flac/.ogg/.m4a/.aiff` with the same name next to it; the build converts that with ffmpeg
+  (44.1 kHz stereo, 160 kbps). The build re-encrypts the track with its table keys and writes it
+  into `DAT/` on the ISO, appending it to the end of the disc if it grew. The game finds DAT files
+  through the ISO directory at boot, so moving them is safe. Tested in MAME: a 30 s tone given as
+  GRADUATION's preview played on Select Music.
+- Audio files are ordered by song code alphabetically, not by mdb record (see `docs/disc-map.md`).
 - Files with compression type 2 are extracted raw and can't be rebuilt yet.
 - `tools/mame/lua/songselect.lua` inserts two coins and presses Start through to gameplay
   (`DDRS_COIN_AT`, `DDRS_START_EVERY`, `DDRS_SHOT_EVERY`).

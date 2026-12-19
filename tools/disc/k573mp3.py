@@ -46,3 +46,61 @@ def decrypt(buf: bytes, k1: int, k2: int, k3: int) -> bytes:
 
 def keys_from_entry(entry: bytes):
     return entry[0] | entry[1] << 8, entry[2] | entry[3] << 8, entry[4]
+
+
+# ---- fast whole-buffer version -------------------------------------------------------------
+# Per word the cipher is: swap bit pairs (2j+1, 2j) where key bit 2j+1 is set, XOR a key value,
+# then emit high byte first. The key stream doesn't depend on the data and repeats with a period
+# dividing lcm(15 * 16, 256) = 3840 words, so whole files are processed as one big integer.
+_PERIOD = 3840
+
+
+def _keystream(k1, k2, k3, n):
+    swap = bytearray()
+    xor = bytearray()
+    for _ in range(n):
+        dk = _bitswap16(k1 ^ k2, 15, 13, 14, 12, 11, 10, 9, 7, 8, 6, 5, 4, 3, 1, 2, 0)
+        m = dk & 0xAAAA
+        m |= m >> 1
+        x = (dk & 0x5555) ^ _bitswap16(k3 & 0xFF, 7, 0, 6, 1, 5, 2, 4, 3, 3, 4, 2, 5, 1, 6, 0, 7)
+        swap += m.to_bytes(2, "little")
+        xor += x.to_bytes(2, "little")
+        if _bit(k1, 14) ^ _bit(k1, 15):
+            k2 = ((k2 << 1) | (k2 >> 15)) & 0xFFFF
+        k1 = (k1 & 0x8000) | ((k1 << 1) & 0x7FFE) | ((k1 >> 14) & 1)
+        k3 = (k3 + 1) & 0xFF
+    return swap, xor
+
+
+def _masks(nbytes, k1, k2, k3):
+    swap, xor = _keystream(k1, k2, k3, _PERIOD)
+    reps = nbytes // len(swap) + 1
+    M = int.from_bytes((swap * reps)[:nbytes], "little")
+    X = int.from_bytes((xor * reps)[:nbytes], "little")
+    lo = int.from_bytes(b"\x55" * nbytes, "little")
+    b0 = int.from_bytes(b"\xff\x00" * (nbytes // 2), "little")
+    return M, X, lo, lo << 1, b0, b0 << 8
+
+
+def _pairswap(W, M, lo, hi):
+    S = ((W >> 1) & lo) | ((W << 1) & hi)
+    return (W & ~M) | (S & M)
+
+
+def decrypt_fast(buf: bytes, k1: int, k2: int, k3: int) -> bytes:
+    n = len(buf) & ~1
+    M, X, lo, hi, b0, b1 = _masks(n, k1, k2, k3)
+    R = _pairswap(int.from_bytes(buf[:n], "little"), M, lo, hi) ^ X
+    R = ((R >> 8) & b0) | ((R << 8) & b1)
+    return R.to_bytes(n, "little")
+
+
+def encrypt(buf: bytes, k1: int, k2: int, k3: int) -> bytes:
+    """Inverse of decrypt: plain MP3 bytes -> what the 573 digital I/O board expects."""
+    if len(buf) & 1:
+        buf += b"\0"
+    n = len(buf)
+    M, X, lo, hi, b0, b1 = _masks(n, k1, k2, k3)
+    W = int.from_bytes(buf, "little")
+    W = ((W >> 8) & b0) | ((W << 8) & b1)
+    return _pairswap(W ^ X, M, lo, hi).to_bytes(n, "little")

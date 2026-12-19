@@ -95,10 +95,15 @@ Source 0 builds the path `/DAT/<name>.DAT` on the CD. Source 1 builds
   - Entries 0–7: `E*` sounds.
   - Entries 8–248: `S*` previews.
   - Entries 249–488: `M*` full songs.
-- **Song pairing (inferred):** song *n* (0-based record index) uses preview entry
-  `8+n` and full track `249+n`. A preview and its full track share a name suffix,
-  for example `S08BBBBB` ↔ `M6XBBBBB`. The last song (`yozo`) has a preview but no
-  full track.
+- **Song pairing (observed in MAME):** audio is ordered **alphabetically by song code**,
+  not by mdb record. The song whose code is *k*-th in sorted order uses preview entry
+  `8+k` and full track `249+k`. For example, GRADUATION (`radu`, 157th) plays preview
+  165 (`S4L4HB7U`). The entry number is also in the file name: two base-36 digits after
+  the letter (`S4L` = 4×36+21 = 165). A preview and its full track share a name suffix.
+  The alphabetically last song (`yozo`) has a preview but no full track.
+- **Preloading (code):** byte 14 of an entry is a preload priority. Entries with byte
+  14 ≥ 0 are cached in the digital I/O board's RAM (budget 0x1300000 bytes minus the
+  largest streamed track), so many large previews could exceed it.
 - **Decryption (observed):** MAME's `k573fpga` cipher, with the keys from the table.
   A decrypted full song walks cleanly through 4,123 MP3 frames (about 1:48) to the
   end of the file. There's a 4–8 byte prefix before the first frame. Encrypting our

@@ -6,7 +6,9 @@
 
 Defaults: ISO Source/clarity-with-stage2-cd.iso, workspace Source/workspace, out Source/build.
 Edit files under <workspace>/files: replace a PNG (same size) to change an image, or replace
-the decoded binary for anything else. `build` repacks only what changed.
+the decoded binary for anything else. Song audio is under <workspace>/audio/songs/<code>/
+(preview.mp3, full.mp3): overwrite the MP3, or drop a .wav/.flac/.ogg/.m4a with the same
+name next to it and the build converts it with ffmpeg. `build` repacks only what changed.
 """
 import argparse
 import csv
@@ -27,6 +29,7 @@ from konami_lz import compress  # noqa: E402
 from iso9660 import Iso  # noqa: E402
 import checksum  # noqa: E402
 from map_disc import SHARED_NAMES, SONG_FILES, song_codes, mp3_table  # noqa: E402
+import k573mp3  # noqa: E402
 
 DEFAULT_ISO = os.path.join(REPO, "Source", "clarity-with-stage2-cd.iso")
 DEFAULT_WS = os.path.join(REPO, "Source", "workspace")
@@ -36,6 +39,8 @@ SECTOR = 0x800
 ONBOARD_RESERVED_BELOW = 0x100      # boot area (sectors) - never allocate new files here
 ONBOARD_RESERVED_FROM = 0x1FC0      # last 128 KB block: checksum.dat, file tables
 CHECKSUM_NAME = "boot/checksum.dat"
+AUDIO_SOURCES = (".wav", ".flac", ".ogg", ".m4a", ".aiff")
+FFMPEG = shutil.which("ffmpeg")
 
 
 def sha1(data: bytes) -> str:
@@ -98,16 +103,90 @@ def cmd_extract(args):
     json.dump(manifest, open(os.path.join(ws, "manifest.json"), "w"), indent=1)
 
     mp3 = mp3_table(fs.read("data/mp3/mp3_tab.bin"))
+    manifest["audio"] = extract_audio(ws, args.iso, mp3, songs)
+    json.dump(manifest, open(os.path.join(ws, "manifest.json"), "w"), indent=1)
     with open(os.path.join(ws, "songs.csv"), "w", newline="") as fh:
         w = csv.writer(fh)
         w.writerow(["index", "code", "id", "preview_dat", "song_dat"])
+        alpha = {code: k for k, (_, code, _) in enumerate(sorted(songs, key=lambda s: s[1]))}
         for i, code, sid in songs:
-            prev = mp3[8 + i][0] if 8 + i < len(mp3) else ""
-            full = mp3[8 + len(songs) + i][0] if 8 + len(songs) + i < len(mp3) else ""
+            k = alpha[code]
+            prev = mp3[8 + k][0] if 8 + k < len(mp3) else ""
+            full = mp3[8 + len(songs) + k][0] if 8 + len(songs) + k < len(mp3) else ""
             w.writerow([i, code, sid, prev, full])
     named = sum(1 for e in entries if e["name"])
     pngs = sum(1 for e in entries if "png_sha1" in e)
-    print(f"workspace {ws}: {len(entries)} files ({named} named, {pngs} images as PNG), {len(songs)} songs")
+    print(f"workspace {ws}: {len(entries)} files ({named} named, {pngs} images as PNG), {len(songs)} songs, "
+          f"{len(manifest['audio'])} audio files")
+
+
+def audio_paths(mp3, songs):
+    """mp3_tab index -> workspace path. Entries 0-7 are system sounds, then one preview per song,
+    then one full track per song, both in alphabetical order of song code (verified in MAME:
+    GRADUATION, code radu, plays preview 8 + 157). The table ends early, so the last song
+    alphabetically has no full track."""
+    paths = {}
+    songs = sorted(songs, key=lambda s: s[1])
+    n = len(songs)
+    for idx, (name, _, src) in enumerate(mp3):
+        if 8 <= idx < 8 + n:
+            paths[idx] = f"songs/{songs[idx - 8][1]}/preview.mp3"
+        elif 8 + n <= idx < 8 + 2 * n:
+            paths[idx] = f"songs/{songs[idx - 8 - n][1]}/full.mp3"
+        else:
+            paths[idx] = f"other/{name}.mp3"
+    return paths
+
+
+def extract_audio(ws, iso_path, mp3, songs):
+    iso = Iso(iso_path)
+    out = []
+    for idx, path in audio_paths(mp3, songs).items():
+        name, key, src = mp3[idx]
+        if src != 0:
+            continue  # stored in flash (data/mp3/enc/), not on the CD
+        try:
+            enc = iso.read_file(f"DAT/{name}.DAT")
+        except FileNotFoundError:
+            continue
+        dec = k573mp3.decrypt_fast(enc, *k573mp3.keys_from_entry(key))
+        full = os.path.join(ws, "audio", path)
+        os.makedirs(os.path.dirname(full), exist_ok=True)
+        open(full, "wb").write(dec)
+        out.append({"index": idx, "dat": name, "path": path, "key": key.hex(), "sha1": sha1(dec)})
+    iso.close()
+    return out
+
+
+def _strip_id3(data: bytes) -> bytes:
+    if data[:3] == b"ID3":
+        size = (data[6] & 0x7F) << 21 | (data[7] & 0x7F) << 14 | (data[8] & 0x7F) << 7 | (data[9] & 0x7F)
+        data = data[10 + size + (10 if data[5] & 0x10 else 0):]
+    if data[-128:-125] == b"TAG":
+        data = data[:-128]
+    return data
+
+
+def _ffmpeg_mp3(src: str) -> bytes:
+    if not FFMPEG:
+        raise SystemExit(f"{src}: converting audio needs ffmpeg on PATH (or supply an MP3)")
+    cmd = [FFMPEG, "-v", "error", "-i", src, "-vn", "-ar", "44100", "-ac", "2",
+           "-c:a", "libmp3lame", "-b:a", "160k", "-write_xing", "0",
+           "-id3v2_version", "0", "-write_id3v1", "0", "-f", "mp3", "-"]
+    return subprocess.run(cmd, check=True, capture_output=True).stdout
+
+
+def changed_audio(ws, a):
+    """New plain MP3 bytes if this track was replaced, else None."""
+    full = os.path.join(ws, "audio", a["path"])
+    stem = os.path.splitext(full)[0]
+    for ext in AUDIO_SOURCES:
+        if os.path.exists(stem + ext):
+            return _ffmpeg_mp3(stem + ext)
+    data = open(full, "rb").read()
+    if sha1(data) == a["sha1"]:
+        return None
+    return _strip_id3(data)
 
 
 # ---------------------------------------------------------------- build
@@ -217,6 +296,13 @@ def cmd_build(args):
     iso = Iso(iso_out)
     iso.replace("IN/8GP", bytes(imgs[0]))
     iso.replace("IN/8C", bytes(imgs[1]))
+    for a in manifest.get("audio", []):
+        new = changed_audio(ws, a)
+        if new is None:
+            continue
+        enc = k573mp3.encrypt(new, *k573mp3.keys_from_entry(bytes.fromhex(a["key"])))
+        lba = iso.replace(f"DAT/{a['dat']}.DAT", enc)
+        report["changed"].append({"path": "audio/" + a["path"], "bytes": len(enc), "lba": lba})
     iso.close()
     if not args.no_chd:
         chd = os.path.join(out, "ddrshine.chd")
@@ -241,17 +327,18 @@ def cmd_test(args):
     shutil.rmtree(nv, ignore_errors=True)
     shutil.rmtree(snaps, ignore_errors=True)
     common = [mame, "ddrshine", "-cdrom", chd, "-nvram_directory", nv, "-snapshot_directory", snaps,
-              "-window", "-nothrottle", "-sound", "none", "-skip_gameinfo"]
+              "-video", "none", "-nothrottle", "-sound", "none", "-skip_gameinfo"]
     env = dict(os.environ)
     print("installing EXTREME PRO from the build...")
     env.update(DDRS_STOP="900")
     subprocess.run(common + ["-snapname", "inst_%i", "-autoboot_script", os.path.join(lua, "install.lua")],
-                   cwd=MAME_DIR, env=env, check=True, capture_output=True)
+                   cwd=MAME_DIR, env=env, check=True, capture_output=True, timeout=1200)
     print("power cycling (DIP 4 on, test held)...")
     env.update(DDRS_TEST_HOLD="8", DDRS_STOP=str(args.seconds), DDRS_SHOT_EVERY=os.environ.get("DDRS_SHOT_EVERY", "15"))
     script = os.path.abspath(args.script) if args.script else os.path.join(lua, "play.lua")
-    subprocess.run(common + ["-snapname", "play_%i", "-autoboot_script", script],
-                   cwd=MAME_DIR, env=env, check=True, capture_output=True)
+    extra = ["-wavwrite", os.path.join(out, "play.wav")] if args.wav else []
+    subprocess.run(common + extra + ["-snapname", "play_%i", "-autoboot_script", script],
+                   cwd=MAME_DIR, env=env, check=True, capture_output=True, timeout=1200)
     from PIL import Image
     shots = sorted(f for f in os.listdir(snaps) if f.startswith("play_"))
     ims = [Image.open(os.path.join(snaps, f)).convert("RGB") for f in shots]
@@ -278,6 +365,7 @@ def main():
     t = sub.add_parser("test")
     t.add_argument("--out", default=DEFAULT_OUT)
     t.add_argument("--seconds", type=int, default=240)
+    t.add_argument("--wav", action="store_true", help="record the play boot's audio to <out>/play.wav")
     t.add_argument("--script", help="Lua script for the play boot (default tools/mame/lua/play.lua)")
     a = p.parse_args()
     {"extract": cmd_extract, "build": cmd_build, "test": cmd_test}[a.cmd](a)
