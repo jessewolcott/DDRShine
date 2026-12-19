@@ -570,9 +570,9 @@ def cmd_library(args):
         sys.path.insert(0, os.path.join(HERE, "mixes"))
         import mix_import
         for root in args.items:
-            rep = mix_import.add_mix(ws, root, mixes=args.mix, prefer=args.prefer, include_stock=args.include_stock,
+            rep = mix_import.add_mix(ws, root, mixes=args.from_mix, prefer=args.prefer, include_stock=args.include_stock,
                                      dry_run=args.dry_run, limit=args.limit, codes=args.only,
-                                     exclude=args.exclude_mix)
+                                     exclude=args.exclude_from_mix)
             n_add = sum(1 for x in rep["decisions"] if x["action"].startswith("add"))
             print(f"{rep['exports']} exported versions, {rep['songs']} distinct songs, {n_add} new"
                   + (" (dry run)" if args.dry_run else f", {len(rep['added'])} imported")
@@ -608,10 +608,10 @@ def main():
     lb.add_argument("--code", help="song code for a single added song (default: from the title)")
     lb.add_argument("--template", help="stock song whose background animation to reuse")
     lb.add_argument("--all", action="store_true", help="list every kept stock song too")
-    lb.add_argument("--mix", action="extend", nargs="+",
-                    help="add-mix: only these mixes (ids from tools/mixes/superdisc.py; repeatable). "
+    lb.add_argument("--from-mix", action="extend", nargs="+",
+                    help="add-mix: only songs from these mixes (ids from tools/mixes/superdisc.py; repeatable). "
                          "Default: every mix except the spin-offs dr and dct")
-    lb.add_argument("--exclude-mix", action="extend", nargs="+",
+    lb.add_argument("--exclude-from-mix", action="extend", nargs="+",
                     help="add-mix: leave these mixes out (replaces the default exclusion of dr and dct)")
     lb.add_argument("--prefer", choices=("newest", "oldest"), default="newest",
                     help="add-mix: which mix's version of a song to keep")

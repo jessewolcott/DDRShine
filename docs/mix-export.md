@@ -113,11 +113,11 @@ importer cuts one.
 
 ## What the importer does with an export
 
-`library add-mix <export root or mix folder> [--mix ID ...] [--exclude-mix ID ...]
+`library add-mix <export root or mix folder> [--from-mix ID ...] [--exclude-from-mix ID ...]
 [--prefer newest|oldest] [--include-stock] [--only CODE|MIX/CODE ...] [--limit N] [--dry-run]`.
-`--mix` is repeatable. Without it, every mix is imported **except the spin-offs `dr` and `dct`**
-(Disney's Rave, Dreams Come True); name them with `--mix` to include them, or give
-`--exclude-mix` to choose a different exclusion. The importer:
+`--from-mix` is repeatable (`--mix` is a different option: the workspace's target game). Without it, every mix is imported **except the spin-offs `dr` and `dct`**
+(Disney's Rave, Dreams Come True); name them with `--from-mix` to include them, or give
+`--exclude-from-mix` to choose a different exclusion. The importer:
 
 1. reads every `meta.json`;
 2. matches songs to Extreme's stock list and to each other by code, then by normalized
