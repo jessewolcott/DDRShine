@@ -74,11 +74,40 @@ image after its start: `iso9660.pad_for_directory_reads` appends zero sectors wh
   `library.json` (used to test NEWMIX's `library.N.json` sets read-only).
 - Stock and small libraries are unchanged: no patch, same bytes as before.
 
-Capacity with the patch: 3,071 flash files ≈ (3,071 − 436 shared files) / 5 ≈ **527 songs**, more
-than the 505-song cap; `/DAT` 32 sectors ≈ 1,365 records of 48 bytes: 490 stock + about 875
-new ≈ 437 added songs with a full track and preview each. Both are above the song cap, so the
-song cap (idcap, 505) and flash space stay the binding limits.
+Capacity with the patch (EXTREME base, 1,641 stock files, 490 `/DAT` records):
 
-## Verified (MAME)
+| Limit | Room for added songs |
+|---|---|
+| flash table, 3,071 entries, 5 files per song | about 286 |
+| `/DAT`, 32 sectors of 48-byte records, 2 per song | about 435 |
+| song cap (idcap) | 505 |
+| **flash space** (observed: NEWMIX's 81-song library builds; 90, 95, 100 and 134 stop with "no room ... on the PC card"; about 6.5 MB of card space is free in the base, 134 KB onboard) | **about 85** |
 
-See the stream report for evidence paths. To be filled in.
+So after this patch, flash space is the binding limit. Getting past it needs smaller per-song art
+(`_bk`/`_ta`/`_nm`), sharing files, or moving art to the CD: a separate project.
+
+## Verified (MAME, 2026-12-19)
+
+Builds and runs are under `Source/agents/filetable/` (not in git).
+
+| Build | What | Result |
+|---|---|---|
+| `stock` | no library changes | 8GP differs from the base in 4,154 bytes (checksum regeneration, as before), 8C identical, `filetable.py check` says stock |
+| `t30` | NEWMIX's 30 songs, `--songcap 300`; `/DAT` 13 sectors, so the patch is applied | before the patch: BOOT CHECK hang (NEWMIX's b30). With it: boots, all 30 on the wheel, THE VIBE IS RIGHT plays |
+| `t30c400` | same 30 songs, `--songcap 400` | boots, wheel normal |
+| `t21` | 22 songs (44.1 kHz audio only), `--songcap 300`, then 1,280 test aliases (`tools/test/alias_stress.py`, test only) → 3,031 entries, table end `0xFEFD80`, checksum spare bytes moved | boots, reaches song select. FLASH IN THE NIGHT (`then`: chart index 2,935, banner 2,958, title 2,702, all past the old 2,047) plays to CLEARED and the result screen with its banner (`t21/play_sheet.png`, `t21/play.wav`) |
+
+The first version of the patch (table only, then table + directory buffer) still hung. A RAM
+dump showed the moved table cleared by the CD init memset, which is why the 12th word exists.
+
+## Problems found along the way (not this patch)
+
+- **81 songs (NEWMIX's `library.81.json`, songcap 400):** with this patch it boots past BOOT
+  CHECK, but the wheel lists only ROULETTE and choosing a song (the timer runs out) drops into
+  the BIOS. The same patch and songcap with 30 songs are fine, so some other per-library limit
+  (wheel, sort or group tables) breaks between 30 and 81 songs. Still open.
+- **32 kHz audio:** several imported previews are 32 kHz (stock audio is all 44.1 kHz). In MAME,
+  scrolling the wheel from a 44.1 kHz preview to a 32 kHz one stops the emulator with `Fatal
+  error: set_sample_rate called while in stream_update`. Real hardware isn't tested. Resampling
+  to 44.1 kHz at import avoids it.
+- **Flash space** binds at about 85 added songs (see the capacity table above).
