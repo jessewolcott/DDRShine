@@ -1,0 +1,286 @@
+"""Song library for a DDRShine workspace: which stock songs stay, which StepMania songs are added.
+
+The library is `<workspace>/library.json`:
+    {"remove": ["radu", ...], "add": [{"code": "x001", "source": "<folder>", ...}, ...]}
+An empty file (or no file) is the stock game. Each added song keeps its inputs in
+`<workspace>/library/<code>/source/` (a copy of the StepMania folder) and its derived files in
+`<workspace>/library/<code>/built/` (chart, TIMs, MP3s, import.json, check.txt). The build
+re-derives nothing it doesn't need to; `library add --refresh` re-imports from the source copy.
+
+`plan()` turns the library into concrete changes the build applies:
+    mdb.bin and mp3_tab.bin contents, flash files to add/remove, DAT files to add, and whether
+    the program needs Clarity's record-141 write disabled.
+"""
+import hashlib
+import json
+import os
+import re
+import shutil
+import struct
+import subprocess
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "disc"))
+
+import mdb as mdbmod  # noqa: E402
+import smimport  # noqa: E402
+
+SONG_FILES = ("all.csq", "{c}_th.tim", "{c}_ta.tim", "{c}_nm.tim", "{c}_bk.cmt")
+# Flags a stock song's files use (observed on every song): charts and backgrounds are LZ-compressed.
+FILE_FLAGS = {"all.csq": 1, "_bk.cmt": 1, "_th.tim": 0, "_ta.tim": 0, "_nm.tim": 0}
+NEW_FILE_DEVICE = 1                    # PC card: where every stock song's files live
+MP3_ENTRY = 24
+PREVIEW_PRIORITY = 1                   # mp3_tab byte 14, as on every stock preview
+FULL_PRIORITY = 0xFF                   # as on every stock full track (streamed, not preloaded)
+SUNS_RECORD = 141                      # Clarity's boot hook writes a rating into this record
+SUNS_RATING = 0x8744                   # ... this value, into +0x1c (sw at 0x8003a7e8)
+SUNS_STORE = 0x8003a7e8
+DEFAULT_TEMPLATE = "radu"              # record fields copied for new songs (icon, unk_0a, flags)
+
+
+# ---------------------------------------------------------------- library file
+def lib_path(ws):
+    return os.path.join(ws, "library.json")
+
+
+def load(ws):
+    p = lib_path(ws)
+    if not os.path.exists(p):
+        return {"remove": [], "add": []}
+    return json.load(open(p, encoding="utf-8"))
+
+
+def save(ws, lib):
+    json.dump(lib, open(lib_path(ws), "w", encoding="utf-8"), indent=1, ensure_ascii=False)
+
+
+def stock_mdb(ws):
+    return mdbmod.parse(open(os.path.join(ws, "files", "data", "mdb", "mdb.bin"), "rb").read())
+
+
+def song_dir(ws, code):
+    return os.path.join(ws, "library", code)
+
+
+# ---------------------------------------------------------------- codes
+def _existing_hashes(ws):
+    man = json.load(open(os.path.join(ws, "manifest.json")))
+    return {int(e["hash"], 16) for e in man["files"]}
+
+
+def make_code(title, taken, ws):
+    """4 lowercase letters/digits from the title, unique among song codes, audio keys and flash
+    name hashes. The game matches 4 characters + an optional digit."""
+    from ddrfs import khash
+    hashes = _existing_hashes(ws)
+    keys = {mdbmod.audio_key(c) for c in taken}
+    base = re.sub(r"[^a-z0-9]", "", title.lower()) + "xxxx"
+    cands = [base[:4]] + [base[:3] + ch for ch in "abcdefghijklmnopqrstuvwxyz0123456789"]
+    cands += [f"z{i:03d}" for i in range(1000)]
+    for c in cands:
+        if not c[0].isalpha() or c in taken or mdbmod.audio_key(c) in keys:
+            continue
+        if any(khash(f"data/mdb/{c}/" + f.format(c=c)) in hashes for f in SONG_FILES):
+            continue
+        return c
+    raise ValueError("no free song code")
+
+
+# ---------------------------------------------------------------- import
+def import_song(ws, source, code=None, template=None):
+    """Copy a StepMania song folder (or the folder of a .sm/.ssc file) into the library and
+    convert it. Returns the import metadata."""
+    src = source if os.path.isdir(source) else os.path.dirname(source)
+    sms = [f for f in os.listdir(src) if f.lower().endswith((".sm", ".ssc"))]
+    if not sms:
+        raise SystemExit(f"{source}: no .sm or .ssc file")
+    sm_name = os.path.basename(source) if not os.path.isdir(source) else \
+        sorted(sms, key=lambda f: (not f.lower().endswith(".sm"), f))[0]
+    lib = load(ws)
+    taken = {r.code for r in stock_mdb(ws).records} | {a["code"] for a in lib["add"]}
+    if code is None:
+        title = smimport.parse_sm(os.path.join(src, sm_name)).tag("TITLE") or sm_name
+        code = make_code(title, taken, ws)
+    elif code in taken:
+        raise SystemExit(f"code {code} is already used")
+    d = song_dir(ws, code)
+    if os.path.exists(d):
+        shutil.rmtree(d)
+    shutil.copytree(src, os.path.join(d, "source"),
+                    ignore=shutil.ignore_patterns("*.avi", "*.mp4", "*.mpg", "*.mpeg", "*.wmv"))
+    entry = {"code": code, "source": os.path.abspath(src), "sm": sm_name, "template": template}
+    meta = _convert(ws, entry)
+    lib["add"].append(entry)
+    save(ws, lib)
+    return meta
+
+
+def _convert(ws, entry):
+    d = song_dir(ws, entry["code"])
+    sm = os.path.join(d, "source", entry["sm"])
+    res = smimport.convert(sm, entry.get("template"), mdb_dir=os.path.join(ws, "files", "data", "mdb"))
+    built = os.path.join(d, "built")
+    if os.path.exists(built):
+        shutil.rmtree(built)
+    meta = smimport.write_song(res, built, entry["code"])
+    # independent check, saved next to the output
+    a = meta["audio"]
+    cmd = [sys.executable, os.path.join(HERE, "disc", "smcheck.py"), sm, built]
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    open(os.path.join(built, "check.txt"), "w", encoding="utf-8").write(r.stdout + r.stderr)
+    meta["check"] = "PASS" if "RESULT: PASS" in r.stdout else "FAIL"
+    json.dump(meta, open(os.path.join(built, "import.json"), "w", encoding="utf-8"), indent=2, ensure_ascii=False)
+    return meta
+
+
+def refresh(ws, code):
+    lib = load(ws)
+    entry = next(a for a in lib["add"] if a["code"] == code)
+    return _convert(ws, entry)
+
+
+def remove_song(ws, code):
+    lib = load(ws)
+    added = [a for a in lib["add"] if a["code"] == code]
+    if added:
+        lib["add"] = [a for a in lib["add"] if a["code"] != code]
+        shutil.rmtree(song_dir(ws, code), ignore_errors=True)
+    elif stock_mdb(ws).find(code) and code not in lib["remove"]:
+        lib["remove"].append(code)
+    else:
+        raise SystemExit(f"{code}: not in the library")
+    save(ws, lib)
+
+
+def restore(ws):
+    lib = load(ws)
+    for a in lib["add"]:
+        shutil.rmtree(song_dir(ws, a["code"]), ignore_errors=True)
+    save(ws, {"remove": [], "add": []})
+
+
+def is_stock(lib):
+    return not lib["remove"] and not lib["add"]
+
+
+# ---------------------------------------------------------------- mp3_tab
+def parse_mp3_tab(tab: bytes):
+    ents = []
+    for o in range(0, len(tab) - MP3_ENTRY + 1, MP3_ENTRY):
+        e = tab[o:o + MP3_ENTRY]
+        if not e[5]:
+            break
+        ents.append(bytearray(e))
+    return ents
+
+
+def build_mp3_tab(ents):
+    term = bytearray(MP3_ENTRY)
+    term[14] = 0xFF
+    return b"".join(bytes(e) for e in ents) + bytes(term)
+
+
+def _mp3_name(e):
+    return e[5:13].split(b"\0")[0].decode()
+
+
+def _keys_for(code, kind):
+    h = hashlib.sha1(f"{code}:{kind}".encode()).digest()
+    k1, k2, k3 = struct.unpack_from("<HHB", h)
+    return k1 | 1, k2 | 1, k3
+
+
+def _new_entry(letter, mid, key, keys, priority):
+    e = bytearray(MP3_ENTRY)
+    struct.pack_into("<HHB", e, 0, *keys)
+    name = f"{letter}{mid}{key}".encode()
+    assert len(name) == 8
+    e[5:13] = name
+    e[14] = priority
+    return e
+
+
+# ---------------------------------------------------------------- plan
+class Plan:
+    def __init__(self):
+        self.mdb = None              # new mdb.bin bytes
+        self.mp3_tab = None          # new mp3_tab.bin bytes
+        self.remove_files = []       # flash names to drop
+        self.add_files = {}          # flash name -> (decoded bytes, flags, device)
+        self.add_dats = {}           # "NAME.DAT" -> (plain mp3 bytes, (k1, k2, k3))
+        self.patch_suns = False      # disable Clarity's record-141 write
+        self.problems = []
+        self.summary = []
+
+
+def plan(ws, mp3_tab_bytes):
+    lib = load(ws)
+    p = Plan()
+    if is_stock(lib):
+        return p
+    m = stock_mdb(ws)
+    suns_before = next((i for i, r in enumerate(m.records) if r.code == "suns"), None)
+    ents = parse_mp3_tab(mp3_tab_bytes)
+
+    for code in lib["remove"]:
+        rec = m.remove(code)
+        key = mdbmod.audio_key(code)
+        ents = [e for e in ents if not (_mp3_name(e)[0] in "SM" and _mp3_name(e)[3:] == key)]
+        p.remove_files += [f"data/mdb/{code}/" + f.format(c=code) for f in SONG_FILES]
+        p.summary.append(f"- {code}  {rec.title}")
+
+    tpl = m.find(DEFAULT_TEMPLATE) or next(iter(m.songs()))
+    mids = iter(f"Z{c}" for c in "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ")
+    used_mids = {_mp3_name(e)[1:3] for e in ents}
+    for a in lib["add"]:
+        code = a["code"]
+        built = os.path.join(song_dir(ws, code), "built")
+        meta = json.load(open(os.path.join(built, "import.json"), encoding="utf-8"))
+        if meta.get("check") != "PASS":
+            p.problems.append(f"{code}: the import check failed (see {built}\\check.txt)")
+        rec = mdbmod.Record(code=code, kind=tpl.kind, icon=tpl.icon, unk_0a=tpl.unk_0a,
+                            flags=tpl.flags & 0xFF, save_index=-1,
+                            bpm_min=meta["bpm_display"][0], bpm_max=meta["bpm_display"][1],
+                            title=meta["title"], title_alt=meta["title"])
+        rec.flags |= 0x100          # colour class "new in EXTREME"
+        for style in ("single", "double"):
+            for slot, feet in meta["ratings"].get(style, {}).items():
+                rec.set_rating(style, slot, min(int(feet), 15))
+        m.add(rec)
+        for f in SONG_FILES:
+            name = f.format(c=code)
+            suffix = name[len(code):] if name.startswith(code) else name
+            p.add_files[f"data/mdb/{code}/{name}"] = (open(os.path.join(built, name), "rb").read(),
+                                                     FILE_FLAGS[suffix], NEW_FILE_DEVICE)
+        key = mdbmod.audio_key(code)
+        mid = next(x for x in mids if x not in used_mids)
+        for letter, fname, prio in (("S", "preview.mp3", PREVIEW_PRIORITY), ("M", "full.mp3", FULL_PRIORITY)):
+            keys = _keys_for(code, letter)
+            e = _new_entry(letter, mid, key, keys, prio)
+            ents.append(e)
+            p.add_dats[f"{_mp3_name(e)}.DAT"] = (open(os.path.join(built, fname), "rb").read(), keys)
+        p.summary.append(f"+ {code}  {meta['title']} / {meta['artist']}  (check {meta.get('check')})")
+
+    suns_after = next((i for i, r in enumerate(m.records) if r.code == "suns"), None)
+    if suns_after != suns_before or suns_before != SUNS_RECORD:
+        p.patch_suns = True
+        if suns_after is not None:
+            m.records[suns_after].rating_single = SUNS_RATING
+    p.problems += m.validate()
+    if len(ents) + 1 > 500:
+        p.problems.append(f"mp3_tab has {len(ents)} entries; the stock program reads at most 499")
+    p.mdb = m.build()
+    p.mp3_tab = build_mp3_tab(ents)
+    return p
+
+
+def patch_program(img: bytearray):
+    """NOP Clarity's write into mdb record 141 (the record order changed)."""
+    off = 0x80800 + (SUNS_STORE - 0x80010000)
+    word = struct.unpack_from("<I", img, off)[0]
+    if word == 0:
+        return
+    if word != 0xAC4475F4:
+        raise SystemExit(f"unexpected instruction {word:#x} at {SUNS_STORE:#x}; not patching")
+    struct.pack_into("<I", img, off, 0)

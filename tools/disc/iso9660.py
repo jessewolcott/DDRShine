@@ -75,3 +75,92 @@ class Iso:
 
     def close(self):
         self.f.close()
+
+
+def _both32(v):
+    return struct.pack("<I", v) + struct.pack(">I", v)
+
+
+def _record(name: bytes, lba: int, size: int, template: bytes, is_dir=False) -> bytes:
+    """A directory record for `name` copying date/flags-independent fields from `template`."""
+    ln = 33 + len(name) + (1 - len(name) % 2)
+    r = bytearray(ln)
+    r[0] = ln
+    r[2:10] = _both32(lba)
+    r[10:18] = _both32(size)
+    r[18:25] = template[18:25]          # recording date
+    r[25] = 2 if is_dir else 0
+    r[28:32] = template[28:32]          # volume sequence number
+    r[32] = len(name)
+    r[33:33 + len(name)] = name
+    return bytes(r)
+
+
+def _iso_key(rec: bytes):
+    name = rec[33:33 + rec[32]]
+    if name in (b"\0", b"\1"):
+        return (0, name)
+    return (1, name.split(b";")[0])
+
+
+def add_files(iso: "Iso", dir_path: str, files: dict):
+    """Add files (name -> bytes, e.g. {'SZ1ABCDE.DAT': data}) to an existing directory.
+    Data goes at the end of the image. The directory is rewritten in place when it still fits,
+    otherwise moved to the end too, with its parent record and both path tables updated."""
+    rec_off, dir_lba, dir_size = iso.find(dir_path)
+    old = [rec for _, rec in iso._records(dir_lba, dir_size)]
+    existing = {rec[33:33 + rec[32]].split(b";")[0].upper() for rec in old}
+    template = old[0]
+    new_recs = []
+    iso.f.seek(0, 2)
+    end_lba = (iso.f.tell() + SECTOR - 1) // SECTOR
+    for name, data in files.items():
+        n = name.upper().encode("ascii")
+        if n in existing:
+            raise FileExistsError(f"{dir_path}/{name}")
+        iso.f.seek(end_lba * SECTOR)
+        iso.f.write(data + b"\0" * ((-len(data)) % SECTOR))
+        new_recs.append(_record(n + b";1", end_lba, len(data), template))
+        end_lba += (len(data) + SECTOR - 1) // SECTOR
+    recs = sorted(old + new_recs, key=_iso_key)
+    # serialize: records never cross a sector boundary
+    out = bytearray()
+    for r in recs:
+        if len(out) % SECTOR + len(r) > SECTOR:
+            out += b"\0" * ((-len(out)) % SECTOR)
+        out += r
+    out += b"\0" * ((-len(out)) % SECTOR)
+    capacity = (dir_size + SECTOR - 1) // SECTOR * SECTOR
+    lba = dir_lba
+    if len(out) > capacity:
+        lba = end_lba
+        end_lba += len(out) // SECTOR
+    size = len(out)
+    out[2:18] = _both32(lba) + _both32(size)          # "." record
+    iso.f.seek(lba * SECTOR)
+    iso.f.write(out)
+    iso.f.seek(rec_off + 2)                            # our record in the parent
+    iso.f.write(_both32(lba) + _both32(size))
+    if lba != dir_lba:
+        _fix_path_tables(iso, dir_lba, lba)
+    iso._set_volume_size(end_lba)
+
+
+def _fix_path_tables(iso: "Iso", old_lba: int, new_lba: int):
+    pvd = iso._read(16, 1)
+    size = struct.unpack_from("<I", pvd, 132)[0]
+    for off, fmt in ((140, "<I"), (144, "<I"), (148, ">I"), (152, ">I")):
+        table_lba = struct.unpack_from(fmt, pvd, off)[0]
+        if not table_lba:
+            continue
+        data = bytearray(iso._read(table_lba, (size + SECTOR - 1) // SECTOR)[:size])
+        p = 0
+        while p < size:
+            nl = data[p]
+            if nl == 0:
+                break
+            if struct.unpack_from(fmt, data, p + 2)[0] == old_lba:
+                struct.pack_into(fmt, data, p + 2, new_lba)
+            p += 8 + nl + (nl & 1)
+        iso.f.seek(table_lba * SECTOR)
+        iso.f.write(data)

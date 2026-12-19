@@ -18,7 +18,8 @@ import struct
 from konami_lz import decompress
 
 TABLE_START = 0xFE4000
-TABLE_END = 0xFEA690
+TABLE_END = 0xFEA690      # end of the stock table; the game reads up to the all-zero entry
+TABLE_MAX = 0x800         # FUN_8002b0c0 stops after 0x7ff entries
 M32 = 0xFFFFFFFF
 
 
@@ -56,12 +57,16 @@ def crypt(data: bytes, keystr: str = "EXTREME") -> bytes:
 
 
 class FlashFS:
-    def __init__(self, onboard_path: str, card_path: str):
-        self.onboard = open(onboard_path, "rb").read()
-        self.card = open(card_path, "rb").read()
+    def __init__(self, onboard, card):
+        """onboard/card: file paths or the image bytes."""
+        self.onboard = onboard if isinstance(onboard, (bytes, bytearray)) else open(onboard, "rb").read()
+        self.card = card if isinstance(card, (bytes, bytearray)) else open(card, "rb").read()
         self.table = {}
-        for o in range(TABLE_START, TABLE_END, 16):
-            h, sec, dev, flags, size = struct.unpack_from("<IHHII", self.onboard, o)
+        for i in range(TABLE_MAX - 1):
+            entry = self.onboard[TABLE_START + 16 * i:TABLE_START + 16 * i + 16]
+            if entry == b"\0" * 16:
+                break
+            h, sec, dev, flags, size = struct.unpack("<IHHII", entry)
             self.table[h] = (sec, dev, flags, size)
 
     def entry(self, name_or_hash):

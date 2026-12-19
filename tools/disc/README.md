@@ -60,3 +60,33 @@ python tools/ddrshine.py test [--script LUA] [--wav]  # headless MAME: install (
 - Files with compression type 2 are extracted raw and can't be rebuilt yet.
 - `tools/mame/lua/songselect.lua` inserts two coins and presses Start through to gameplay
   (`DDRS_COIN_AT`, `DDRS_START_EVERY`, `DDRS_SHOT_EVERY`).
+
+## Song library (`ddrshine.py library`)
+
+```
+python tools/ddrshine.py library list [--all]          # what the build will contain vs stock
+python tools/ddrshine.py library add <StepMania folder>... [--code abcd] [--template radu]
+python tools/ddrshine.py library remove <code>...      # a stock song or an added one
+python tools/ddrshine.py library refresh <code>        # re-import an added song from its source copy
+python tools/ddrshine.py library restore               # back to the stock song list
+python tools/ddrshine.py build
+python tools/ddrshine.py test --song <code> --wav      # select and play that song in MAME
+```
+
+- `library.json` in the workspace records the changes. Each added song keeps a copy of its
+  StepMania folder (videos excluded) in `workspace/library/<code>/source/` and the converted
+  files in `.../built/` (chart, banners, title strip, background, MP3s, `import.json`, and
+  `check.txt` from the independent checker). The build refuses a song whose check failed.
+- The build regenerates `mdb.bin` and `mp3_tab.bin`, removes and adds flash files (new song files
+  go on the PC card, like stock songs), rewrites the flash file table, encrypts new audio into
+  `DAT/` (moving the directory when it grows), and verifies every new file reads back.
+- When the record order changes, the build disables Clarity's boot-time write into record 141
+  and puts that rating in `suns`'s record instead.
+- New songs reuse a stock song's background-movie script (`--template`, default: the shortest
+  stock song at least as long). Groove radar values are 0 for now.
+- Limits: 248 songs (song id), 499 audio-table entries, flash space (`docs/song-cap.md`).
+- Tested in MAME (2026-12-19): two stock songs removed, three StepMania songs added; the new
+  songs appear on the wheel with their banners, and KUNG FU FIGHTING played to the result screen
+  with its own audio. Note timing against the audio wasn't measured in the game.
+- `test --song` finds the song by watching the highlighted-song id at RAM `0x800ebf44` (found by
+  matching wheel banners against RAM dumps), because the wheel's start position varies by run.
