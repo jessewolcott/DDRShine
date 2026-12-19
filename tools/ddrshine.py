@@ -553,7 +553,8 @@ def cmd_library(args):
         import mix_import
         for root in args.items:
             rep = mix_import.add_mix(ws, root, mixes=args.mix, prefer=args.prefer, include_stock=args.include_stock,
-                                     dry_run=args.dry_run, limit=args.limit, codes=args.only)
+                                     dry_run=args.dry_run, limit=args.limit, codes=args.only,
+                                     exclude=args.exclude_mix)
             n_add = sum(1 for x in rep["decisions"] if x["action"].startswith("add"))
             print(f"{rep['exports']} exported versions, {rep['songs']} distinct songs, {n_add} new"
                   + (" (dry run)" if args.dry_run else f", {len(rep['added'])} imported")
@@ -589,7 +590,11 @@ def main():
     lb.add_argument("--code", help="song code for a single added song (default: from the title)")
     lb.add_argument("--template", help="stock song whose background animation to reuse")
     lb.add_argument("--all", action="store_true", help="list every kept stock song too")
-    lb.add_argument("--mix", nargs="*", help="add-mix: only these mixes (ids from tools/mixes/superdisc.py)")
+    lb.add_argument("--mix", action="extend", nargs="+",
+                    help="add-mix: only these mixes (ids from tools/mixes/superdisc.py; repeatable). "
+                         "Default: every mix except the spin-offs dr and dct")
+    lb.add_argument("--exclude-mix", action="extend", nargs="+",
+                    help="add-mix: leave these mixes out (replaces the default exclusion of dr and dct)")
     lb.add_argument("--prefer", choices=("newest", "oldest"), default="newest",
                     help="add-mix: which mix's version of a song to keep")
     lb.add_argument("--include-stock", action="store_true", help="add-mix: also add songs Extreme already has")

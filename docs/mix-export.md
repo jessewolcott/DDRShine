@@ -113,8 +113,11 @@ importer cuts one.
 
 ## What the importer does with an export
 
-`library add-mix <export root or mix folder> [--mix ID ...] [--prefer newest|oldest]
-[--include-stock] [--dry-run]`:
+`library add-mix <export root or mix folder> [--mix ID ...] [--exclude-mix ID ...]
+[--prefer newest|oldest] [--include-stock] [--only CODE|MIX/CODE ...] [--limit N] [--dry-run]`.
+`--mix` is repeatable. Without it, every mix is imported **except the spin-offs `dr` and `dct`**
+(Disney's Rave, Dreams Come True); name them with `--mix` to include them, or give
+`--exclude-mix` to choose a different exclusion. The importer:
 
 1. reads every `meta.json`;
 2. matches songs to Extreme's stock list and to each other by code, then by normalized
@@ -126,7 +129,12 @@ importer cuts one.
    to `library.json` with `"kind": "mix"`;
 5. rewrites the movie script so every clip name exists on the Extreme disc (names the
    Extreme disc lacks are replaced by stock clips);
-6. writes `mix-import-report.json` and `.txt` next to `library.json`: what was added, skipped
-   and why, and chart differences against the Extreme version of the same song.
+6. re-encodes a full track over 2.4 MB (the preload budget, tools/remaster.py) at the highest
+   bitrate that fits, with the StepMania path's alignment (resample to 44.1 kHz, start
+   `LAME_DELAY` samples early, no Info frame), so the game's raw decode keeps the export's timing;
+   previews of imported songs are streamed (priority 0xFF) rather than preloaded;
+7. writes `mix-import-report.json` and `.txt` next to `library.json`: what was added, skipped
+   and why, chart differences against the Extreme version of the same song, and every imported
+   song's warnings, including the export's `notes` (for example uncertain sync).
 
 Build with `--songcap N` for more than 248 songs.

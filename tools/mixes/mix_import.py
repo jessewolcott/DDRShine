@@ -37,13 +37,19 @@ SYNC_TOLERANCE_MS = 45.0
 
 
 # ------------------------------------------------------------------ reading exports
-def find_exports(root, mixes=None):
-    """[(meta, folder)] for every song under an export root, a mix folder or a song folder."""
+# Spin-off mixes (Disney's Rave, Dreams Come True) stay out of an import unless named with --mix.
+SPINOFFS = {"dr", "dct"}
+
+
+def find_exports(root, mixes=None, exclude=None):
+    """[(meta, folder)] for every song under an export root, a mix folder or a song folder.
+    mixes: only these mix ids; otherwise every mix except `exclude` (default: the spin-offs)."""
+    exclude = SPINOFFS if exclude is None else set(exclude)
     out = []
     for dirpath, dirs, files in os.walk(root):
         if "meta.json" in files:
             meta = json.load(open(os.path.join(dirpath, "meta.json"), encoding="utf-8"))
-            if meta.get("format") == 1 and (not mixes or meta["mix"] in mixes):
+            if meta.get("format") == 1 and (meta["mix"] in mixes if mixes else meta["mix"] not in exclude):
                 out.append((meta, dirpath))
             dirs[:] = []
     return out
@@ -169,7 +175,9 @@ def repair_movie(c, mdb_dir, seed):
         c.raw[i] = (typ, body)
         return [f"movie: {len(changed)} of {len(names)} clips are not on the Extreme disc; "
                 f"stock clips stand in ({', '.join(changed)})"]
-    return ["movie: the chart has no movie script"]
+    c.raw.append((5, generated_script(c, popular, seed)))
+    c.order.append(5)
+    return ["movie: the chart had no movie script; a beat-locked script of stock clips was made"]
 
 
 def generated_script(c, popular, seed, every=8, clips=4):
@@ -205,7 +213,7 @@ def reencode_to_fit(src, dst, limit):
         if dur * kb * 1000 / 8 + 4096 > limit:
             continue
         subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", src, "-ac", "2", "-ar", "44100",
-                        "-af", f"atrim=start_sample={smimport.LAME_DELAY},asetpts=N/SR/TB",
+                        "-af", f"aresample=44100,atrim=start_sample={smimport.LAME_DELAY},asetpts=N/SR/TB",
                         "-c:a", "libmp3lame", "-b:a", f"{kb}k", "-write_xing", "0", dst], check=True)
         if os.path.getsize(dst) <= limit:
             return kb
@@ -354,12 +362,12 @@ def chart_diff(a_path, b_path):
 
 # ------------------------------------------------------------------ the library action
 def add_mix(ws, root, mixes=None, prefer="newest", include_stock=False, dry_run=False, limit=None,
-            codes=None, log=print):
+            codes=None, exclude=None, log=print):
     import library
     lib = library.load(ws)
     m = library.stock_mdb(ws)
     stock = [(r.code, r.title) for r in m.songs() if r.code not in lib["remove"]]
-    exports = find_exports(root, mixes)
+    exports = find_exports(root, mixes, exclude)
     if codes:
         exports = [(mt, d) for mt, d in exports if mt["code"] in codes or f"{mt['mix']}/{mt['code']}" in codes]
     existing = [(a.get("mix"), a.get("mix_code")) for a in lib["add"] if a.get("kind") == "mix"]
@@ -376,7 +384,8 @@ def add_mix(ws, root, mixes=None, prefer="newest", include_stock=False, dry_run=
                                                os.path.join(mdb_dir, dec["extreme"], "all.csq"))
             except Exception as e:  # noqa: BLE001
                 dec["chart_diff"] = [f"not compared: {e}"]
-    report = dict(root=os.path.abspath(root), prefer=prefer, include_stock=include_stock, exports=len(exports),
+    report = dict(root=os.path.abspath(root), prefer=prefer, include_stock=include_stock,
+                  mixes=sorted({mt["mix"] for mt, _ in exports}), exports=len(exports),
                   songs=len(decisions), added=[], decisions=decisions)
     if not dry_run:
         taken = {r.code for r in m.records} | {a["code"] for a in lib["add"]}
@@ -395,11 +404,12 @@ def add_mix(ws, root, mixes=None, prefer="newest", include_stock=False, dry_run=
             lib["add"].append(entry)
             library.save(ws, lib)
             report["added"].append(dict(code=code, from_=f"{meta['mix']}/{meta['code']}", title=meta["title"],
-                                        check=out["check"], warnings=len(out["warnings"])))
+                                        check=out["check"], warnings=out["warnings"]))
             log(f"  + {code}  {meta['title'][:40]:40} from {meta['mix']}/{meta['code']}  {out['check']}")
     json.dump(report, open(os.path.join(ws, "mix-import-report.json"), "w", encoding="utf-8"), indent=1,
               ensure_ascii=False)
     with open(os.path.join(ws, "mix-import-report.txt"), "w", encoding="utf-8") as f:
+        f.write(f"mixes: {', '.join(report['mixes'])}\n")
         f.write(f"{len(exports)} exported versions, {len(decisions)} distinct songs, "
                 f"{sum(1 for x in decisions if x['action'].startswith('add'))} to add\n\n")
         for x in decisions:
@@ -408,4 +418,11 @@ def add_mix(ws, root, mixes=None, prefer="newest", include_stock=False, dry_run=
                     + (f"   [near Extreme {x['near_extreme']}]" if x.get("near_extreme") else "") + "\n")
             for dline in x.get("chart_diff", []):
                 f.write(f"{'':62}chart {dline}\n")
+        if report["added"]:
+            f.write("\nImported songs and their warnings (sync, art, charts, audio, notes from the export):\n")
+            for a in report["added"]:
+                f.write(f"{a['code']:6} {a['from_']:18} {a.get('title', '')}  "
+                        f"{a.get('check', 'ERROR ' + a.get('error', ''))}\n")
+                for w in a.get("warnings", []):
+                    f.write(f"{'':8}- {w}\n")
     return report
