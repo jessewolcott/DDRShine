@@ -1,0 +1,397 @@
+# Theme: menus, title, fonts, frames
+
+All the game's UI graphics are 151 textures named in one table. `tools/theme.py` exports them
+to PNG and turns edited PNGs back into the game's format. `ddrshine.py build --theme DIR`
+puts them in the image.
+
+## Where the textures are
+
+`data/tex/rembind.bin` (7,296 bytes) is the texture bind table: 151 records of 48 bytes, then
+an empty one.
+
+| Offset | Type | Field |
+|---|---|---|
+| 0 | u16 | id |
+| 2 | u16 | flag (`0xffff` or `0xff`) |
+| 4 | u16 ×2 | VRAM x, y where the texture is loaded |
+| 8 | u16 ×2 | width, height in VRAM units |
+| 12 | u32 | depth: 0 = 4-bit, 1 = 8-bit |
+| 16 | char[24] | name, e.g. `gpct/select/selob_25` |
+| 40 | u32 ×2 | 15 or 0, then a second value (not decoded) |
+
+Each name `N` is the flash file `data/N.cmt`: a PlayStation TIM, Konami-LZ compressed (flags
+1), mostly on the 16 MB onboard flash (device 0). All 151 were among the `_unnamed` files in
+the manifest; they are found by hashing `data/<name>.cmt`. `data/tex/subbind.bin` is an empty
+table of the same format.
+
+The textures stay in VRAM at fixed places: a replacement must keep its width, height and
+depth, and the colour count its palette allows. The tool refuses anything else.
+
+| Group | Count | What |
+|---|---|---|
+| `gpct/select` | 53 | Select Style / Difficulty / Music / Option, menu backgrounds, stage cards |
+| `gpct/dance` | 27 | gameplay frame, judgments, READY/CLEARED/FAILED, DANGER, step rings |
+| `gpct/demo` | 23 | attract: logos, ads, ranking, unlock board, ending |
+| `lang/japa` | 22 | text-heavy screens (Japanese): title, WARNING, CAUTION, instructions |
+| `gpct/result` | 6 | result screens |
+| `tim/nfont` | 11 | number fonts (16 palettes each) |
+| `tim/wfont` | 7 | text fonts (16 palettes each) |
+| `tim/arrow` | 2 | step arrows and freeze arrows (the note skin) |
+
+Depth and palettes: 70 are 8-bit with one 256-colour palette, 62 are 4-bit with one 16-colour
+palette, and 19 are 4-bit with 16 palettes that share the pixels (the fonts and `hold_16`). The
+game picks a palette row for colour, e.g. a coloured score or a freeze arrow's state. The suffix
+`_16` / `_25` doesn't mean bpp: both kinds hold 4- and 8-bit textures.
+
+### Other theme-like files (not handled by the tool yet)
+
+- `data/course/nonNN_{in,nm,ta,th}.tim`, NN = 01..25: 100 TIMs on the PC card, the Nonstop
+  course banners and title art. Named by hashing that pattern (`docs/disc-map.md` said
+  `cosNN`, which doesn't exist). Like the song art they can be edited as PNGs in the
+  workspace.
+- `data/tim/wfont/wfont_w.bin` (5,376 bytes): text font metrics (glyph widths), not an image.
+- 38 raw 122,880-byte blocks on device 0: probably dancer or character data (`data/chara`,
+  `data/anime/%s/%s.anm`/`.can` in the program). Not mapped.
+- Song banners, wheel art and movies belong to the library (`docs/sm-import.md`,
+  `docs/movies.md`), not the theme.
+- The boot screens ("NOW LOADING... EXTREME PRO", BOOT CHECK) are drawn by program text, not
+  textures.
+
+## Colours and transparency
+
+Colours are 15-bit (5 bits per channel; the low 3 bits of each 8-bit channel are dropped).
+Colour 0 is transparent. The top bit (STP) marks a colour as semi-transparent: the game blends
+it only when it draws that sprite in a translucent mode. In the PNG:
+
+- alpha 0 is transparent;
+- alpha 255 is opaque;
+- alpha 254 (or anything from 1 to 253) sets the STP bit. The export writes 254, so such
+  pixels look opaque in an editor; most of the stock 8-bit textures use STP throughout.
+
+Opaque black is stored as `0x8000`, because `0` would be transparent.
+
+When a palette has to be rebuilt and most of the stock colours had STP, new opaque colours
+get it too.
+
+## The tool
+
+```
+python tools/theme.py export THEME_DIR          # 151 PNGs in a folder tree + theme.json
+python tools/theme.py check THEME_DIR           # validate edits, list what would change
+python tools/theme.py fit PNG --like NAME       # quantize a PNG to NAME's colour budget, in place
+python tools/ddrshine.py build --theme THEME_DIR --out OUT
+```
+
+`--workspace` works as in the other tools.
+
+- **Export** writes `THEME_DIR/<group>/<name>.png`, e.g. `gpct/select/selob_25.png`.
+  - Each PNG uses palette 0.
+  - Textures with 16 palettes also get `<name>.palettes.png`, a swatch with one row per palette
+    and one pixel per colour.
+  - `theme.json` records each texture's flash file, size, depth and the SHA-1 of the exported
+    PNG.
+- **Editing:**
+  - Only files whose SHA-1 differs from `theme.json` are rebuilt, so an untouched export
+    builds the stock image.
+  - Keep the size.
+  - Single-palette textures: any picture works within the colour budget (16 or 256 including
+    transparency). If every colour is already in the stock palette, the palette is kept.
+    Otherwise a new palette is made from the PNG. Too many colours is an error; run `fit` (or
+    quantize yourself) first.
+  - Multi-palette textures (fonts, freeze arrows):
+    - change colours in the swatch (any row);
+    - the glyph shapes in the PNG may only use palette-0 colours (from the stock or the edited
+      swatch), because all 16 palettes share the pixel indices.
+- **Build:**
+  - `build --theme DIR` replaces the changed textures' flash files (LZ-compressed with the
+    stock flags), relocating them if they grew.
+  - The workspace and theme folder can't both change the same file.
+  - The check prints all problems at once and the build stops on any.
+- **Round trip:** all 151 stock textures export and re-encode byte-identically. A build without
+  `--theme` differs from the stock flash only in the checksum and padding bytes (4,154 bytes in
+  8GP; 8C identical).
+
+`tools/theme_testart.py STOCK_EXPORT OUT_DIR tools/theme.py` makes the generated test theme used
+below.
+
+## Verified in MAME
+
+A test theme (built 2026-12-19 into `Source/agents/reskin/build_theme`) changed six
+textures:
+
+| Texture | Change | Seen on |
+|---|---|---|
+| `lang/japa/title_25` | generated "DDR SHINE / RESKIN TEST" card, fitted to 256 colours | attract title screen |
+| `gpct/select/selob_25` | colours inverted | "Select Music" / "Result" header bar and its corner icon |
+| `gpct/select/mslwi_16` | hue rotated | Select Music STAGE/SPEED window (purple) |
+| `gpct/dance/gread_25` | hue rotated | READY (magenta) |
+| `gpct/result/rslob_25` | colours inverted | result judgment labels, MAX COMBO, SCORE, No Data |
+| `tim/wfont/rexx16` | swatch: all palettes magenta | font; not seen in the run (not on the screens reached) |
+
+Screenshots are in `Source/agents/reskin/build_theme/`: `key.png` (title, Select Music,
+READY), `result_cmp.png` (themed result next to stock) and `states.png` (one shot per state
+change, below).
+
+## Texture inventory
+
+Roles were identified from the images and checked in MAME where marked "verified".
+
+| Texture | Role | Size | Depth | Palettes | VRAM x,y | Flash file |
+|---|---|---|---|---|---|---|
+| `gpct/dance/arroe_16` | step-zone flash (white burst) | 32×32 | 4-bit | 1 | 928,688 | `_unnamed/ca136fcd.bin` |
+| `gpct/dance/begin_25` | Beginner: pad diagram | 320×240 | 8-bit | 1 | 800,768 | `_unnamed/3a2b52ec.bin` |
+| `gpct/dance/begw1_25` | Beginner: speaker (left) | 68×74 | 8-bit | 1 | 896,512 | `_unnamed/54c74f05.bin` |
+| `gpct/dance/begw2_25` | Beginner: speaker (right) | 68×74 | 8-bit | 1 | 896,592 | `_unnamed/970dfbd1.bin` |
+| `gpct/dance/dange_25` | DANGER overlay frame 1 | 304×176 | 8-bit | 1 | 624,512 | `_unnamed/7b535e2e.bin` |
+| `gpct/dance/dangf_25` | DANGER overlay frame 2 | 304×176 | 8-bit | 1 | 776,512 | `_unnamed/b899eafa.bin` |
+| `gpct/dance/dangg_25` | DANGER overlay frame 3 | 304×176 | 8-bit | 1 | 320,512 | `_unnamed/3a153262.bin` |
+| `gpct/dance/dangh_25` | DANGER overlay frame 4 | 304×176 | 8-bit | 1 | 472,512 | `_unnamed/c92d2b83.bin` |
+| `gpct/dance/endgs_25` | name entry / congratulations | 640×480 | 8-bit | 1 | 576,512 | `_unnamed/911092c7.bin` |
+| `gpct/dance/gauge_25` | life gauge colours | 256×8 | 8-bit | 1 | 640,496 | `_unnamed/c52956f4.bin` |
+| `gpct/dance/gaugw_25` | life gauge tip | 16×8 | 8-bit | 1 | 768,496 | `_unnamed/0e2779ea.bin` |
+| `gpct/dance/gmdi2_25` | difficulty badge (Beginner) | 128×128 | 8-bit | 1 | 832,512 | `_unnamed/da6cffc2.bin` |
+| `gpct/dance/gmdif_25` | difficulty badges (Light..Challenge) | 128×256 | 8-bit | 1 | 832,256 | `_unnamed/70878ab6.bin` |
+| `gpct/dance/gmob_25` | judgments (PERFECT..MARVELOUS), combo, FAST/SLOW, stage tags | 128×240 | 8-bit | 1 | 960,768 | `_unnamed/dc926a38.bin` |
+| `gpct/dance/gover_25` | Try Extra Stage / One More Extra Stage | 256×240 | 8-bit | 1 | 640,0 | `_unnamed/0a6541ee.bin` |
+| `gpct/dance/gread_25` | READY / HERE WE GO / CLEARED / FAILED (verified) | 256×240 | 8-bit | 1 | 768,0 | `_unnamed/89428fc2.bin` |
+| `gpct/dance/hgove_25` | GAME OVER | 640×480 | 8-bit | 1 | 576,512 | `_unnamed/d5415af9.bin` |
+| `gpct/dance/mfrm_25` | gameplay frame: stage bar, score digits, life frame | 320×240 | 8-bit | 1 | 640,256 | `_unnamed/dfc5d573.bin` |
+| `gpct/dance/mfrmo_25` | gameplay frame (Oni/Nonstop): time, GAME OVER tags | 320×240 | 8-bit | 1 | 320,768 | `_unnamed/4f3abfc9.bin` |
+| `gpct/dance/teppn_25` | EXTREME logo plate (gameplay background) | 304×176 | 8-bit | 1 | 480,768 | `_unnamed/94f893bf.bin` |
+| `gpct/dance/wak01_16` | step judgment ring animation 1/7 | 256×240 | 4-bit | 1 | 64,512 | `_unnamed/f01867af.bin` |
+| `gpct/dance/wak02_16` | step judgment ring animation 2/7 | 256×240 | 4-bit | 1 | 128,512 | `_unnamed/33d2d37b.bin` |
+| `gpct/dance/wak03_16` | step judgment ring animation 3/7 | 256×240 | 4-bit | 1 | 192,512 | `_unnamed/b15e0be3.bin` |
+| `gpct/dance/wak04_16` | step judgment ring animation 4/7 | 256×240 | 4-bit | 1 | 256,512 | `_unnamed/52378911.bin` |
+| `gpct/dance/wak05_16` | step judgment ring animation 5/7 | 256×240 | 4-bit | 1 | 320,512 | `_unnamed/d0bb5189.bin` |
+| `gpct/dance/wak06_16` | step judgment ring animation 6/7 | 256×240 | 4-bit | 1 | 384,512 | `_unnamed/1371e55d.bin` |
+| `gpct/dance/wak07_16` | step judgment ring animation 7/7 | 256×240 | 4-bit | 1 | 448,512 | `_unnamed/91fd3dc5.bin` |
+| `gpct/demo/begmg_25` | attract: pad diagram | 320×240 | 8-bit | 1 | 800,768 | `_unnamed/bf0b844d.bin` |
+| `gpct/demo/btile_25` | EXTREME logo tile (background pattern) | 64×64 | 8-bit | 1 | 912,160 | `_unnamed/a1290f61.bin` |
+| `gpct/demo/cgch2_25` | character face (cowboy) | 64×66 | 8-bit | 1 | 768,832 | `_unnamed/5a3f9491.bin` |
+| `gpct/demo/cgchk_25` | character face (blond) | 64×64 | 8-bit | 1 | 768,768 | `_unnamed/42aa9448.bin` |
+| `gpct/demo/endin_25` | ending: thank you screen | 640×480 | 8-bit | 1 | 512,536 | `_unnamed/a4334b7e.bin` |
+| `gpct/demo/endob_25` | ending: credits logos (intercord, KONAMI) | 320×240 | 8-bit | 1 | 640,0 | `_unnamed/878e4a03.bin` |
+| `gpct/demo/insb1_16` | how-to-play panel 1 | 160×46 | 4-bit | 1 | 512,858 | `_unnamed/ac56d0d0.bin` |
+| `gpct/demo/insb2_16` | how-to-play panel 2 | 160×51 | 4-bit | 1 | 512,858 | `_unnamed/6f9c6404.bin` |
+| `gpct/demo/insb3_16` | how-to-play panel 3 | 160×72 | 4-bit | 1 | 512,910 | `_unnamed/ed10bc9c.bin` |
+| `gpct/demo/inst4_16` | how-to-play hands | 64×64 | 4-bit | 1 | 512,942 | `_unnamed/1e87cb28.bin` |
+| `gpct/demo/inst5_16` | how-to-play finger | 32×48 | 4-bit | 1 | 544,942 | `_unnamed/9c0b13b0.bin` |
+| `gpct/demo/klogo_16` | KONAMI logo screen | 640×480 | 4-bit | 1 | 480,512 | `_unnamed/a19c331e.bin` |
+| `gpct/demo/padv_16` | parental advisory screen | 320×240 | 4-bit | 1 | 128,768 | `_unnamed/3f897b98.bin` |
+| `gpct/demo/pntbk_25` | hidden-items (unlock) status board | 640×480 | 8-bit | 1 | 512,536 | `_unnamed/84af0cd9.bin` |
+| `gpct/demo/pntex_16` | unlock board numbers 01-30 | 108×360 | 4-bit | 1 | 868,4 | `_unnamed/e07b5c93.bin` |
+| `gpct/demo/pntob_16` | unlock board icons | 320×240 | 4-bit | 1 | 0,768 | `_unnamed/21cc92f2.bin` |
+| `gpct/demo/scrbk_16` | BEST RANKING background | 640×480 | 4-bit | 1 | 640,512 | `_unnamed/affd94d1.bin` |
+| `gpct/demo/scrob_25` | ranking labels (NONSTOP/ONI single/double...) | 320×240 | 8-bit | 1 | 0,512 | `_unnamed/0a9e0afa.bin` |
+| `gpct/demo/toscm_25` | attract: licensed CD ads | 640×480 | 8-bit | 1 | 480,512 | `_unnamed/7625f430.bin` |
+| `gpct/demo/treaw_16` | attract: arrow | 160×240 | 4-bit | 1 | 896,768 | `_unnamed/964310d6.bin` |
+| `gpct/demo/trend_25` | attract: monitors | 640×480 | 8-bit | 1 | 512,536 | `_unnamed/f5f5f280.bin` |
+| `gpct/demo/trklg_25` | KONAMI logo (black) | 320×240 | 8-bit | 1 | 320,512 | `_unnamed/3737704f.bin` |
+| `gpct/demo/trtnk_25` | THANK YOU FOR PLAYING | 320×240 | 8-bit | 1 | 320,768 | `_unnamed/137130eb.bin` |
+| `gpct/result/orsdl_25` | Oni/Nonstop result: digits | 320×240 | 8-bit | 1 | 544,768 | `_unnamed/221bb3f3.bin` |
+| `gpct/result/orsob_25` | Oni/Nonstop result: labels | 320×240 | 8-bit | 1 | 704,768 | `_unnamed/72529806.bin` |
+| `gpct/result/rsldl_25` | result: grades AAA..E, player level | 320×240 | 8-bit | 1 | 544,512 | `_unnamed/75f55711.bin` |
+| `gpct/result/rslms_25` | result: Try Extra Stage message | 320×96 | 8-bit | 1 | 640,136 | `_unnamed/30f22f5e.bin` |
+| `gpct/result/rslob_25` | result: judgment labels, No Data, max combo, SCORE (verified) | 320×240 | 8-bit | 1 | 704,768 | `_unnamed/25bc7ce4.bin` |
+| `gpct/result/rslw1_16` | result: groove radar panel | 152×250 | 4-bit | 1 | 832,256 | `_unnamed/6de1fb14.bin` |
+| `gpct/select/albm0_25` | licensed-album logos | 320×240 | 8-bit | 1 | 176,512 | `_unnamed/16a470c4.bin` |
+| `gpct/select/dslbe_25` | Select Difficulty: Beginner card | 232×176 | 8-bit | 1 | 768,256 | `_unnamed/4583e9ca.bin` |
+| `gpct/select/dslch_25` | Select Difficulty: Challenge card | 232×176 | 8-bit | 1 | 512,512 | `_unnamed/cce80c87.bin` |
+| `gpct/select/dslhe_25` | Select Difficulty: Heavy card | 232×176 | 8-bit | 1 | 640,256 | `_unnamed/5f6b93a6.bin` |
+| `gpct/select/dslli_25` | Select Difficulty: Light card | 232×176 | 8-bit | 1 | 640,0 | `_unnamed/615c5aab.bin` |
+| `gpct/select/dslno_25` | Select Difficulty: Nonstop card | 232×176 | 8-bit | 1 | 384,512 | `_unnamed/1d33c8b1.bin` |
+| `gpct/select/dslo2_25` | Select Difficulty: tab labels | 256×72 | 8-bit | 1 | 512,688 | `_unnamed/1e106eae.bin` |
+| `gpct/select/dslo3_25` | Select Difficulty: NONSTOP tab | 176×48 | 8-bit | 1 | 768,432 | `_unnamed/9c9cb636.bin` |
+| `gpct/select/dslob_25` | Select Difficulty: labels, OK | 320×240 | 8-bit | 1 | 0,512 | `_unnamed/94582dfc.bin` |
+| `gpct/select/dslst_25` | Select Difficulty: Standard card | 232×176 | 8-bit | 1 | 768,0 | `_unnamed/75e3bbee.bin` |
+| `gpct/select/dsnxt_16` | BACK / NEXT DIFFICULTY | 128×64 | 4-bit | 1 | 704,432 | `_unnamed/2de78603.bin` |
+| `gpct/select/grnbk_16` | menu background (green grid, EXTREME) | 240×224 | 4-bit | 1 | 320,512 | `_unnamed/d48a352a.bin` |
+| `gpct/select/kslob_25` | Select Option labels | 320×112 | 8-bit | 1 | 640,0 | `_unnamed/1fb127bd.bin` |
+| `gpct/select/kslwi_16` | Select Option window | 464×94 | 4-bit | 1 | 336,512 | `_unnamed/cdf5780c.bin` |
+| `gpct/select/msla2_16` | Select Music: series/genre names | 576×224 | 4-bit | 1 | 384,768 | `_unnamed/8177e32e.bin` |
+| `gpct/select/mslal_16` | Select Music: A-Z sort letters | 320×192 | 4-bit | 1 | 464,512 | `_unnamed/7a8b6105.bin` |
+| `gpct/select/mslb1_16` | Select Music: wheel bar | 360×38 | 4-bit | 1 | 336,672 | `_unnamed/64220f6a.bin` |
+| `gpct/select/mslb2_16` | Select Music: wheel bar (lit) | 360×38 | 4-bit | 1 | 336,712 | `_unnamed/a7e8bbbe.bin` |
+| `gpct/select/mslgr_16` | Select Music: groove radar | 128×128 | 4-bit | 1 | 800,384 | `_unnamed/92384f66.bin` |
+| `gpct/select/mslic_25` | Select Music: option icons | 320×80 | 8-bit | 1 | 0,848 | `_unnamed/8bdd519c.bin` |
+| `gpct/select/mslna_16` | Select Music: RANDOM | 144×64 | 4-bit | 1 | 336,608 | `_unnamed/e7cd9a1c.bin` |
+| `gpct/select/mslnb_16` | Select Music: RANDOM (alt) | 144×64 | 4-bit | 1 | 384,608 | `_unnamed/24072ec8.bin` |
+| `gpct/select/mslnr_16` | Select Music: ROULETTE | 192×128 | 4-bit | 1 | 640,848 | `_unnamed/ae4f6d9a.bin` |
+| `gpct/select/mslob_25` | Select Music: stage, sort, Edit Data labels | 320×240 | 8-bit | 1 | 640,256 | `_unnamed/1a1e254c.bin` |
+| `gpct/select/mslta_16` | Select Music: ABC sort banner | 256×80 | 4-bit | 1 | 576,848 | `_unnamed/fe94b97e.bin` |
+| `gpct/select/msltg_16` | Select Music: genre sort banner | 256×80 | 4-bit | 1 | 640,768 | `_unnamed/9f71e314.bin` |
+| `gpct/select/msltr_16` | Select Music: roulette banner | 256×80 | 4-bit | 1 | 576,768 | `_unnamed/b7164ef8.bin` |
+| `gpct/select/mslwi_16` | Select Music: STAGE/SPEED + explanation windows (verified) | 128×128 | 4-bit | 1 | 800,256 | `_unnamed/c85a7afd.bin` |
+| `gpct/select/nonhw_25` | Nonstop explanation | 512×360 | 8-bit | 1 | 448,512 | `_unnamed/f0941656.bin` |
+| `gpct/select/oniex_25` | Challenge explanation | 512×360 | 8-bit | 1 | 448,512 | `_unnamed/97957c03.bin` |
+| `gpct/select/oslwi_16` | course select window | 280×96 | 4-bit | 1 | 448,656 | `_unnamed/ce9079a3.bin` |
+| `gpct/select/selb2_16` | menu header stripe | 640×16 | 4-bit | 1 | 640,112 | `_unnamed/657eac24.bin` |
+| `gpct/select/selbk_16` | menu background | 640×480 | 4-bit | 1 | 864,512 | `_unnamed/7debacfd.bin` |
+| `gpct/select/selhw_25` | how to play (freeze arrow) | 512×360 | 8-bit | 1 | 448,512 | `_unnamed/d8b5a392.bin` |
+| `gpct/select/selob_25` | screen titles (Select Style/Difficulty/Music, Result...) and corner icon (verified) | 320×240 | 8-bit | 1 | 160,768 | `_unnamed/d88832d6.bin` |
+| `gpct/select/seltu_25` | Let's move on panel | 320×256 | 8-bit | 1 | 704,512 | `_unnamed/93e540f4.bin` |
+| `gpct/select/ssld1_16` | Select Style: dancer 1 | 160×256 | 4-bit | 1 | 768,0 | `_unnamed/b0f9a8d9.bin` |
+| `gpct/select/ssld2_16` | Select Style: dancer 2 | 160×256 | 4-bit | 1 | 768,256 | `_unnamed/73331c0d.bin` |
+| `gpct/select/sslob_25` | Select Style: SINGLE/VERSUS/DOUBLE labels | 320×240 | 8-bit | 1 | 160,512 | `_unnamed/dd8a2eb7.bin` |
+| `gpct/select/sslop_16` | Select Style: pads | 640×240 | 4-bit | 1 | 320,512 | `_unnamed/13889acd.bin` |
+| `gpct/select/ssls1_16` | Select Style: dancer 1 (selected) | 160×256 | 4-bit | 1 | 640,0 | `_unnamed/9b12cd7f.bin` |
+| `gpct/select/ssls2_16` | Select Style: dancer 2 (selected) | 160×256 | 4-bit | 1 | 640,256 | `_unnamed/58d879ab.bin` |
+| `gpct/select/sslv1_16` | Select Style: versus dancer 1 | 160×256 | 4-bit | 1 | 704,0 | `_unnamed/aec239a7.bin` |
+| `gpct/select/sslv2_16` | Select Style: versus dancer 2 | 160×256 | 4-bit | 1 | 704,256 | `_unnamed/6d088d73.bin` |
+| `gpct/select/sslwi_25` | Select Style: window | 320×240 | 8-bit | 1 | 0,512 | `_unnamed/0ac2ea62.bin` |
+| `gpct/select/stg1_16` | stage title card | 640×120 | 4-bit | 1 | 640,0 | `_unnamed/0d89d7ee.bin` |
+| `gpct/select/stg2_16` | stage title card | 640×120 | 4-bit | 1 | 640,0 | `_unnamed/ce43633a.bin` |
+| `gpct/select/stg3_16` | stage title card | 640×120 | 4-bit | 1 | 640,0 | `_unnamed/4ccfbba2.bin` |
+| `gpct/select/stg4_16` | stage title card | 640×120 | 4-bit | 1 | 640,0 | `_unnamed/afa63950.bin` |
+| `gpct/select/stg5_16` | stage title card | 640×120 | 4-bit | 1 | 640,0 | `_unnamed/2d2ae1c8.bin` |
+| `gpct/select/stg6_16` | stage title card | 640×120 | 4-bit | 1 | 640,0 | `_unnamed/eee0551c.bin` |
+| `gpct/select/stg7_16` | stage title card | 640×120 | 4-bit | 1 | 640,0 | `_unnamed/6c6c8d84.bin` |
+| `gpct/select/stge_16` | Extra Stage title card | 640×120 | 4-bit | 1 | 640,0 | `_unnamed/a762a29a.bin` |
+| `lang/japa/blogo_16` | BEMANI logo screen | 640×480 | 4-bit | 1 | 320,512 | `_unnamed/5017a23e.bin` |
+| `lang/japa/botan_25` | button prompts | 192×48 | 8-bit | 1 | 896,456 | `_unnamed/aaebe825.bin` |
+| `lang/japa/caut_25` | CAUTION screen | 640×480 | 8-bit | 1 | 512,536 | `_unnamed/b03654e8.bin` |
+| `lang/japa/dstx2_25` | Nonstop text | 224×40 | 8-bit | 1 | 384,688 | `_unnamed/b72494f8.bin` |
+| `lang/japa/dstxt_25` | Select Difficulty explanations | 320×240 | 8-bit | 1 | 160,512 | `_unnamed/d6c1ce92.bin` |
+| `lang/japa/hbota_25` | button prompts (select) | 320×80 | 8-bit | 1 | 0,928 | `_unnamed/ba613e2a.bin` |
+| `lang/japa/hjoin_25` | 2-player join message | 256×256 | 8-bit | 1 | 768,0 | `_unnamed/a949a854.bin` |
+| `lang/japa/hlink_25` | memory card link screen | 640×480 | 8-bit | 1 | 512,536 | `_unnamed/0c38440e.bin` |
+| `lang/japa/hmcme_16` | memory card messages | 320×240 | 4-bit | 1 | 816,256 | `_unnamed/6c9d5f2b.bin` |
+| `lang/japa/inst0_16` | instructions 0 | 240×32 | 4-bit | 1 | 512,910 | `_unnamed/41e9649e.bin` |
+| `lang/japa/inst1_16` | instructions 1 | 160×60 | 4-bit | 1 | 512,640 | `_unnamed/c365bc06.bin` |
+| `lang/japa/inst2_16` | instructions 2 | 160×120 | 4-bit | 1 | 512,640 | `_unnamed/00af08d2.bin` |
+| `lang/japa/inst3_16` | instructions 3 | 160×63 | 4-bit | 1 | 512,700 | `_unnamed/8223d04a.bin` |
+| `lang/japa/inst_25` | instructions sheet | 320×240 | 8-bit | 1 | 640,768 | `_unnamed/de0f6919.bin` |
+| `lang/japa/lhowt_25` | HOW TO PLAY (large) | 240×48 | 8-bit | 1 | 512,810 | `_unnamed/2fe23d21.bin` |
+| `lang/japa/ljoin_25` | 2-player join message | 256×256 | 8-bit | 1 | 640,0 | `_unnamed/aa2ca9fb.bin` |
+| `lang/japa/mcmes_16` | memory card messages | 160×160 | 4-bit | 1 | 912,0 | `_unnamed/acd9c7b2.bin` |
+| `lang/japa/mstxt_25` | groove radar labels, information box | 120×240 | 8-bit | 1 | 320,768 | `_unnamed/5887c622.bin` |
+| `lang/japa/showt_25` | HOW TO PLAY (small) | 160×42 | 8-bit | 1 | 512,768 | `_unnamed/e5e23066.bin` |
+| `lang/japa/sstxt_25` | Select Style explanations | 320×240 | 8-bit | 1 | 320,768 | `_unnamed/9f13cdd9.bin` |
+| `lang/japa/title_25` | title logo (verified) | 640×480 | 8-bit | 1 | 512,536 | `_unnamed/e06fde41.bin` |
+| `lang/japa/warn_16` | WARNING screen | 640×480 | 4-bit | 1 | 320,512 | `_unnamed/0a303cc5.bin` |
+| `tim/arrow/arrow_16` | step arrows (note skin) | 128×64 | 4-bit | 1 | 896,688 | `_unnamed/7df2c54a.bin` |
+| `tim/arrow/hold_16` | freeze arrows (16 colour variants) | 256×256 | 4-bit | 16 | 960,512 | `_unnamed/433508f1.bin` |
+| `tim/nfont/ac0808` | font: ac0808 | 48×128 | 4-bit | 16 | 896,256 | `_unnamed/c303a23e.bin` |
+| `tim/nfont/ac1112` | font: ac1112 | 72×192 | 4-bit | 16 | 976,256 | `_unnamed/e7f37966.bin` |
+| `tim/nfont/ac1616` | font: ac1616 | 96×256 | 4-bit | 16 | 996,256 | `_unnamed/f414c65b.bin` |
+| `tim/nfont/nm1220` | font: nm1220 | 12×200 | 4-bit | 16 | 896,0 | `_unnamed/4151c5e4.bin` |
+| `tim/nfont/nm2020` | font: nm2020 | 20×256 | 4-bit | 16 | 952,0 | `_unnamed/5082b0ec.bin` |
+| `tim/nfont/nm2422` | font: nm2422 | 24×256 | 4-bit | 16 | 904,0 | `_unnamed/298e5002.bin` |
+| `tim/nfont/re1624` | font: re1624 | 16×240 | 4-bit | 16 | 848,0 | `_unnamed/ab1e66f8.bin` |
+| `tim/nfont/re2424` | font: re2424 | 48×240 | 4-bit | 16 | 856,0 | `_unnamed/bacd13f0.bin` |
+| `tim/nfont/sc1216` | font: sc1216 | 12×192 | 4-bit | 16 | 900,0 | `_unnamed/0dbb2930.bin` |
+| `tim/nfont/sc1616` | font: sc1616 | 16×240 | 4-bit | 16 | 840,0 | `_unnamed/64b7c9de.bin` |
+| `tim/nfont/sc2020` | font: sc2020 | 20×220 | 4-bit | 16 | 880,8 | `_unnamed/3164c75c.bin` |
+| `tim/wfont/acxx12` | font: acxx12 | 128×128 | 4-bit | 16 | 992,0 | `_unnamed/e10efb53.bin` |
+| `tim/wfont/acxx16` | font: acxx16 | 128×128 | 4-bit | 16 | 960,0 | `_unnamed/e90efb53.bin` |
+| `tim/wfont/acxx18` | font: acxx18 | 160×176 | 4-bit | 16 | 800,0 | `_unnamed/f50efb53.bin` |
+| `tim/wfont/acxx20` | font: acxx20 | 192×192 | 4-bit | 16 | 908,256 | `_unnamed/c4026037.bin` |
+| `tim/wfont/acxx28` | font: acxx28 | 256×256 | 4-bit | 16 | 768,0 | `_unnamed/c0026037.bin` |
+| `tim/wfont/nmxx32` | font: nmxx32 | 64×192 | 4-bit | 16 | 960,256 | `_unnamed/034ff5ba.bin` |
+| `tim/wfont/rexx16` | font: rexx16 | 256×128 | 4-bit | 16 | 960,128 | `_unnamed/9308c094.bin` |
+
+## Menu flow
+
+The game loop's state lives in four words at `0x8011a2a0`. Each level is an enter/update/exit
+table of function pointers, indexed by the state:
+
+- **update** returns the next state;
+- when the state changes, the old state's **exit** runs, then the new one's **enter**;
+- the top level is dispatched by `FUN_8001c830` once per frame.
+
+| Variable | Dispatcher | Tables (enter / update / exit) | States |
+|---|---|---|---|
+| `0x8011a2a0` top | `FUN_8001c830` | `0x800d887c` / `0x800d888c` / `0x800d889c` | 4 |
+| `0x8011a2a4` mode | `FUN_8001fdb4` | `0x800d88d0` / `0x800d88dc` / `0x800d88e8` | 3 |
+| `0x8011a2a8` sequence, in attract | `FUN_80022780` / `FUN_800226ac` | `0x800d8ad0` / `0x800d8afc` / `0x800d8b28` | 11 |
+| `0x8011a2a8` sequence, in a game | `FUN_80025f70` / `FUN_80025df8` | `0x800d8b54` / `0x800d8b90` / `0x800d8bcc` | 15 |
+| `0x8011a2ac` sub-screen | `FUN_80027350` | `0x800d8c9c` / `0x800d8cc0` / `0x800d8ce4` | 9 |
+
+The values below were logged in MAME with `DDRS_WATCH=8011a2a0,8011a2a4,8011a2a8,8011a2ac`
+(new in `navigate.lua`), against screenshots:
+
+- a 14-minute session: boot, attract, coin, mashed Start and arrows;
+- 3 stages, game over, then back to attract.
+
+**Top `0x8011a2a0`:**
+
+| Value | Phase |
+|---|---|
+| 0 | boot/self-check |
+| 1 | NOW LOADING (flash/CD load; starts about 90 s after power-on) |
+| 2 | loading, part 2 |
+| 3 | running |
+
+**Mode `0x8011a2a4`:**
+
+| Value | Phase |
+|---|---|
+| 0 | attract |
+| 1 | CAUTION screen after a credit and Start |
+| 2 | game session (menus, stages, results) |
+
+When the session ends it goes 2 → 0.
+
+**Attract (`a4` = 0): `a8` runs the demo loop.** The order is 0 → 1 → 2 → 3 → 7 → 9 → 8 →
+10 → 6 → 0.
+
+| `a8` | Screen | Approx. time |
+|---|---|---|
+| 0 | WARNING (`lang/japa/warn_16`) | 10 s |
+| 1 | KONAMI logo (`gpct/demo/klogo_16`) | 6 s |
+| 2 | BEMANI logo (`lang/japa/blogo_16`) | 6 s |
+| 3 | licensed-CD ads (`gpct/demo/toscm_25`) | 6 s |
+| 7 | title (`lang/japa/title_25`) | 8 s |
+| 9 | how-to-play demo ("このゲームは足を使います") | 26 s |
+| 8 | demo play, with a song and its video | 30–50 s |
+| 10 | BEST RANKING (`gpct/demo/scrbk_16`, `scrob_25`) | 30–50 s |
+| 6 | hidden-items status board (`gpct/demo/pntbk_25`) | 17 s |
+| 4, 5 | not seen | |
+
+`a8` = 10 alternates with the demo play.
+
+`0x8011a2ac` counts attract loops (1, 2, 3 …); it probably picks which demo and ranking are
+shown.
+
+**In a game (`a4` = 2):**
+
+- `ac` steps through the menus:
+  - observed 0 → 7 → 1 → 2 → 4 → 3 → 6 → 8 for the first stage;
+  - then 4 → 6 → 8 for each later stage.
+  - With Start mashed every 3 s, Select Style, Difficulty and Music each passed in 1–4 s.
+  - Start-mashing makes the exact screen per value uncertain:
+    - 7 / 1 are the style and difficulty menus (green background);
+    - 2 / 4 / 3 are Select Music and the stage card ("1st Stage", `gpct/select/stg1_16`);
+    - 6 / 8 are gameplay.
+- `a8` is the stage phase:
+  - 0 / 1: menus;
+  - 2 → 4 → 5: loading, READY, playing;
+  - 5 → 6 → 7: song end, result;
+  - after the last stage: 6 → 11 → 12 → 8 → 14 → 10 (game over, name entry, ranking).
+  - Then `a4` goes to 0 and `a8` = 10 → 6: the ranking and the unlock board, back in
+    attract.
+
+**Cheap knobs (documented, not changed):**
+
+- Attract screen lengths are timers inside each attract state's update function (table
+  `0x800d8afc`).
+  - Skipping a screen: make the update of the state before it return the state after it.
+    For example, make WARNING (0) return 2 instead of 1 to drop the KONAMI logo.
+  - Or patch the corresponding pointer in the enter/update/exit tables so a state does
+    nothing.
+- The order of the attract loop is in those update functions (`0x800228d0`, `0x800229f0` …),
+  each one returning the next state number.
+- Menu timers (the Select Music countdown, "99") belong to the game-session states (tables at
+  `0x800d8b54` / `0x800d8c9c`).
+- None of this is patched yet. A change would go in `tools/patch/`, like the unlock and
+  song-cap patches, with an option on `build`.
+
+## Gaps
+
+- The second u32 of each bind record, and `subbind.bin`.
+- The exact menu screen for each `0x8011a2ac` value (needs a run that waits on each screen
+  instead of mashing Start), and the timer variables and constants.
+- `wfont_w.bin` glyph metrics: if a font is redrawn with different glyph widths, the metrics
+  must change too.
+- Dancer/character data (38 raw blocks, `data/anime`, `data/chara`).
+- Textures not seen in the test run: fonts, and the Oni/Nonstop screens.

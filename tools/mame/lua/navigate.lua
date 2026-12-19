@@ -9,6 +9,8 @@
 --   times count from DDRS_PLAY_DELAY seconds after the target song is found.
 -- DDRS_HARDER: after the target song is highlighted, double-tap Down this many times (one
 --   difficulty step each) before Start. Beginner shows no movie.
+-- DDRS_WATCH: comma-separated hex addresses (u32); every change is printed as
+--   "ddrshine: watch t=<s> shot=<next snapshot no.> <addr>=<old>-><new>".
 -- DDRS_DUMP_DIR: also write main RAM (4 MB) to <dir>/ram_NNNN.bin with each snapshot.
 local P = manager.machine.ioport.ports
 P[":IN1"].fields["Start Up Device"].user_value = 0
@@ -38,6 +40,8 @@ local coined = false
 local dump_dir = os.getenv("DDRS_DUMP_DIR")
 local target = tonumber(os.getenv("DDRS_TARGET_ID") or "0")
 local SELECTED_SONG = 0x800ebf44
+local watch, wvals, shots = {}, {}, 0
+for a in (os.getenv("DDRS_WATCH") or ""):gmatch("[^,]+") do table.insert(watch, tonumber(a, 16)) end
 local harder = tonumber(os.getenv("DDRS_HARDER") or "0")
 local taps = {}
 local play_file = os.getenv("DDRS_PLAY_FILE")
@@ -90,6 +94,16 @@ emu.register_frame_done(function()
     local f = io.open(string.format("%s/ram_%04d.bin", dump_dir, dumps), "wb")
     f:write(mem:read_range(0x80000000, 0x803fffff, 8)); f:close(); dumps = dumps + 1
   end
-  if t >= nextshot then manager.machine.video:snapshot(); nextshot = nextshot + shot_every end
+  if #watch > 0 then
+    local mem = manager.machine.devices[":maincpu"].spaces["program"]
+    for _, a in ipairs(watch) do
+      local v = mem:read_u32(a)
+      if wvals[a] ~= v then
+        print(string.format("ddrshine: watch t=%.2f shot=%d %08x=%s->%d", t, shots, a, tostring(wvals[a]), v))
+        wvals[a] = v
+      end
+    end
+  end
+  if t >= nextshot then manager.machine.video:snapshot(); nextshot = nextshot + shot_every; shots = shots + 1 end
   if t >= stopat then manager.machine:exit() end
 end, "ddrshine_songselect")

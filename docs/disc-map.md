@@ -112,20 +112,25 @@ Source 0 builds the path `/DAT/<name>.DAT` on the CD. Source 1 builds
 ## Other files
 
 - `data/course/onimode.bin` (encrypted and compressed): Oni/Challenge courses, with
-  names like "NAOKI neo-standard". Course images are `data/course/cosNN_{th,ta,nm}.tim`.
+  names like "NAOKI neo-standard". Course images are `data/course/nonNN_{in,nm,ta,th}.tim` (NN = 01..25; found by hashing).
 - `data/fpga/fpga_mp3.bin`: the audio board's FPGA bitstream. Leave it alone.
 - `data/tim/wfont/wfont_w.bin` (font), `data/tex/{subbind,rembind}.bin`,
   `boot/checksum.dat`, `data/movie/common/cddana.sbs`.
-- **Unnamed:** 306 files. 251 are TIM images (menus and theme graphics: the
-  re-theming targets), 38 are 122,880-byte raw blocks, 10 are movie-sized, plus
-  a few others.
+- **Unnamed:** 306 files.
+  - 251 are TIMs:
+    - 151 are the theme textures `data/<name>.cmt`, named by `data/tex/rembind.bin`
+      (`docs/theme.md`, `tools/theme.py`);
+    - 100 are the course images above.
+  - 38 are 122,880-byte raw blocks (probably dancers).
+  - 10 are movie-sized.
+  - The rest are a few others.
 
 ## Not yet known
 
 - How each song picks its background movies from `MOV/`. Movie names like `JBAACF`
   aren't hashed paths.
 - The rest of the song record fields, and the CSQ chart chunk formats.
-- Names for the 306 unnamed files, and the second flash table at `0xff0000`.
+- Names for the remaining unnamed files (raw blocks, movie-sized, others), and the second flash table at `0xff0000`.
 - Compression type 2.
 - `boot/checksum.dat`: whether the game verifies flash contents. This matters before
   we change files.

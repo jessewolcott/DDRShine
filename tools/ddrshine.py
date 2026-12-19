@@ -247,12 +247,23 @@ def cmd_build(args):
     report = {"changed": [], "relocated": [], "added": [], "removed": []}
 
     # 1. the file set: every flash file, with new stored bytes where something changed
+    themed = {}
+    if args.theme:
+        import theme
+        try:
+            themed = theme.changes(ws, args.theme)
+        except theme.ThemeError as err:
+            raise SystemExit(str(err))
     files = {}
     for e in manifest["files"]:
         f = dict(e)
         f["stored"] = None
         if e["name"] != CHECKSUM_NAME:
             new = _changed_content(ws, e)
+            if e["path"] in themed:
+                if new is not None:
+                    raise SystemExit(f"{e['path']}: edited both in the workspace and in the theme folder")
+                new = themed[e["path"]]
             if new is not None:
                 if not e["editable"]:
                     raise SystemExit(f"{e['path']}: compression type 2 can't be written yet")
@@ -485,6 +496,7 @@ def main():
     b.add_argument("--workspace", default=DEFAULT_WS)
     b.add_argument("--out", default=DEFAULT_OUT)
     b.add_argument("--no-chd", action="store_true")
+    b.add_argument("--theme", help="theme folder (from tools/theme.py export) whose edited PNGs replace UI textures")
     b.add_argument("--unlocks", choices=("all", "stock"), default="all",
                    help="all: Clarity's everything-unlocked (default); stock: Extreme's play-count unlocks")
     lb = sub.add_parser("library", help="list / add / remove / refresh / restore songs")
