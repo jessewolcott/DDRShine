@@ -107,7 +107,7 @@ def decode(data: bytes, out_png: str, frame=None, sheet=False, frame_size=FRAME_
 
 # ------------------------------------------------------------------ encode
 def encode(src: str, out: str, start=0.0, speed=1.0, nframes=FRAMES, fit="crop", psxavenc=None,
-           frame_size=FRAME_SIZE) -> bytes:
+           frame_size=FRAME_SIZE, codec="v2") -> bytes:
     """Encode `nframes` frames of `src`, starting at `start` seconds, sampled at 15 fps of
     source time x `speed`, fitted to the 4:3 screen (crop / pad / stretch) and stored as 304x176. Returns the .sbs bytes (exactly nframes slots)."""
     # The game stretches the 304x176 frame over the full 4:3 screen, so fit the source to 4:3
@@ -126,7 +126,7 @@ def encode(src: str, out: str, start=0.0, speed=1.0, nframes=FRAMES, fit="crop",
         sbs = os.path.join(tmp, "out.sbs")
         subprocess.run([_ffmpeg(), "-v", "error", "-y", "-ss", str(start), "-i", src, "-an", "-vf", vf,
                         "-frames:v", str(nframes), "-pix_fmt", "yuv420p", y4m], check=True)
-        subprocess.run([_psxavenc(psxavenc), "-q", "-t", "sbs", "-v", "v2", "-s", f"{WIDTH}x{HEIGHT}", "-I",
+        subprocess.run([_psxavenc(psxavenc), "-q", "-t", "sbs", "-v", codec, "-s", f"{WIDTH}x{HEIGHT}", "-I",
                         "-a", str(frame_size), y4m, sbs], check=True)
         data = open(sbs, "rb").read()
     want = nframes * frame_size

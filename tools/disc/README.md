@@ -95,3 +95,26 @@ python tools/ddrshine.py test --song <code> --wav      # select and play that so
   about 6 ms of stock songs against the music (`docs/sm-import.md`, "Sync in the game").
 - `test --song` finds the song by watching the highlighted-song id at RAM `0x800ebf44` (found by
   matching wheel banners against RAM dumps), because the wheel's start position varies by run.
+
+## Remastering stock songs (`workspace/remaster/`)
+
+Better audio, art and movies for the stock songs, with the same charts and sync. Drop sources in
+`<workspace>/remaster/` (or pass `build --remaster DIR`); an empty or missing folder changes nothing.
+
+```
+remaster/<code>/audio.flac        any format ffmpeg reads; aligned to the stock track automatically
+remaster/<code>/banner.png        any size; cropped to 256x80 (and 128x40 unless banner_small.png)
+remaster/<code>/title.png         title strip, 192x32, 16 colours, on black
+remaster/<code>/background.png    320x240, 256 colours
+remaster/movie/<CLIP>.mp4         replaces a background clip everywhere it's used (MOV/*.SBS or a
+                                  flash common clip such as ccclca); .sbs files are copied as is
+remaster/settings.json            defaults for all songs; remaster/<code>/settings.json per song
+python tools/ddrshine.py build [--remaster DIR]
+```
+
+- The build prints each song's alignment (offset, correlation, drift) and refuses a source that
+  isn't the same mix, or that drifts (different speed or edit). `offset_ms` in settings.json
+  forces an offset.
+- The full track gets the highest bitrate that keeps every preview preloaded ("auto"); the build
+  refuses a library whose previews would stop preloading (`--allow-streamed-previews` overrides,
+  for measurements). Details and measured limits: `docs/remaster.md`.
