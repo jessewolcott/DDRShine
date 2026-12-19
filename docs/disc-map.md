@@ -129,3 +129,23 @@ Source 0 builds the path `/DAT/<name>.DAT` on the CD. Source 1 builds
 - Compression type 2.
 - `boot/checksum.dat`: whether the game verifies flash contents. This matters before
   we change files.
+
+## Charts (`all.csq`)
+
+Decoded in `tools/disc/csq.py`; all 241 files round-trip byte-identically. Chunks: tempo
+(positions in measure/4096, times in 1/150 s ticks), six events (start, end), one step chunk
+per chart (single/double × Basic, Difficult, Expert, Beginner, Challenge; freezes are zero
+step bytes with an arrows byte each), and two background-animation chunks kept raw.
+
+## Capacity limits (from code and data)
+
+| Limit | Value | Source |
+|---|---|---|
+| mdb records | 250 slots (8 used by system entries → 242 songs) | title strings start at 250 × 128; records store string offsets relative to it |
+| mp3_tab entries | 500 (8 system + 2 per song → 246 songs) | loader loop `< 500`; RAM table at 0x801cc948 is followed by other data |
+| Flash | onboard 1.3 MiB free, card 10.5 MiB free; ~74 KB per song | manifest |
+| Preview cache | 0x1300000 bytes of digital I/O RAM minus the largest track | `FUN_800b02a0` |
+| Disc | none found: a track placed at 1.1 GB played in MAME | test with a padded image |
+
+Title strings: records end with two u32 offsets (title and line-broken title) into the
+string table at byte 32000 of mdb.bin.
