@@ -22,6 +22,7 @@ import onsets  # noqa: E402
 import sbs  # noqa: E402
 import smimport  # noqa: E402
 import tim  # noqa: E402
+import mixprofile  # noqa: E402
 
 ART = (("th", "_th.tim", "banner.png", (256, 80)), ("ta", "_ta.tim", "banner_small.png", (128, 40)),
        ("nm", "_nm.tim", "title.png", (192, 32)), ("bk", "_bk.cmt", "bg.png", (320, 240)))
@@ -472,7 +473,8 @@ def add_mix(ws, root, mixes=None, prefer="newest", include_stock=False, dry_run=
     chosen = chosen[:keep]
     for dec in decisions:
         if dec.get("_chosen", -1) >= keep:
-            dec["action"] = "left out: " + next(x["reason"] for x in report["left_out"] if x["song"] == dec["pick"])
+            dec["action"] = "left out: " + next((x["reason"] for x in report["left_out"] if x["song"] == dec["pick"]),
+                                                "past --limit")
         dec.pop("_chosen", None)
     report["limits_after"] = left
     if not dry_run:
@@ -484,7 +486,7 @@ def add_mix(ws, root, mixes=None, prefer="newest", include_stock=False, dry_run=
             entry = dict(code=code, kind="mix", source=os.path.abspath(d), mix=meta["mix"], mix_code=meta["code"],
                          series=meta.get("_series"))
             try:
-                out = convert(ws, entry)
+                out = convert(ws, entry, template=mixprofile.CURRENT.template)
             except Exception as e:  # noqa: BLE001
                 log(f"  ! {meta['mix']}/{meta['code']}: {type(e).__name__}: {e}")
                 report["added"].append(dict(code=code, from_=f"{meta['mix']}/{meta['code']}", error=str(e)))

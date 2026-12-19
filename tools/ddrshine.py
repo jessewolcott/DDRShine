@@ -249,14 +249,21 @@ def cmd_build(args):
     from ddrfs import khash
     ws, out = args.workspace, args.out
     if not P.clarity:
-        for opt, val in (("--songcap", args.songcap), ("--unlocks stock", args.unlocks == "stock")):
+        for opt, val in (("--songcap", args.songcap is not None and P.id != "max2"),
+                         ("--unlocks stock", args.unlocks == "stock")):
             if val:
                 raise SystemExit(f"{opt} patches the EXTREME (Clarity) program; not available for {P.name}")
     if args.songcap is not None:
         sys.path.insert(0, os.path.join(REPO, "tools", "patch"))
-        import idcap
+        if P.id == "max2":
+            import max2_idcap as idcap                      # MAX2: 120..179 songs
+        else:
+            import idcap
         nid = idcap.songs_to_nid(args.songcap)
-        idcap.Layout(nid)                                   # fails early if it doesn't fit
+        try:
+            idcap.Layout(nid)                               # fails early if it doesn't fit
+        except ValueError as e:
+            raise SystemExit(str(e))
         library.mdbmod.configure(args.songcap)
     manifest = json.load(open(os.path.join(ws, "manifest.json")))
     os.makedirs(out, exist_ok=True)
@@ -385,7 +392,10 @@ def cmd_build(args):
     if args.unlocks == "stock":
         library.patch_unlocks(imgs[0])
         report["changed"].append("program: Clarity's unlock-all disabled (Extreme's unlock progression)")
-    if args.songcap is not None:
+    if args.songcap is not None and P.id == "max2":
+        n = idcap.apply(imgs[0], nid)
+        report["changed"].append(f"program: song cap {idcap.nid_to_songs(nid)} (max2_idcap {n} words)")
+    elif args.songcap is not None:
         n, m = idcap.apply(imgs[0], nid)
         report["changed"].append(f"program: song cap {idcap.nid_to_songs(nid)} (idcap {n} words, mp3 table {m})")
     ck_off = ck_entry["sector"] * SECTOR
@@ -602,7 +612,8 @@ def main():
     b.add_argument("--unlocks", choices=("all", "stock"), default="all",
                    help="all: Clarity's everything-unlocked (default); stock: Extreme's play-count unlocks")
     b.add_argument("--songcap", type=int, metavar="N",
-                   help="patch the program for up to N songs (248..505; tools/patch/idcap.py)")
+                   help="patch the program for up to N songs (Extreme 248..505, tools/patch/idcap.py; "
+                        "MAX2 120..179, tools/patch/max2_idcap.py)")
     lb = sub.add_parser("library", help="list / add / remove / keep (undo a stock removal) / refresh / restore songs")
     lb.add_argument("action", choices=["list", "add", "add-mix", "remove", "keep", "refresh", "restore"])
     lb.add_argument("items", nargs="*", help="StepMania song folders (add) or song codes")

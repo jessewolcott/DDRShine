@@ -104,7 +104,7 @@ def activate(p: Profile):
     ddrfs.DEFAULT_KEY = p.key
     mdb.set_layout(record=p.record, radar_slots=p.radar_slots, rating_slots=p.rating_slots,
                    limits=(p.max_records, p.max_song_id, p.max_save_index, p.max_file_size),
-                   extra_ids=p.extra_ids)
+                   extra_ids=p.extra_ids, cap_style=p.id if p.id in ("extreme", "max2") else None)
     return p
 
 
