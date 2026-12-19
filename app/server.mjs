@@ -1,0 +1,261 @@
+// DDRShine local app: a browser front end for tools/ddrshine.py and friends.
+//   node app/server.mjs            then open http://127.0.0.1:5730
+// No dependencies. Listens on localhost only. Runs one tool job at a time and streams its log.
+// Env: PORT (5730), PYTHON (python), DDRSHINE_SOURCE (<repo>/Source), DDRSHINE_SONGS (song folder to browse).
+import http from "node:http";
+import fs from "node:fs";
+import path from "node:path";
+import { spawn, execFile } from "node:child_process";
+import { fileURLToPath } from "node:url";
+
+const APP = path.dirname(fileURLToPath(import.meta.url));
+const REPO = path.dirname(APP);
+const SOURCE = path.resolve(process.env.DDRSHINE_SOURCE || path.join(REPO, "Source"));
+const PY = process.env.PYTHON || "python";
+const PORT = Number(process.env.PORT || 5730);
+const TOOLS = path.join(REPO, "tools");
+const WS = path.join(SOURCE, "workspace");
+const BUILDS = path.join(SOURCE, "build");
+const THEME_DIR = path.join(SOURCE, "theme");
+const SONGS_DIR = process.env.DDRSHINE_SONGS || path.resolve(REPO, "..", "TreadmillGenerator", "Source");
+const PUBLIC = path.join(APP, "public");
+const ENV = { ...process.env, DDRSHINE_SOURCE: SOURCE, PYTHONIOENCODING: "utf-8", PYTHONUNBUFFERED: "1" };
+
+const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8", ".png": "image/png", ".mp3": "audio/mpeg", ".wav": "audio/wav",
+  ".json": "application/json", ".txt": "text/plain; charset=utf-8", ".log": "text/plain; charset=utf-8",
+  ".svg": "image/svg+xml" };
+
+// ------------------------------------------------------------------ helpers
+const send = (res, code, body, type = "application/json") => {
+  res.writeHead(code, { "Content-Type": type, "Cache-Control": "no-store" });
+  res.end(typeof body === "string" || Buffer.isBuffer(body) ? body : JSON.stringify(body));
+};
+const inside = (p, root) => {
+  const r = path.resolve(p).toLowerCase(), b = path.resolve(root).toLowerCase();
+  return r === b || r.startsWith(b + path.sep);
+};
+const readBody = (req, limit = 64 << 20) => new Promise((ok, bad) => {
+  const chunks = []; let n = 0;
+  req.on("data", c => { n += c.length; if (n > limit) { bad(new Error("body too large")); req.destroy(); } else chunks.push(c); });
+  req.on("end", () => ok(Buffer.concat(chunks)));
+  req.on("error", bad);
+});
+const pyJson = (args) => new Promise((ok, bad) => {
+  execFile(PY, [path.join(TOOLS, "appdata.py"), ...args], { env: ENV, maxBuffer: 256 << 20, windowsHide: true },
+    (err, out, errOut) => {
+      if (err) return bad(new Error((errOut || err.message).trim().split("\n").slice(-3).join("\n")));
+      try { ok(JSON.parse(out)); } catch (e) { bad(e); }
+    });
+});
+
+function serveFile(req, res, file) {
+  fs.stat(file, (err, st) => {
+    if (err || !st.isFile()) return send(res, 404, { error: "not found" });
+    const type = TYPES[path.extname(file).toLowerCase()] || "application/octet-stream";
+    const range = /bytes=(\d*)-(\d*)/.exec(req.headers.range || "");
+    if (range) {   // audio seeking
+      const start = range[1] ? Number(range[1]) : 0;
+      const end = range[2] ? Math.min(Number(range[2]), st.size - 1) : st.size - 1;
+      res.writeHead(206, { "Content-Type": type, "Content-Range": `bytes ${start}-${end}/${st.size}`,
+        "Accept-Ranges": "bytes", "Content-Length": end - start + 1 });
+      return fs.createReadStream(file, { start, end }).pipe(res);
+    }
+    res.writeHead(200, { "Content-Type": type, "Content-Length": st.size, "Accept-Ranges": "bytes",
+      "Cache-Control": "no-cache" });
+    fs.createReadStream(file).pipe(res);
+  });
+}
+
+// ------------------------------------------------------------------ jobs (one at a time)
+let job = null;          // {id, kind, title, args, lines, state, code, started, ended, proc}
+let jobSeq = 0;
+const listeners = new Set();
+const broadcast = (msg) => { const s = `data: ${JSON.stringify(msg)}\n\n`; for (const r of listeners) r.write(s); };
+const jobInfo = () => job && { id: job.id, kind: job.kind, title: job.title, state: job.state, code: job.code,
+  started: job.started, ended: job.ended, lines: job.lines.length, meta: job.meta };
+
+function startJob(kind, title, args, meta = {}, extraEnv = {}) {
+  if (job && job.state === "running") throw new Error(`busy: ${job.title}`);
+  job = { id: ++jobSeq, kind, title, args, lines: [], state: "running", code: null, started: Date.now(), meta };
+  const p = spawn(PY, args, { cwd: REPO, env: { ...ENV, ...extraEnv }, windowsHide: true });
+  job.proc = p;
+  const add = (buf) => {
+    for (const line of buf.toString("utf8").split(/\r?\n/)) {
+      if (!line) continue;
+      job.lines.push(line);
+      if (job.lines.length > 5000) job.lines.splice(0, 1000);
+      broadcast({ type: "log", id: job.id, line });
+    }
+  };
+  p.stdout.on("data", add); p.stderr.on("data", add);
+  p.on("close", (code) => {
+    job.state = job.state === "stopping" ? "stopped" : code === 0 ? "done" : "failed";
+    job.code = code; job.ended = Date.now();
+    broadcast({ type: "job", job: jobInfo() });
+  });
+  p.on("error", (e) => { add(Buffer.from(String(e))); });
+  broadcast({ type: "job", job: jobInfo() });
+  return jobInfo();
+}
+
+function stopJob() {
+  if (!job || job.state !== "running") return;
+  job.state = "stopping";
+  // the tool starts MAME as a child: kill the whole tree
+  if (process.platform === "win32") spawn("taskkill", ["/pid", String(job.proc.pid), "/T", "/F"], { windowsHide: true });
+  else job.proc.kill("SIGTERM");
+}
+
+const ddr = (...a) => [path.join(TOOLS, "ddrshine.py"), ...a];
+const safeName = (s, d) => (String(s || d).replace(/[^A-Za-z0-9_.-]/g, "_").slice(0, 60) || d);
+
+function jobFromRequest(b) {
+  switch (b.kind) {
+    case "library": {
+      const action = String(b.action);
+      if (!["add", "remove", "keep", "refresh", "restore"].includes(action)) throw new Error("bad action");
+      const items = (b.items || []).map(String);
+      const args = ddr("library", action, ...items, "--workspace", WS);
+      if (b.code && action === "add") args.push("--code", String(b.code));
+      return startJob("library", `library ${action} ${items.map(i => path.basename(i)).join(", ")}`.trim(), args);
+    }
+    case "build": {
+      const out = path.join(BUILDS, safeName(b.name, "app"));
+      const args = ddr("build", "--workspace", WS, "--out", out);
+      if (b.unlocks === "stock") args.push("--unlocks", "stock");
+      if (b.theme) args.push("--theme", THEME_DIR);
+      if (b.noChd) args.push("--no-chd");
+      if (b.allowStreamedPreviews) args.push("--allow-streamed-previews");
+      return startJob("build", `build ${path.basename(out)}`, args, { out: path.basename(out) });
+    }
+    case "test": {
+      const out = path.join(BUILDS, safeName(b.name, "app"));
+      if (!fs.existsSync(path.join(out, "ddrshine.chd"))) throw new Error(`build ${path.basename(out)} has no CHD: build it first`);
+      const args = ddr("test", "--out", out, "--seconds", String(Math.min(900, Math.max(60, Number(b.seconds) || 330))));
+      if (b.song) args.push("--song", safeName(b.song, ""));
+      if (b.wav) args.push("--wav");
+      const env = {};
+      if (b.harder) env.DDRS_HARDER = String(Math.min(4, Number(b.harder)));
+      env.DDRS_SHOT_FROM = String(b.shotFrom || 140); env.DDRS_SHOT_EVERY = String(b.shotEvery || 4);
+      // read by navigate.lua through the tool's environment
+      return startJob("test", `MAME ${b.song ? "play " + b.song : "boot"} on ${path.basename(out)}`, args,
+        { out: path.basename(out) }, env);
+    }
+    case "theme-export":
+      return startJob("theme", "theme export", [path.join(TOOLS, "theme.py"), "export", THEME_DIR, "--workspace", WS]);
+    case "theme-check":
+      return startJob("theme", "theme check", [path.join(TOOLS, "theme.py"), "check", THEME_DIR, "--workspace", WS]);
+    case "synctest": {
+      const out = path.join(BUILDS, safeName(b.name, "app"));
+      return startJob("synctest", `sync test ${b.song} on ${path.basename(out)}`,
+        [path.join(TOOLS, "synctest.py"), "--build", out, "--song", safeName(b.song, ""), "--workspace", WS], { out: path.basename(out) });
+    }
+    default: throw new Error("unknown job kind");
+  }
+}
+
+// ------------------------------------------------------------------ theme files
+function walkPngs(dir, base = dir, out = []) {
+  if (!fs.existsSync(dir)) return out;
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) walkPngs(p, base, out);
+    else if (e.name.toLowerCase().endsWith(".png")) {
+      const st = fs.statSync(p);
+      out.push({ rel: path.relative(base, p).split(path.sep).join("/"), path: p, mtime: st.mtimeMs,
+        edited: fs.existsSync(p + ".orig") });
+    }
+  }
+  return out;
+}
+
+// StepMania folders to offer for import: subfolders (one level, or two for packs) with a .sm/.ssc
+function songFolders(root) {
+  const out = [];
+  const hasSm = (d) => { try { return fs.readdirSync(d).some(f => /\.(sm|ssc)$/i.test(f)); } catch { return false; } };
+  const hasVideo = (d) => { try { return fs.readdirSync(d).some(f => /\.(avi|mp4|mpg|mpeg|wmv|webm|mkv)$/i.test(f)); } catch { return false; } };
+  const visit = (d, depth) => {
+    let entries = [];
+    try { entries = fs.readdirSync(d, { withFileTypes: true }); } catch { return; }
+    for (const e of entries) {
+      if (!e.isDirectory()) continue;
+      const p = path.join(d, e.name);
+      if (hasSm(p)) out.push({ name: e.name, path: p, video: hasVideo(p) });
+      else if (depth < 1) visit(p, depth + 1);
+    }
+  };
+  visit(root, 0);
+  return out.sort((a, b) => a.name.localeCompare(b.name));
+}
+
+// ------------------------------------------------------------------ routes
+const DEBUG = !!process.env.DDRSHINE_DEBUG;
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url, "http://localhost");
+  if (DEBUG) { const t = Date.now(); res.on("finish", () => console.log(req.method, url.pathname, res.statusCode, Date.now() - t + "ms")); }
+  const q = url.searchParams;
+  try {
+    if (url.pathname === "/api/events") {
+      res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-store", Connection: "keep-alive" });
+      res.write(`data: ${JSON.stringify({ type: "hello", job: jobInfo(), lines: job ? job.lines.slice(-400) : [] })}\n\n`);
+      listeners.add(res);
+      const ping = setInterval(() => res.write(": ping\n\n"), 20000);
+      req.on("close", () => { clearInterval(ping); listeners.delete(res); });
+      return;
+    }
+    if (url.pathname === "/api/status") {
+      return send(res, 200, { source: SOURCE, workspace: WS, workspaceExists: fs.existsSync(path.join(WS, "manifest.json")),
+        theme: THEME_DIR, themeExists: fs.existsSync(THEME_DIR), songsDir: SONGS_DIR, job: jobInfo() });
+    }
+    if (url.pathname === "/api/songs") return send(res, 200, await pyJson(["songs", "--workspace", WS]));
+    if (url.pathname === "/api/song") return send(res, 200, await pyJson(["song", safeName(q.get("code"), ""), "--workspace", WS]));
+    if (url.pathname === "/api/builds") return send(res, 200, await pyJson(["builds", "--root", BUILDS]));
+    if (url.pathname === "/api/sources") {
+      const dir = q.get("dir") || SONGS_DIR;
+      return send(res, 200, { dir, folders: songFolders(dir) });
+    }
+    if (url.pathname === "/api/theme") return send(res, 200, { dir: THEME_DIR, files: walkPngs(THEME_DIR) });
+    if (url.pathname === "/api/theme/upload" && req.method === "POST") {
+      const rel = q.get("rel") || "";
+      const target = path.resolve(THEME_DIR, rel);
+      if (!inside(target, THEME_DIR) || !target.toLowerCase().endsWith(".png") || !fs.existsSync(target))
+        return send(res, 400, { error: "upload must replace an exported PNG" });
+      const body = await readBody(req);
+      if (body.subarray(0, 8).toString("hex") !== "89504e470d0a1a0a") return send(res, 400, { error: "not a PNG" });
+      const orig = target + ".orig";
+      if (!fs.existsSync(orig)) fs.copyFileSync(target, orig);
+      fs.writeFileSync(target, body);
+      return send(res, 200, { ok: true });
+    }
+    if (url.pathname === "/api/theme/revert" && req.method === "POST") {
+      const target = path.resolve(THEME_DIR, q.get("rel") || "");
+      if (!inside(target, THEME_DIR) || !fs.existsSync(target + ".orig")) return send(res, 400, { error: "nothing to revert" });
+      fs.copyFileSync(target + ".orig", target); fs.unlinkSync(target + ".orig");
+      return send(res, 200, { ok: true });
+    }
+    if (url.pathname === "/api/jobs" && req.method === "POST") {
+      const b = JSON.parse((await readBody(req, 1 << 20)).toString("utf8") || "{}");
+      return send(res, 200, jobFromRequest(b));
+    }
+    if (url.pathname === "/api/jobs/stop" && req.method === "POST") { stopJob(); return send(res, 200, { ok: true }); }
+    if (url.pathname === "/file") {
+      const p = path.resolve(q.get("p") || "");
+      if (!inside(p, SOURCE) && !inside(p, SONGS_DIR)) return send(res, 403, { error: "outside the data folder" });
+      return serveFile(req, res, p);
+    }
+    // static
+    let p = path.join(PUBLIC, url.pathname === "/" ? "index.html" : url.pathname);
+    if (!inside(p, PUBLIC)) return send(res, 403, { error: "no" });
+    return serveFile(req, res, p);
+  } catch (e) {
+    return send(res, /busy/.test(e.message) ? 409 : 500, { error: e.message });
+  }
+});
+
+server.listen(PORT, "127.0.0.1", () => {
+  console.log(`DDRShine app: http://127.0.0.1:${PORT}`);
+  console.log(`  data folder ${SOURCE}`);
+  if (!fs.existsSync(path.join(WS, "manifest.json")))
+    console.log("  no workspace yet: run  python tools/ddrshine.py extract  first");
+});

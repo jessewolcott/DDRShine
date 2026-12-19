@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DDRShine</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">DDR<span>SHINE</span></div>
+  <nav>
+    <button data-tab="library" class="active">Library</button>
+    <button data-tab="theme">Theme</button>
+    <button data-tab="build">Build</button>
+    <button data-tab="play">Play test</button>
+  </nav>
+  <div class="cap" id="cap" title="Songs in the next build / the game's limit"></div>
+</header>
+
+<main>
+  <!-- LIBRARY -->
+  <section id="tab-library" class="tab active">
+    <div class="toolbar">
+      <input id="q" type="search" placeholder="Search title or code">
+      <div class="seg" id="filter">
+        <button data-f="all" class="on">All</button><button data-f="added">Added</button>
+        <button data-f="removed">Removed</button><button data-f="stock">Stock</button>
+      </div>
+      <span class="grow"></span>
+      <button id="btn-add" class="primary">Add StepMania songs</button>
+      <button id="btn-restore" class="ghost danger">Restore stock list</button>
+    </div>
+    <div class="split">
+      <div id="grid" class="grid"></div>
+      <aside id="detail" class="detail empty"><p>Pick a song.</p></aside>
+    </div>
+  </section>
+
+  <!-- THEME -->
+  <section id="tab-theme" class="tab">
+    <div class="toolbar">
+      <p class="hint" id="theme-hint"></p>
+      <span class="grow"></span>
+      <button id="btn-theme-export" class="ghost">Export from workspace</button>
+      <button id="btn-theme-check" class="ghost">Check edits</button>
+    </div>
+    <div id="theme-groups"></div>
+  </section>
+
+  <!-- BUILD -->
+  <section id="tab-build" class="tab">
+    <div class="card form">
+      <h2>Build a disc image</h2>
+      <label>Name <input id="b-name" value="app"></label>
+      <label>Unlocks
+        <select id="b-unlocks"><option value="all">Everything unlocked (Clarity)</option>
+        <option value="stock">EXTREME's play-count unlocks</option></select></label>
+      <label class="check"><input type="checkbox" id="b-theme"> Apply the theme folder</label>
+      <label class="check"><input type="checkbox" id="b-nochd"> Skip the CHD (faster; can't test in MAME)</label>
+      <button id="btn-build" class="primary">Build</button>
+      <p class="hint">Uses the library, remaster folder and (if ticked) theme edits from the workspace.</p>
+    </div>
+    <h2 class="sub">Builds</h2>
+    <div id="builds" class="builds"></div>
+  </section>
+
+  <!-- PLAY -->
+  <section id="tab-play" class="tab">
+    <div class="card form">
+      <h2>Run in MAME</h2>
+      <label>Build <select id="p-build"></select></label>
+      <label>Song <select id="p-song"><option value="">(just boot to Select Music)</option></select></label>
+      <label>Difficulty
+        <select id="p-harder"><option value="0">Beginner</option><option value="1">Light / Basic</option>
+        <option value="2">Standard</option><option value="3">Heavy</option></select></label>
+      <label>Seconds <input id="p-seconds" type="number" value="330" min="60" max="900"></label>
+      <label class="check"><input type="checkbox" id="p-wav" checked> Record audio</label>
+      <div class="row"><button id="btn-play" class="primary">Play</button>
+        <button id="btn-sync" class="ghost" title="Autoplay the Beginner chart and read the judgments (two runs, ~15 min)">Sync test</button></div>
+      <p class="hint">MAME runs headless; snapshots appear below as the run ends. The game boots for about
+        2 minutes before Select Music.</p>
+    </div>
+    <div id="run"></div>
+  </section>
+</main>
+
+<!-- log drawer -->
+<footer id="drawer" class="drawer">
+  <div class="bar" id="drawer-bar">
+    <span id="job-dot" class="dot"></span><span id="job-title">Idle</span>
+    <span class="grow"></span>
+    <button id="btn-stop" class="ghost danger small" hidden>Stop</button>
+    <button id="btn-log" class="ghost small">Log</button>
+  </div>
+  <pre id="log"></pre>
+</footer>
+
+<!-- add-songs dialog -->
+<dialog id="dlg-add">
+  <form method="dialog" class="dlg">
+    <h2>Add StepMania songs</h2>
+    <div class="row"><input id="src-dir" class="grow"><button type="button" id="btn-src" class="ghost">Browse</button></div>
+    <div id="src-list" class="src-list"></div>
+    <label>Or a folder path <input id="src-path" placeholder="H:\Songs\My Song"></label>
+    <div class="row end"><button value="cancel" class="ghost">Cancel</button>
+      <button id="btn-import" value="ok" class="primary">Import selected</button></div>
+  </form>
+</dialog>
+
+<div id="lightbox" hidden><img alt=""></div>
+<script src="/app.js" type="module"></script>
+</body>
+</html>

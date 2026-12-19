@@ -1,0 +1,326 @@
+// DDRShine local app (talks to app/server.mjs)
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const file = (p, bust) => p ? `/file?p=${encodeURIComponent(p)}${bust ? "&v=" + bust : ""}` : "";
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const api = async (url, opts) => {
+  const r = await fetch(url, opts);
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+};
+const post = (url, body) => api(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
+function toast(msg, err) {
+  const t = document.createElement("div");
+  t.className = "toast" + (err ? " err" : ""); t.textContent = msg;
+  document.body.append(t); setTimeout(() => t.remove(), err ? 7000 : 3500);
+}
+const runJob = async (body) => {
+  try { await post("/api/jobs", body); $("#drawer").classList.add("open"); }
+  catch (e) { toast(e.message, true); }
+};
+
+const S = { songs: [], filter: "all", q: "", sel: null, song: null, chart: ["single", "basic"], builds: [], status: {} };
+const SLOTS = ["beginner", "basic", "difficult", "expert", "challenge"];
+const SLOT_NAMES = { beginner: "Beginner", basic: "Basic", difficult: "Difficult", expert: "Expert", challenge: "Challenge" };
+
+// ------------------------------------------------------------------ tabs
+$$("nav button").forEach(b => b.onclick = () => {
+  $$("nav button").forEach(x => x.classList.toggle("active", x === b));
+  $$(".tab").forEach(t => t.classList.toggle("active", t.id === "tab-" + b.dataset.tab));
+  if (b.dataset.tab === "theme") loadTheme();
+  if (b.dataset.tab === "build" || b.dataset.tab === "play") loadBuilds();
+});
+
+// ------------------------------------------------------------------ library
+async function loadSongs() {
+  try {
+    const d = await api("/api/songs");
+    S.songs = d.songs;
+    const pct = Math.min(100, d.count / d.limit * 100);
+    $("#cap").innerHTML = `${d.count} / ${d.limit} songs · ${d.added} added · ${d.removed} removed
+      <div class="meter"><i style="width:${pct}%"></i></div>`;
+    renderGrid(); fillSongSelect();
+    if (S.sel) openSong(S.sel, true);
+  } catch (e) { toast("Couldn't read the workspace: " + e.message, true); }
+}
+function visible() {
+  const q = S.q.toLowerCase();
+  return S.songs.filter(s => (S.filter === "all" || s.status === S.filter) &&
+    (!q || s.title.toLowerCase().includes(q) || s.code.includes(q) || (s.artist || "").toLowerCase().includes(q)));
+}
+function renderGrid() {
+  const list = visible();
+  $("#grid").innerHTML = list.map(s => `
+    <div class="song ${s.status} ${S.sel === s.code ? "sel" : ""}" data-code="${s.code}">
+      ${s.banner ? `<img loading="lazy" src="${file(s.banner)}" alt="">` : `<div class="noimg">${esc(s.code)}</div>`}
+      ${s.status === "added" ? `<span class="badge added">NEW</span>` : s.status === "removed" ? `<span class="badge removed">OUT</span>` : ""}
+      ${s.warnings && s.warnings.some(w => w.startsWith("sync")) ? `<span class="badge warn">SYNC?</span>` : ""}
+      <div class="meta"><span class="t">${esc(s.title)}</span><span class="c">${s.code}</span></div>
+    </div>`).join("") || `<p class="hint">No songs match.</p>`;
+  $$("#grid .song").forEach(el => el.onclick = () => openSong(el.dataset.code));
+}
+$("#q").oninput = (e) => { S.q = e.target.value; renderGrid(); };
+$$("#filter button").forEach(b => b.onclick = () => {
+  $$("#filter button").forEach(x => x.classList.toggle("on", x === b)); S.filter = b.dataset.f; renderGrid();
+});
+
+async function openSong(code, quiet) {
+  S.sel = code;
+  $$("#grid .song").forEach(el => el.classList.toggle("sel", el.dataset.code === code));
+  const s = S.songs.find(x => x.code === code);
+  if (!s) { $("#detail").className = "detail empty"; $("#detail").innerHTML = "<p>Pick a song.</p>"; return; }
+  if (!quiet) $("#detail").innerHTML = `<p class="hint">Loading ${esc(code)}…</p>`;
+  $("#detail").className = "detail";
+  try { S.song = await api("/api/song?code=" + code); } catch (e) { $("#detail").innerHTML = `<p class="hint">${esc(e.message)}</p>`; return; }
+  const has = (st, sl) => S.song.charts.some(c => c.style === st && c.difficulty === sl);
+  if (!has(...S.chart)) S.chart = has("single", "basic") ? ["single", "basic"] : [S.song.charts[0]?.style, S.song.charts[0]?.difficulty];
+  renderDetail(s);
+}
+
+function renderDetail(s) {
+  const d = S.song, im = d.images, m = d.meta || {};
+  const ratings = (st) => SLOTS.map(sl => {
+    const c = d.charts.find(c => c.style === st && c.difficulty === sl);
+    if (!c) return `<td>–</td>`;
+    const feet = sl === "beginner" ? 1 : (s.ratings?.[st]?.[sl] ?? "?");
+    const on = S.chart[0] === st && S.chart[1] === sl;
+    return `<td class="pick ${on ? "on" : ""}" data-st="${st}" data-sl="${sl}" title="${c.notes} steps, ${c.jumps} jumps, ${c.freezes} freezes"><span class="feet">${feet}</span></td>`;
+  }).join("");
+  const actions = s.status === "stock"
+    ? `<button class="ghost danger small" data-act="remove">Remove from build</button>`
+    : s.status === "removed" ? `<button class="ghost small" data-act="keep">Put back</button>`
+    : `<button class="ghost danger small" data-act="remove">Remove</button><button class="ghost small" data-act="refresh">Re-import</button>`;
+  const warns = (s.warnings || []).filter(w => !/chart ignored/.test(w));
+  $("#detail").innerHTML = `
+    ${im.banner ? `<img class="banner" src="${file(im.banner)}" alt="">` : ""}
+    <h3>${esc(s.title)}</h3>
+    <div class="sub">${esc(s.artist || "")}${s.artist ? " · " : ""}<span class="c">${s.code}</span>
+      · ${s.bpm[0] === s.bpm[1] ? s.bpm[0] : s.bpm.join("–")} BPM · ${d.length.toFixed(0)} s
+      ${s.unlock_stage ? ` · locked until stage ${s.unlock_stage}` : ""}</div>
+    ${d.audio.preview ? `<audio controls preload="none" src="${file(d.audio.preview)}"></audio>` : ""}
+    <div class="actions">${actions}
+      ${d.audio.full ? `<a class="ghost small" style="text-decoration:none;padding:3px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--text)" href="${file(d.audio.full)}" target="_blank">Full track</a>` : ""}</div>
+    ${s.status === "added" ? `<dl class="kv"><dt>Import check</dt><dd>${esc(s.check)}</dd>
+       <dt>Beats vs notes</dt><dd>${s.onset_lag_ms == null ? "–" : s.onset_lag_ms + " ms (imports usually about −14)"}</dd>
+       <dt>Video</dt><dd>${s.movie ? "own music video" : "template's stock movies"}</dd>
+       <dt>Source</dt><dd style="word-break:break-all">${esc(s.source || "")}</dd></dl>` : ""}
+    ${warns.length ? `<div class="warns">${warns.map(w => `<div>${esc(w)}</div>`).join("")}</div>` : ""}
+    <div class="section-title">Charts</div>
+    <table class="ratings"><tr><th></th>${SLOTS.map(x => `<th>${SLOT_NAMES[x]}</th>`).join("")}</tr>
+      <tr><th>Single</th>${ratings("single")}</tr><tr><th>Double</th>${ratings("double")}</tr></table>
+    <div class="radar-wrap">${radarSvg()}<div id="chart-info" class="kv"></div></div>
+    <canvas class="density" id="density" width="800" height="128"></canvas>
+    <div class="section-title">Art</div>
+    <div class="imgs">
+      ${["title", "small", "background"].map(k => im[k] ? `<img src="${file(im[k])}" alt="${k}" title="${k}">` : "").join("")}
+    </div>
+    <div class="section-title">Background movie · ${d.movie.clips.length} clips</div>
+    <div class="timeline">${d.movie.timeline.map(e =>
+      `m${e.measure.toFixed(2).padStart(6)} op ${e.op.toString(16)} <b>${esc(e.clip)}</b>${e.arg ? " · " + e.arg : ""}`).join("<br>") || "none"}</div>`;
+  $$("#detail td.pick").forEach(td => td.onclick = () => { S.chart = [td.dataset.st, td.dataset.sl]; renderDetail(s); });
+  $$("#detail [data-act]").forEach(b => b.onclick = () => {
+    const act = b.dataset.act;
+    if (act === "remove" && !confirm(`Remove ${s.title} from the build?`)) return;
+    runJob({ kind: "library", action: act, items: [s.code] });
+  });
+  $$("#detail .imgs img, #detail .banner").forEach(img => img.onclick = () => lightbox(img.src));
+  drawDensity(); chartInfo();
+}
+
+function chartInfo() {
+  const c = S.song.charts.find(c => c.style === S.chart[0] && c.difficulty === S.chart[1]);
+  if (!c) return;
+  $("#chart-info").innerHTML = `<dt>Chart</dt><dd>${c.style} ${SLOT_NAMES[c.difficulty]}</dd>
+    <dt>Steps</dt><dd>${c.notes}</dd><dt>Jumps</dt><dd>${c.jumps}</dd><dt>Freezes</dt><dd>${c.freezes}</dd>`;
+}
+
+const RADAR_AXES = [["stream", 300], ["chaos", 1600], ["freeze", 5000], ["air", 60], ["voltage", 500]];  // clockwise from top
+function radarSvg() {
+  const r = S.song.radar?.[S.chart[0]]?.[S.chart[1]];
+  const size = 190, c = size / 2, R = 56;
+  const pt = (i, f) => { const a = -Math.PI / 2 + i * 2 * Math.PI / 5; return [c + Math.cos(a) * R * f, c + Math.sin(a) * R * f]; };
+  const ring = (f) => RADAR_AXES.map((_, i) => pt(i, f).join(",")).join(" ");
+  let shape = "";
+  if (r && S.chart[1] !== "beginner") {
+    shape = `<polygon points="${RADAR_AXES.map(([k, max], i) => pt(i, Math.min(1, (r[k] || 0) / max)).join(",")).join(" ")}"
+      fill="#29d8ff44" stroke="#29d8ff" stroke-width="1.5"/>`;
+  }
+  const labels = RADAR_AXES.map(([k], i) => { const [x, y] = pt(i, 1.22);
+    return `<text x="${x}" y="${y}" fill="#8b93ab" font-size="9" text-anchor="middle" dominant-baseline="middle">${k.toUpperCase()}${r ? " " + (r[k] ?? "") : ""}</text>`; }).join("");
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
+    ${[1, .66, .33].map(f => `<polygon points="${ring(f)}" fill="none" stroke="#2a3047"/>`).join("")}
+    ${RADAR_AXES.map((_, i) => `<line x1="${c}" y1="${c}" x2="${pt(i, 1)[0]}" y2="${pt(i, 1)[1]}" stroke="#2a3047"/>`).join("")}
+    ${shape}${labels}</svg>`;
+}
+
+function drawDensity() {
+  const cv = $("#density"); if (!cv) return;
+  const g = cv.getContext("2d"), W = cv.width, H = cv.height;
+  g.clearRect(0, 0, W, H);
+  const c = S.song.charts.find(c => c.style === S.chart[0] && c.difficulty === S.chart[1]);
+  if (!c) return;
+  const len = Math.max(1, S.song.length), bins = 160, h = new Array(bins).fill(0);
+  for (const [t] of c.steps) h[Math.min(bins - 1, Math.floor(t / len * bins))]++;
+  const max = Math.max(...h, 1), bw = W / bins;
+  const grad = g.createLinearGradient(0, H, 0, 0); grad.addColorStop(0, "#29d8ff"); grad.addColorStop(1, "#ff3d9a");
+  g.fillStyle = grad;
+  h.forEach((v, i) => { const bh = v / max * (H - 8); g.fillRect(i * bw + 1, H - bh, bw - 2, bh); });
+  g.fillStyle = "#8b93ab"; g.font = "18px Segoe UI";
+  g.fillText("steps over time", 8, 20);
+}
+
+// add songs
+$("#btn-add").onclick = async () => {
+  $("#src-dir").value = $("#src-dir").value || S.status.songsDir || "";
+  $("#dlg-add").showModal(); browseSources();
+};
+$("#btn-src").onclick = browseSources;
+async function browseSources() {
+  try {
+    const d = await api("/api/sources?dir=" + encodeURIComponent($("#src-dir").value));
+    const have = new Set(S.songs.filter(s => s.source).map(s => s.source.toLowerCase()));
+    $("#src-list").innerHTML = d.folders.map(f => `<label><input type="checkbox" value="${esc(f.path)}" ${have.has(f.path.toLowerCase()) ? "disabled" : ""}>
+      ${esc(f.name)}${have.has(f.path.toLowerCase()) ? ' <span class="v">in library</span>' : f.video ? '<span class="v">video</span>' : ""}</label>`).join("")
+      || `<p class="hint" style="padding:10px">No StepMania song folders here.</p>`;
+  } catch (e) { $("#src-list").innerHTML = `<p class="hint" style="padding:10px">${esc(e.message)}</p>`; }
+}
+$("#btn-import").onclick = (e) => {
+  const items = $$("#src-list input:checked").map(i => i.value);
+  if ($("#src-path").value.trim()) items.push($("#src-path").value.trim());
+  if (!items.length) { e.preventDefault(); toast("Pick at least one folder"); return; }
+  runJob({ kind: "library", action: "add", items });
+};
+$("#btn-restore").onclick = () => {
+  if (confirm("Put every stock song back and drop every added song (their converted files are deleted)?"))
+    runJob({ kind: "library", action: "restore" });
+};
+
+// ------------------------------------------------------------------ theme
+async function loadTheme() {
+  const d = await api("/api/theme");
+  $("#theme-hint").textContent = d.files.length
+    ? `${d.files.length} textures in ${d.dir}. Drop a PNG on a texture to replace it (same size; the check says if the colours fit).`
+    : `No theme folder yet. Export the game's UI textures to start.`;
+  const groups = {};
+  for (const f of d.files) { const g = f.rel.split("/").slice(0, -1).join("/") || "."; (groups[g] ||= []).push(f); }
+  $("#theme-groups").innerHTML = Object.entries(groups).map(([g, files]) => `
+    <div class="tgroup"><h3>${esc(g)} · ${files.length}</h3><div class="tgrid">
+    ${files.map(f => `<div class="tex ${f.edited ? "edited" : ""}" data-rel="${esc(f.rel)}">
+      <div class="pic"><img loading="lazy" src="${file(f.path, Math.round(f.mtime))}" alt=""></div>
+      <div class="n">${esc(f.rel.split("/").pop())}</div>
+      <div class="row"><label class="up">Replace…<input type="file" accept="image/png"></label>
+      ${f.edited ? `<button class="ghost small" data-revert>Revert</button>` : ""}</div></div>`).join("")}
+    </div></div>`).join("");
+  $$(".tex").forEach(el => {
+    const rel = el.dataset.rel;
+    const up = async (fileObj) => {
+      try { await api("/api/theme/upload?rel=" + encodeURIComponent(rel), { method: "POST", body: fileObj }); toast("Replaced " + rel); loadTheme(); }
+      catch (e) { toast(e.message, true); }
+    };
+    $("input[type=file]", el).onchange = (e) => e.target.files[0] && up(e.target.files[0]);
+    el.ondragover = (e) => { e.preventDefault(); el.classList.add("drop"); };
+    el.ondragleave = () => el.classList.remove("drop");
+    el.ondrop = (e) => { e.preventDefault(); el.classList.remove("drop"); e.dataTransfer.files[0] && up(e.dataTransfer.files[0]); };
+    $(".pic", el).onclick = () => lightbox($("img", el).src);
+    const rv = $("[data-revert]", el);
+    if (rv) rv.onclick = async () => { await api("/api/theme/revert?rel=" + encodeURIComponent(rel), { method: "POST" }); loadTheme(); };
+  });
+}
+$("#btn-theme-export").onclick = () => {
+  if (!S.status.themeExists || confirm("Export again? Edited PNGs in the theme folder are overwritten."))
+    runJob({ kind: "theme-export" });
+};
+$("#btn-theme-check").onclick = () => runJob({ kind: "theme-check" });
+
+// ------------------------------------------------------------------ builds
+async function loadBuilds() {
+  try { S.builds = (await api("/api/builds")).builds; } catch (e) { toast(e.message, true); return; }
+  $("#builds").innerHTML = S.builds.map(b => {
+    const r = b.report || {};
+    const items = [...(r.changed || []).map(x => "changed " + x), ...(r.added || []).map(x => "added " + x),
+      ...(r.removed || []).map(x => "removed " + x)];
+    return `<div class="build"><div class="h"><b>${esc(b.name)}</b>
+      <small>${new Date(b.time * 1000).toLocaleString()} · ${b.chd ? "CHD ready" : "no CHD"} · ${b.shots.length} snapshots</small></div>
+      ${items.length ? `<ul>${items.slice(0, 60).map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : `<small class="hint">No changes from stock.</small>`}</div>`;
+  }).join("") || `<p class="hint">No builds yet.</p>`;
+  const sel = $("#p-build"), cur = sel.value || "app";
+  sel.innerHTML = S.builds.filter(b => b.chd).map(b => `<option ${b.name === cur ? "selected" : ""}>${esc(b.name)}</option>`).join("");
+  renderRun();
+}
+$("#btn-build").onclick = () => runJob({ kind: "build", name: $("#b-name").value, unlocks: $("#b-unlocks").value,
+  theme: $("#b-theme").checked, noChd: $("#b-nochd").checked });
+
+// ------------------------------------------------------------------ play
+function fillSongSelect() {
+  const sel = $("#p-song"), cur = sel.value;
+  sel.innerHTML = `<option value="">(just boot to Select Music)</option>` + S.songs.filter(s => s.status !== "removed")
+    .sort((a, b) => (a.status === "added" ? 0 : 1) - (b.status === "added" ? 0 : 1) || a.title.localeCompare(b.title))
+    .map(s => `<option value="${s.code}" ${s.code === cur ? "selected" : ""}>${s.status === "added" ? "★ " : ""}${esc(s.title)} (${s.code})</option>`).join("");
+}
+$("#btn-play").onclick = () => runJob({ kind: "test", name: $("#p-build").value, song: $("#p-song").value,
+  harder: Number($("#p-harder").value), seconds: Number($("#p-seconds").value), wav: $("#p-wav").checked });
+$("#btn-sync").onclick = () => {
+  if (!$("#p-song").value) return toast("Pick a song for the sync test", true);
+  runJob({ kind: "synctest", name: $("#p-build").value, song: $("#p-song").value });
+};
+$("#p-build").onchange = renderRun;
+function renderRun() {
+  const b = S.builds.find(x => x.name === $("#p-build").value);
+  if (!b) { $("#run").innerHTML = ""; return; }
+  const shots = b.shots.filter(p => /[\\/]play_[^\\/]*$/.test(p));
+  $("#run").innerHTML = `
+    ${b.wav ? `<h2>Recorded audio</h2><audio controls preload="none" src="${file(b.wav, b.time)}"></audio>` : ""}
+    ${shots.length ? `<h2>Snapshots · ${shots.length}</h2><div class="shots">${shots.map(p =>
+      `<img loading="lazy" src="${file(p, b.time)}" alt="">`).join("")}</div>` : `<p class="hint">No snapshots for ${esc(b.name)} yet.</p>`}`;
+  $$("#run .shots img").forEach(i => i.onclick = () => lightbox(i.src));
+}
+
+// ------------------------------------------------------------------ job drawer
+$("#btn-log").onclick = () => $("#drawer").classList.toggle("open");
+$("#btn-stop").onclick = () => post("/api/jobs/stop");
+function showJob(j) {
+  const dot = $("#job-dot");
+  dot.className = "dot " + (j ? j.state : "");
+  $("#job-title").textContent = j ? `${j.title} · ${j.state}` : "Idle";
+  $("#btn-stop").hidden = !(j && j.state === "running");
+  $$("button.primary").forEach(b => b.disabled = !!(j && j.state === "running"));
+}
+function logLine(line) {
+  const pre = $("#log"), atEnd = pre.scrollTop + pre.clientHeight >= pre.scrollHeight - 20;
+  pre.textContent += line + "\n";
+  if (pre.textContent.length > 400000) pre.textContent = pre.textContent.slice(-300000);
+  if (atEnd) pre.scrollTop = pre.scrollHeight;
+}
+let lastJob = null;
+const live = !/nolive/.test(location.hash);   // #nolive: no event stream (headless screenshots)
+const es = live ? new EventSource("/api/events") : {};
+es.onmessage = (ev) => {
+  const m = JSON.parse(ev.data);
+  if (m.type === "hello") { $("#log").textContent = ""; m.lines.forEach(logLine); showJob(m.job); lastJob = m.job; }
+  if (m.type === "log") logLine(m.line);
+  if (m.type === "job") {
+    if (!lastJob || lastJob.id !== m.job.id) { $("#log").textContent = ""; logLine(`▶ ${m.job.title}`); }
+    showJob(m.job); lastJob = m.job;
+    if (m.job.state !== "running") {
+      toast(`${m.job.title}: ${m.job.state}`, m.job.state !== "done");
+      if (m.job.kind === "library") loadSongs();
+      if (["build", "test", "synctest"].includes(m.job.kind)) loadBuilds();
+      if (m.job.kind === "theme") { refreshStatus(); loadTheme(); }
+    }
+  }
+};
+
+// ------------------------------------------------------------------ misc
+function lightbox(src) { const lb = $("#lightbox"); $("img", lb).src = src; lb.hidden = false; }
+$("#lightbox").onclick = () => $("#lightbox").hidden = true;
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") $("#lightbox").hidden = true; });
+async function refreshStatus() { S.status = await api("/api/status"); }
+
+await refreshStatus();
+if (!S.status.workspaceExists) toast("No workspace yet: run  python tools/ddrshine.py extract  first", true);
+await loadSongs();
+// deep links: #song=radu  #tab=theme
+const h = new URLSearchParams(location.hash.slice(1));
+if (h.get("tab")) $(`nav button[data-tab="${h.get("tab")}"]`)?.click();
+if (h.get("song")) openSong(h.get("song"));

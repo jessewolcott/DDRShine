@@ -176,6 +176,15 @@ def remove_song(ws, code):
     save(ws, lib)
 
 
+def keep_song(ws, code):
+    """Undo the removal of one stock song."""
+    lib = load(ws)
+    if code not in lib["remove"]:
+        raise SystemExit(f"{code}: not removed")
+    lib["remove"].remove(code)
+    save(ws, lib)
+
+
 def restore(ws):
     lib = load(ws)
     for a in lib["add"]:

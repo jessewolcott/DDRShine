@@ -527,6 +527,10 @@ def cmd_library(args):
         for code in args.items:
             library.remove_song(ws, code)
             print("removed", code)
+    elif args.action == "keep":
+        for code in args.items:
+            library.keep_song(ws, code)
+            print("kept", code)
     elif args.action == "refresh":
         for code in args.items:
             meta = library.refresh(ws, code)
@@ -553,8 +557,8 @@ def main():
                    help="build even if the previews no longer fit the preload cache (for measurements)")
     b.add_argument("--unlocks", choices=("all", "stock"), default="all",
                    help="all: Clarity's everything-unlocked (default); stock: Extreme's play-count unlocks")
-    lb = sub.add_parser("library", help="list / add / remove / refresh / restore songs")
-    lb.add_argument("action", choices=["list", "add", "remove", "refresh", "restore"])
+    lb = sub.add_parser("library", help="list / add / remove / keep (undo a stock removal) / refresh / restore songs")
+    lb.add_argument("action", choices=["list", "add", "remove", "keep", "refresh", "restore"])
     lb.add_argument("items", nargs="*", help="StepMania song folders (add) or song codes")
     lb.add_argument("--workspace", default=DEFAULT_WS)
     lb.add_argument("--code", help="song code for a single added song (default: from the title)")
