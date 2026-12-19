@@ -1,0 +1,126 @@
+# DDR Extreme (EXTREME PRO with Clarity) disc map
+
+What's on `Source/clarity-with-stage2-cd.iso` and how the game reads it. This was
+worked out on 2026-12-19 from the disc files, the decompiled main program (Ghidra
+12.2) and MAME's System 573 sources. Each fact is labeled **observed** (seen in the
+data or code), **inferred** (consistent with the data, not confirmed in code) or
+**unknown**.
+
+Tools live in `tools/disc/`. `python map_disc.py <iso dir> <out dir> --extract [--audio]`
+writes `files.csv`, `songs.csv`, every flash file (decrypted, decompressed, TIMs
+also as PNG), and optionally the songs as MP3.
+
+## Disc layout
+
+| Path | What it is |
+|---|---|
+| `PSX.EXE`, `QSY.DXD`, `SSW.BXF`, `TSV.AXG` | The SuperDisc installer. All four are byte-identical PS-X EXEs (observed). Different boot ROMs look for different names (inferred). |
+| `INST.STR` | The installer's background video, standard PlayStation STR (observed). |
+| `DATA00JC–32JC.BIN`, `D0000–D0031.DAT` | 1999-dated leftovers from the disc the SuperDisc was built on. They aren't in the game's file tables (unknown use). |
+| `IN/8G`, `IN/8GP` | 16 MB onboard flash images: plain EXTREME and EXTREME PRO + Clarity (observed). |
+| `IN/8C` | 32 MB PC-card flash image, shared by both mixes (observed). |
+| `GAME.DAT` (root), `CARD.DAT` (0 bytes) | An older PRO onboard image. It differs from `8GP` in about 30 small patches (observed). |
+| `DAT/` | 489 encrypted MP3s: 8 `E*` effects/system sounds, 241 `S*` previews, 240 `M*` full songs (observed). |
+| `MOV/` | 353 background clips of 655,360 bytes each, plus `ZZENDA.SBS` (14 MB ending movie). They're raw MDEC frames, each starting `xx xx 00 38 …` (observed). |
+
+The installer copies `IN/8GP` (or `8G`) into the onboard flash and `IN/8C` into the
+PC card in slot 2. The game then runs from flash and reads `DAT/` and `MOV/` from
+the CD (observed in the MAME install/boot).
+
+## Onboard flash image (`IN/8GP`)
+
+- `0x000000`: boot header and boot PS-X EXE. It's identical in 8G, 8GP and GAME.DAT.
+- `0x060800`–`0x07b620`: images. PRO/Clarity changed these, presumably for the
+  MARVELOUS and FAST/SLOW graphics (inferred).
+- `0x080000`: **main game program**, a PS-X EXE that loads at `0x80010000`
+  (`0xde800` bytes), entry `0x80017d98`. Most PRO/Clarity changes are small patches
+  inside it (observed: 33 ranges, 114 KB total, mostly the image block above).
+- `0xfe4000`: **file table**, 1,641 entries of 16 bytes, sorted by hash (observed,
+  and matches the lookup code at `FUN_8002abe4`):
+  `u32 name_hash, u16 sector (×0x800), u16 device (0 onboard, 1 PC card), u32 flags, u32 size`.
+- `0xff0000`: a second 16-byte table (557 entries). Its offsets don't line up with
+  the first table (unknown).
+
+### Flags, cipher and compression (observed in code)
+
+- `flags & 0xff`: 0 stored, 1 Konami LZ (`FUN_8002aa60`), 2 another compressor
+  (`FUN_8002faac`, not ported; no named file uses it yet).
+- `flags >> 8` non-zero: the data is XOR-encrypted, then decompressed
+  (`FUN_8002ef94`). The key is the string `EXTREME`, with each character's base-36
+  digit value summed (153). Byte *i* is XORed with
+  `((key·0x4E6D + i·0x3039) >> 5) & 0xFF`. The cipher is symmetric. Only three
+  files use it: `data/mdb/mdb.bin`, `data/mp3/mp3_tab.bin` and
+  `data/course/onimode.bin`.
+- **LZ format:** a control byte gives 8 flags, LSB first.
+  - Flag 0: one literal byte.
+  - Flag 1, then byte *b*:
+    - `b < 0x80`: copy `(b>>2)+3` bytes from distance `((b&3)<<8)|next`.
+    - `0x80 ≤ b < 0xC0`: copy `((b>>4)&3)+2` bytes from distance `(b&0xF)+1`.
+    - `0xC0 ≤ b < 0xFF`: `(b&0x3F)+8` literal bytes follow.
+    - `0xFF`: end.
+- **Name hash:** a CRC with polynomial `0x04C11DB7`, fed the low 6 bits of each
+  character, LSB first.
+
+## Songs
+
+`data/mdb/mdb.bin` (the music database, encrypted and compressed, 38,747 bytes) holds:
+- **Song records:** 128-byte records starting with the song code. There are 241
+  songs (those with a chart file) and 8 non-song records: `inst name rank scal selc
+  sele stae staf`. Bytes 8–9 are a 1-based song ID. The other fields (BPM,
+  difficulty ratings, flags) aren't decoded yet.
+- **Title table** after the records: English titles as text, such as "Midnite Blaze"
+  and "ORION.78(civilization mix)". How titles link to records is unknown.
+
+Each song `<code>` has exactly five files (observed for all 241):
+
+| File | Content |
+|---|---|
+| `data/mdb/<code>/all.csq` | Step charts, LZ-compressed. Chunks start with `u32 length, u16 type` (inferred); not decoded yet. |
+| `data/mdb/<code>/<code>_bk.cmt` | 320×240 8-bit background image (a TIM despite the name) |
+| `data/mdb/<code>/<code>_th.tim` | 256×80 banner |
+| `data/mdb/<code>/<code>_ta.tim` | 128×40 small banner |
+| `data/mdb/<code>/<code>_nm.tim` | 192×32 4-bit title/artist line |
+
+Internal codes aren't titles: `teng` is ".59" and `abso` is "ABSOLUTE".
+
+### Audio
+
+`data/mp3/mp3_tab.bin` is encrypted and compressed. It has 489 entries of 24 bytes
+(observed in the loader at `0x800af5xx`):
+`key1 u16 LE, key2 u16 LE, key3 u8, name[10], source u8 at +15`.
+Source 0 builds the path `/DAT/<name>.DAT` on the CD. Source 1 builds
+`data/mp3/enc/<name>` in flash.
+
+- **Order (observed):**
+  - Entries 0–7: `E*` sounds.
+  - Entries 8–248: `S*` previews.
+  - Entries 249–488: `M*` full songs.
+- **Song pairing (inferred):** song *n* (0-based record index) uses preview entry
+  `8+n` and full track `249+n`. A preview and its full track share a name suffix,
+  for example `S08BBBBB` ↔ `M6XBBBBB`. The last song (`yozo`) has a preview but no
+  full track.
+- **Decryption (observed):** MAME's `k573fpga` cipher, with the keys from the table.
+  A decrypted full song walks cleanly through 4,123 MP3 frames (about 1:48) to the
+  end of the file. There's a 4–8 byte prefix before the first frame. Encrypting our
+  own MP3s is the same cipher run the other way.
+
+## Other files
+
+- `data/course/onimode.bin` (encrypted and compressed): Oni/Challenge courses, with
+  names like "NAOKI neo-standard". Course images are `data/course/cosNN_{th,ta,nm}.tim`.
+- `data/fpga/fpga_mp3.bin`: the audio board's FPGA bitstream. Leave it alone.
+- `data/tim/wfont/wfont_w.bin` (font), `data/tex/{subbind,rembind}.bin`,
+  `boot/checksum.dat`, `data/movie/common/cddana.sbs`.
+- **Unnamed:** 306 files. 251 are TIM images (menus and theme graphics: the
+  re-theming targets), 38 are 122,880-byte raw blocks, 10 are movie-sized, plus
+  a few others.
+
+## Not yet known
+
+- How each song picks its background movies from `MOV/`. Movie names like `JBAACF`
+  aren't hashed paths.
+- The rest of the song record fields, and the CSQ chart chunk formats.
+- Names for the 306 unnamed files, and the second flash table at `0xff0000`.
+- Compression type 2.
+- `boot/checksum.dat`: whether the game verifies flash contents. This matters before
+  we change files.
