@@ -4,7 +4,7 @@
   python tools/ddrshine.py build   [--mix MIX] [--workspace DIR] [--out DIR] [--no-chd]
   python tools/ddrshine.py test    [--mix MIX] [--out DIR] [--seconds N]
 
-MIX is extreme (default) or max2 (tools/mixes/mixprofile.py). Defaults: ISO
+MIX is extreme (default), max2, 5th or 4thplus (tools/mixes/mixprofile.py; docs/mix-*.md). Defaults: ISO
 Source/clarity-with-stage2-cd.iso (extreme) or Source/clarity-with-stage2-dvd.iso (other mixes),
 workspace Source/workspace[-MIX], out Source/build[-MIX]. A workspace remembers its mix.
 Edit files under <workspace>/files: replace a PNG (same size) to change an image, or replace
@@ -61,7 +61,7 @@ def known_names(fs: FlashFS):
     songs = [r for r in records if fs.entry(f"data/mdb/{r[1]}/all.csq")]
     names = {khash(n): n for n in SHARED_NAMES}
     for _, code, _ in songs:
-        for f in SONG_FILES:
+        for f in set(SONG_FILES) | {f for f, *_ in P.song_files}:
             n = f"data/mdb/{code}/" + f.format(c=code)
             names[khash(n)] = n
     return names, songs
@@ -94,6 +94,9 @@ def cmd_extract(args):
         except NotImplementedError:
             data = fs.raw(h)
             e["editable"] = False  # compression type 2 not supported yet
+        except IndexError:
+            data = fs.raw(h)       # 5thMIX: two stock banners our LZ decoder can't read (iwas, seve)
+            e["editable"] = False
         open(path, "wb").write(data)
         e["sha1"] = sha1(data)
         if data[:4] == b"\x10\x00\x00\x00" and e["editable"]:
@@ -147,8 +150,8 @@ def extract_audio(ws, iso_path, mp3, songs):
     out = []
     for idx, path in audio_paths(mp3, songs).items():
         name, key, src = mp3[idx]
-        if src != 0:
-            continue  # stored in flash (data/mp3/enc/), not on the CD
+        if src == 1:
+            continue  # stored in flash (data/mp3/enc/), not on the CD (4thMIX PLUS full tracks: 0xff = CD)
         try:
             enc = iso.read_file(f"{P.audio_dir}/{name}.DAT")
         except FileNotFoundError:
@@ -450,6 +453,22 @@ def cmd_build(args):
         sized.append((e[14] if e[14] < 0x80 else -1, r[2]))
     level, left, budget, prios = remaster.preload_check(sized)
     report["preload"] = {"levels_loaded": level, "levels": prios, "free_bytes": left, "budget": budget}
+    if prios and level < max(prios) and P.id != "extreme":
+        # The budget was measured on EXTREME. Older mixes' stock discs can exceed it (5thMIX's
+        # previews already do), so only a build that preloads less than its own stock disc is refused.
+        stock_iso = Iso(manifest["iso"])
+        stock_sized = []
+        for e in library.parse_mp3_tab(base_fs.read("data/mp3/mp3_tab.bin")):
+            try:
+                stock_sized.append((e[14] if e[14] < 0x80 else -1,
+                                    stock_iso.find(f"{P.audio_dir}/{library._mp3_name(e)}.DAT")[2]))
+            except FileNotFoundError:
+                continue
+        stock_iso.close()
+        stock_level = remaster.preload_check(stock_sized)[0]
+        report["preload"]["stock_levels_loaded"] = stock_level
+        if level >= stock_level:
+            prios = [x for x in prios if x <= level]      # as stock: nothing to refuse
     if prios and level < max(prios):
         msg = (f"preload: only priority levels up to {level} fit the I/O board cache ({budget} bytes after the "
                f"largest track); the previews would stream from disc instead of preloading. Use smaller "
@@ -477,7 +496,8 @@ def cmd_build(args):
 # ---------------------------------------------------------------- test
 def cmd_test(args):
     out = os.path.abspath(args.out)
-    chd = os.path.join(out, "ddrshine.chd")
+    chd = os.path.abspath(args.chd) if args.chd else os.path.join(out, "ddrshine.chd")
+    os.makedirs(out, exist_ok=True)
     mame = os.path.join(MAME_DIR, "ksys573.exe")
     lua = os.path.join(REPO, "tools", "mame", "lua")
     nv = os.path.join(out, "nvram")
@@ -604,6 +624,7 @@ def main():
     t.add_argument("--song-id", type=int, help="like --song, by song id (e.g. a duplicate record)")
     t.add_argument("--wav", action="store_true", help="record the play boot's audio to <out>/play.wav")
     t.add_argument("--script", help="Lua script for the play boot (default tools/mame/lua/play.lua)")
+    t.add_argument("--chd", help="disc to boot instead of <out>/ddrshine.chd (e.g. a stock disc; give --mix)")
     for sp in (x, b, lb, t):
         sp.add_argument("--mix", choices=sorted(mixprofile.PROFILES),
                         help="extract: the mix to unpack (default extreme); otherwise only picks the default "

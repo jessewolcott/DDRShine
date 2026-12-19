@@ -88,14 +88,28 @@ _STOCK_LIMITS = (MAX_RECORDS, MAX_SONG_ID, MAX_SAVE_INDEX, MAX_FILE_SIZE)
 RADAR_SLOTS_N = 4
 TITLE_OFF = 0x78
 EXTRA_IDS = range(0)           # ids of records outside the wheel (MAX2: Nonstop/Oni versions, save_index 0xffff)
+# Short layouts (5thMIX 48 bytes, 4thMIX PLUS 44): no radar, fields elsewhere. FIELDS maps a Record
+# attribute to (offset, struct format); bytes not in the map are kept from the parsed record
+# (Record.raw), or from the template record for a new song. None = the 108/128-byte layouts.
+FIELDS = None
+SHORT_LAYOUTS = {
+    48: {"kind": (6, "B"), "icon": (7, "B"), "id": (8, "H"), "rating_single": (0x10, "I"),
+         "rating_double": (0x14, "I"), "flags": (0x18, "I"), "unk_1c": (0x1c, "I"),
+         "bpm_min": (0x20, "H"), "bpm_max": (0x22, "H"), "series_id": (0x24, "H"),
+         "save_index": (0x26, "H"), "title": (0x28, "S"), "title_alt": (0x2c, "S")},
+    44: {"kind": (6, "B"), "icon": (7, "B"), "id": (8, "H"), "rating_single": (0x10, "I"),
+         "rating_double": (0x14, "I"), "rating_couple": (0x18, "I"), "flags": (0x1c, "I"),
+         "unk_1c": (0x20, "I"), "title": (0x24, "S"), "title_alt": (0x28, "S")},
+}
 
 
 def set_layout(record=0x80, radar_slots=4, rating_slots=None, limits=None, extra_ids=range(0)):
     """Use another mix's record layout and stock limits (defaults: Extreme)."""
-    global RECORD, RADAR_SLOTS_N, TITLE_OFF, RATING_SLOTS, _STOCK_LIMITS, CARD_SAVE_INDEX, EXTRA_IDS
+    global RECORD, RADAR_SLOTS_N, TITLE_OFF, RATING_SLOTS, _STOCK_LIMITS, CARD_SAVE_INDEX, EXTRA_IDS, FIELDS
     RECORD, RADAR_SLOTS_N, EXTRA_IDS = record, radar_slots, extra_ids
+    FIELDS = SHORT_LAYOUTS.get(record) if radar_slots == 0 else None
     TITLE_OFF = 0x28 + 5 * 2 * 2 * radar_slots
-    if TITLE_OFF + 8 != record:
+    if FIELDS is None and TITLE_OFF + 8 != record:
         raise ValueError(f"record {record} doesn't fit {radar_slots} radar slots")
     RATING_SLOTS = tuple(rating_slots or ("basic", "difficult", "expert", "challenge"))
     if limits:
@@ -146,6 +160,10 @@ class Record:
     radar: list = field(default_factory=lambda: [[[0] * 4 for _ in STYLES] for _ in RADAR])
     title: str = ""            # +0x78 -> string
     title_alt: str = ""        # +0x7c -> string (line-broken form)
+    # short layouts only (FIELDS): the 4thMIX couple rating word, an unknown word, the raw record
+    rating_couple: int = 0
+    unk_1c: int = 0
+    raw: bytes = field(default=None, repr=False, compare=False)
 
     # ---- convenience
     def rating(self, style, slot):
@@ -169,7 +187,28 @@ def _cstr(table: bytes, off: int) -> str:
     return table[off:table.index(b"\0", off)].decode(ENCODING)
 
 
+def _parse_short(r: bytes, table: bytes) -> Record:
+    x = Record(r[:6].split(b"\0")[0].decode("ascii"), raw=bytes(r))
+    for name, (off, fmt) in FIELDS.items():
+        v = struct.unpack_from("<I" if fmt == "S" else "<" + fmt, r, off)[0]
+        setattr(x, name, _cstr(table, v) if fmt == "S" else v)
+    return x
+
+
+def _build_short(x: Record, offsets: dict) -> bytes:
+    out = bytearray(x.raw if x.raw is not None else bytes(RECORD))
+    out[:6] = b"\0" * 6
+    code = x.code.encode("ascii")
+    out[:len(code)] = code
+    for name, (off, fmt) in FIELDS.items():
+        v = getattr(x, name)
+        struct.pack_into("<I" if fmt == "S" else "<" + fmt, out, off, offsets[v] if fmt == "S" else v)
+    return bytes(out)
+
+
 def parse_record(r: bytes, table: bytes) -> Record:
+    if FIELDS is not None:
+        return _parse_short(r, table)
     code = r[:6].split(b"\0")[0].decode("ascii")
     kind, icon, sid, u0a, m_full, m_prev, bmin, bmax, ser, sav, stage, p1a, rs, rd, fl = \
         struct.unpack_from("<BBHHHHHHHHHHIII", r, 6)
@@ -185,6 +224,8 @@ def build_record(x: Record, offsets: dict) -> bytes:
     code = x.code.encode("ascii")
     if not 1 <= len(code) <= 5:
         raise ValueError(f"song code {x.code!r}: 1..5 ASCII chars")
+    if FIELDS is not None:
+        return _build_short(x, offsets)
     out = bytearray(RECORD)
     out[:len(code)] = code
     struct.pack_into("<BBHHHHHHHHHHIII", out, 6, x.kind, x.icon, x.id, x.unk_0a, x.mp3_full,
@@ -320,6 +361,8 @@ class Mdb:
                                     f"1..{min(MAX_SONG_ID, 248)}" + (f", {ID_HOLE.stop}..{MAX_SONG_ID}" if SONGCAP else "")),
                                    ("save_index", "save_index", save_ok,
                                     f"0..{CARD_SAVE_INDEX}" + (f", {EXTRA_SAVE_INDEX}.." if SONGCAP else ""))):
+            if FIELDS is not None and key not in FIELDS:     # 4thMIX PLUS records have no save index
+                continue
             vals = [getattr(r, key) for r in songs]
             if len(set(vals)) != len(vals):
                 errs.append(f"duplicate {name}")
@@ -327,7 +370,7 @@ class Mdb:
             if bad:
                 errs.append(f"{name} out of range {rng}{hint}: {bad[:8]}{' ...' if len(bad) > 8 else ''}")
         ser = [r.series_id for r in songs]
-        if len(set(ser)) != len(ser):
+        if (FIELDS is None or "series_id" in FIELDS) and len(set(ser)) != len(ser):
             errs.append("duplicate series_id")
         codes = [r.code for r in self.records]
         if len(set(codes)) != len(codes):
@@ -435,7 +478,7 @@ def main(argv):
                   f"flags {r.flags:08x} S[{rs}] D[{rd}] {r.title!r}")
     elif cmd == "json":
         m = parse(open(path, "rb").read())
-        print(json.dumps([asdict(r) for r in m.records], indent=1))
+        print(json.dumps([{k: v for k, v in asdict(r).items() if k != "raw"} for r in m.records], indent=1))
     else:
         raise SystemExit(__doc__)
 
