@@ -163,15 +163,47 @@ Two measurements disagree, and the game decides:
   the first frame, the lead-in tempo segment (both songs start 2 measures shifted), and the
   importer's handling of untagged arcade MP3s.
 
-Combining the two: the game judges a stock song about 12 ms after the beat (50 ms harness
-centre minus +38 ms onset lag). A 3rd-era song with onset lag L0 (median -2 ms on the original
-charts) and steps moved S ms earlier is judged at -(L0 + S) after the beat. Equal when
-S = -12 - L0, about -10 ms. Hence `SYNC_MS = -10`: the steps move one 75 Hz tick (13 ms) later
-than the original chart. `older_check.py` then measures about 50 ms below stock (its outlier
-rule centres on +38 ms; a uniform shift is expected). This rests on two songs' in-game runs; if
-the clock offset turns out to come from the lead-in or the importer, fix it there and set
-`SYNC_MS` back to about +40 (S = 38 - L0, the offline rule). Lags near +-170 or +-240 ms are the detector
-locking half a beat off (Extreme's own BUTTERFLY measures -180), not real offsets.
+**Against Extreme's own versions** (`tools/mixes/older_sync.py`, report in
+`Source/agents/oldmix/sync.json`). For each exported song Extreme also has, it aligns
+the export's full.mp3 to Extreme's with `remaster.align` (ffmpeg decode of both). Extreme's
+audio starts 1.1 to 2.9 s differently per song. Then it takes the median of export note time
+minus (Extreme note time + audio offset) over matched notes. With the shipped export
+(`SYNC_MS = -10`):
+
+| Mix | Songs | Median | Middle half | Range |
+|---|---|---|---|---|
+| 3rdMIX PLUS | 35 | +54.6 ms | 46.0 .. 61.2 | 28 .. 75 |
+| 3rdMIX Ver.Korea | 28 | +55.0 ms | 50.7 .. 64.1 | 36 .. 75 |
+| Euro Mix | 14 | +56.7 ms | 49.9 .. 64.5 | 38 .. 69 |
+| Solo 2000 (at -10) | 9 | +41.5 ms | 30.6 .. 50.2 | 28 .. 64 |
+| Solo 2000 (at -23, shipped) | 9 | +54.9 ms | 43.9 .. 63.5 | 41 .. 77 |
+
+Five songs don't align (dluv, ifyo, sile, hyst, this: different edits). The spread is the 75 Hz
+chart grid (13 ms) plus Konami's own re-timing in Extreme.
+
+**Why steps 55 ms "late" is right:** against the ffmpeg decode, the export's steps are 55 ms
+later than Extreme's. In MAME, though, the game's clock for these files runs ~50 ms ahead of
+their audio (the autoplay table above). The two cancel, so in the game the export should be
+judged within about 5 ms of Extreme's version. The autoplay test can't confirm this, because
+it presses at the chart's own times. Applying the offline 55 ms correction would make real play
+about 50 ms early. The two MAME runs differ in chart offset by 53 ms and grade identically,
+which shows the test doesn't see chart offsets. So `SYNC_MS = -10` (one 75 Hz tick later than
+the original chart) for the three Konami-encoded mixes, and `SYNC_MS_MIX["solo2000"] = -23`
+(two ticks). The original 3rd-era charts are within ~10 ms of right on the hardware's timeline.
+
+**Stray bytes:** 0 to 18 bytes sit before the first frame (23 of the 96 measured files have
+none). Files without them measure +56.7 ms, files with them +54.7 ms (median, 20 and 57 files
+of the three Konami-encoded mixes), so they don't move the audio offline.
+Their effect on the game's clock is not separated.
+
+**Lead-in:** kept. Extreme's charts start at (0, 0), and matched note times agree across songs
+with different shifts, so it preserves timing offline. Whether the clock offset comes from it
+(or from the files' encoder) is the open question; the clock offset is per file type, not per
+chart.
+
+`older_check.py` measures the exports about 50 ms below stock (its outlier rule centres on
++38 ms; a uniform shift is expected). Lags near +-170 or +-240 ms are the detector locking half
+a beat off (Extreme's own BUTTERFLY measures -180), not real offsets.
 
 ## Verified / not verified
 

@@ -38,6 +38,7 @@ MEASURE = csq.MEASURE
 # 3rd-era -15..+11 ms; median difference 40 ms). Stock Extreme timing is what judges right
 # in the Extreme engine, so exports move the steps 40 ms earlier. docs/mixes-older.md, "Sync".
 SYNC_MS = -10   # ms the steps move earlier (negative: later); measured in MAME, see docs/mixes-older.md "Sync"
+SYNC_MS_MIX = {"solo2000": -23}   # Solo's charts sit ~13 ms earlier against the music (older_sync.py)
 
 # mix id -> (database file, release order for the importer)
 OLDER = {
@@ -433,7 +434,7 @@ def export_mix(mix, out_root, only=None, log=print):
 
 
 def export_song(m, r, cms, mixdir, notes):
-    c, info = convert(m.read(cms), notes, SOLO_STYLE if m.id == "solo2000" else None)
+    c, info = convert(m.read(cms), notes, SOLO_STYLE if m.id == "solo2000" else None, SYNC_MS_MIX.get(m.id))
     # a slot without a rating that repeats another chart of the same style is a filler copy
     # (3rd-era files always hold 3 x 3 charts; e.g. butterfly's double Maniac = double Another)
     keep = []
