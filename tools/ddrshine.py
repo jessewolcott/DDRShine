@@ -252,7 +252,8 @@ def cmd_build(args):
     from ddrfs import khash
     ws, out = args.workspace, args.out
     if not P.clarity:
-        for opt, val in (("--songcap", args.songcap), ("--unlocks stock", args.unlocks == "stock")):
+        for opt, val in (("--songcap", args.songcap), ("--unlocks stock", args.unlocks == "stock"),
+                         ("--speed-menu", args.speed_menu)):
             if val:
                 raise SystemExit(f"{opt} patches the EXTREME (Clarity) program; not available for {P.name}")
     if args.songcap is not None:
@@ -391,6 +392,11 @@ def cmd_build(args):
     if args.songcap is not None:
         n, m = idcap.apply(imgs[0], nid)
         report["changed"].append(f"program: song cap {idcap.nid_to_songs(nid)} (idcap {n} words, mp3 table {m})")
+    if args.speed_menu:
+        sys.path.insert(0, os.path.join(REPO, "tools", "patch"))
+        import speed
+        speed.apply(imgs[0])
+        report["changed"].append("program: Select Option speed x0.25 (TRICK course's code 0; tools/patch/speed.py)")
     ck_off = ck_entry["sector"] * SECTOR
     old_ck = bytes(imgs[0][ck_off:ck_off + ck_entry["size"]])
     checksum.regenerate(imgs[0], bytes(imgs[1]), old_ck, ck_off)
@@ -621,6 +627,8 @@ def main():
                    help="build even if the previews no longer fit the preload cache (for measurements)")
     b.add_argument("--unlocks", choices=("all", "stock"), default="all",
                    help="all: Clarity's everything-unlocked (default); stock: Extreme's play-count unlocks")
+    b.add_argument("--speed-menu", action="store_true",
+                   help="add x0.25 (the TRICK course's speed) to Select Option's speed row (tools/patch/speed.py)")
     b.add_argument("--songcap", type=int, metavar="N",
                    help="patch the program for up to N songs (248..505; tools/patch/idcap.py)")
     lb = sub.add_parser("library", help="list / add / remove / keep (undo a stock removal) / refresh / restore songs")

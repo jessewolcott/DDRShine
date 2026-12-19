@@ -18,8 +18,9 @@ the course files, the UI textures, and a MAME run of EXTREME's options screen. L
   MISS, O.K.), and its per-player state is 24 bytes smaller than EXTREME's (inferred: the
   extra counters). In EXTREME itself Marvelous belongs to Nonstop/Oni; the EXTREME PRO patch
   turns it on for normal play (below).
-- One oddity: EXTREME's TRICK course gives MAX 300 (`maxx`) speed code 0. No menu choice has
-  that code. What it does on screen isn't known (not run).
+- EXTREME's TRICK course gives MAX 300 (`maxx`) speed code 0, which no menu choice writes. Code 0
+  is **x0.25**: the scroll factor is `code ? code << 4 : 8` in 1/32 units (x1 = 32, x0.5 = 16,
+  code 0 = 8). `build --speed-menu` adds it to Select Option as "x0.25" (below).
 
 ## The option word (observed)
 
@@ -61,6 +62,51 @@ It opens by **holding Start** when choosing a song (navigate.lua move `H`; a sec
 string. Speed x1 x1.5 x2 x3 x5 x8; Boost OFF ON; Appear VISIBLE HIDDEN SUDDEN STEALTH; Turn OFF
 MIRROR LEFT RIGHT SHUFFLE; Other OFF LITTLE FLAT SOLO DARK; Scroll STANDARD REVERSE; Freeze OFF
 ON; Step LIGHT STANDARD HEAVY.
+
+## x0.25: the TRICK course's speed on Select Option (`build --speed-menu`)
+
+**The speed code.** FUN_80052d00 (and the same expression inside the note drawer at ~0x80052xxx,
+decompile line ~33190) computes the scroll factor from the option word's speed field:
+`factor = (code != 0) ? code << 4 : 8`, in 1/32 units, overridden to 0x20 (x1) in game modes 3
+and 0x26. So code 1 = x0.5 and the course-only code 0 = x0.25. One HUD routine (decompile line
+~30311) already has a `case 0` of its own. The song-select speed codes (FUN_80097394 /
+FUN_800973dc, a 6-entry list) leave a code of 0 unchanged.
+
+**The patch** (`tools/patch/speed.py`, three words plus the speed row's names). Select Option
+turns its choice into a code through the six words at `0x800ec594` (2 3 4 6 10 16); its x0.5
+choice, index 6, reads the next table's first word (the Turn map's 1), so a choice can't simply
+be appended. The word before the map, `0x800ec590`, is 0: it is the last word of the 0x74-byte
+replacement Step row that FUN_8009c248 copies out when `0x800f0048 == 2`, read and never
+written. Starting the map one word earlier gives 0 2 3 4 6 10 16 1 without changing any data:
+
+| Address | Stock | Patched | Role |
+|---|---|---|---|
+| `0x8009c690` | `addiu s6, v0, -0x3a6c` | `-0x3a70` | screen entry: choice = index of the current code |
+| `0x8009c6f8` | `sltiu v0, s0, 6` | `8` | ... over all 8 entries (stock never restored x0.5) |
+| `0x8009d03c` | `addiu s0, v0, -0x3a6c` | `-0x3a70` | screen exit: code = map[choice] |
+
+The speed row then lists **x0.25 x1 x1.5 x2 x3 x5 x8 x0.5** (the screen counts non-empty names;
+the font already has every glyph). x0.25 sits left of x1 because the trick only prepends. The
+patch is off by default; `speed.py check IMAGE` says stock / patched / unknown.
+
+**Driving it in MAME.** The pad arrows don't change Select Option's choice (`L`, `D` had no effect
+in three runs). The options code changes the choice by `(choice - d + count) % count`, with `d`
+from two input functions (FUN_8007e08c, FUN_8007e100), and Start moves the cursor down a row
+(Start on EXIT leaves). `navigate.lua` gained moves `<` / `>` for P1 Button 1 / 2, held 0.25 s.
+Observed: one `>` press, 4.5 s after `H`, moved Speed from x1 to x0.25, the choice left of it; a
+`<` later in the same probe left it there. Which button means which direction on this screen
+isn't settled (the 0.12 s presses of an earlier run did nothing). Wait about 4 s after `H`
+before the first move.
+
+**Verified in MAME** (`Source/agents/speed/x025/`, build `build --speed-menu`, 1998 Beginner):
+- `evidence_x025.png`: Select Option listing x0.25 … x0.5 with x0.25 chosen; play at x0.25
+  (arrows about four times closer, a small speed label under the score); play at x1 from an
+  earlier run of the same build, where x1 was restored as the starting choice.
+- `run_x025_sheet.png`: the whole run, options to gameplay.
+- Stock build (`stock/`): 4154 bytes from the base in 8GP, 8C identical; the patched build
+  differs from it in 31 bytes (3 words, the names, checksums).
+- Not run: choosing x0.5 (now index 7) or other speeds through the menu after the patch; x0.5's
+  code 1 comes from the unchanged Turn-map word, so it's correct by construction.
 
 ## Courses
 

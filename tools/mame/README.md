@@ -25,7 +25,8 @@ disc dumps.
   The highlighted-song variable differs per mix (`DDRS_SELECTED_ADDR`/`_BITS`), and
   `DDRS_WAIT_SELECT=1` waits for song select to open; `tools/mixes/mixprofile.py` has the values.
   `DDRS_OPTIONS` runs moves after the song is chosen (`H` hold Start, which opens the options
-  screen; `S` Start; `U`/`D`/`L`/`R` arrows; `W` wait), with a snapshot after each:
+  screen; `S` Start; `U`/`D`/`L`/`R` arrows; `<`/`>` menu buttons (P1 Button 1/2), which change EXTREME's choices (docs/mods.md);
+  `W` wait), with a snapshot after each:
   `DDRS_OPTIONS=HWWWWDRRRWWS DDRS_OPT_AT=0 DDRS_OPT_EVERY=0.5` (see `docs/mods.md`).
 - `lua/play.lua`: the play boot. It sets DIP switch 4 to "Flash ROM" (ON), can
   hold TEST during early boot, and takes screenshots.
