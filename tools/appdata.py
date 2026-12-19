@@ -16,10 +16,12 @@ REPO = os.path.dirname(HERE)
 SOURCE = os.environ.get("DDRSHINE_SOURCE") or os.path.join(REPO, "Source")
 sys.path.insert(0, os.path.join(HERE, "disc"))
 sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, "mixes"))
 
 import csq  # noqa: E402
 import mdb as mdbmod  # noqa: E402
 import sbs  # noqa: E402
+import mixprofile  # noqa: E402
 
 SLOTS = ("basic", "difficult", "expert", "challenge")
 STYLES = ("single", "double")
@@ -54,6 +56,8 @@ def songs(ws):
     removed = set(lib["remove"])
     out = []
     for rec in m.songs():
+        if rec.id in mdbmod.EXTRA_IDS:     # MAX2 Nonstop/Oni-only records: not on the wheel
+            continue
         d = os.path.join(ws, "files", "data", "mdb", rec.code)
         a = os.path.join(ws, "audio", "songs", rec.code)
         out.append({
@@ -81,7 +85,7 @@ def songs(ws):
             "preview": _exists(os.path.join(b, "preview.mp3")),
         })
     kept = sum(1 for s in out if s["status"] != "removed")
-    return {"songs": out, "count": kept, "limit": 248,
+    return {"songs": out, "count": kept, "limit": mdbmod.MAX_SONG_ID, "mix": mixprofile.CURRENT.id,
             "removed": len(removed), "added": len(lib["add"])}
 
 
@@ -132,13 +136,15 @@ def builds(root):
         return {"builds": out}
     for name in sorted(os.listdir(root)):
         d = os.path.join(root, name)
-        if not os.path.isfile(os.path.join(d, "8GP")):
+        onboard = next((os.path.join(d, n) for n in {p.onboard for p in mixprofile.PROFILES.values()}
+                        if os.path.isfile(os.path.join(d, n))), None)
+        if onboard is None:
             continue
         rep = os.path.join(d, "build-report.json")
         snap = os.path.join(d, "snap")
         shots = sorted(os.path.join(snap, f) for f in os.listdir(snap) if f.endswith(".png")) if os.path.isdir(snap) else []
         out.append({
-            "name": name, "path": d, "time": os.path.getmtime(os.path.join(d, "8GP")),
+            "name": name, "path": d, "time": os.path.getmtime(onboard),
             "report": json.load(open(rep)) if os.path.isfile(rep) else None,
             "chd": os.path.isfile(os.path.join(d, "ddrshine.chd")),
             "sheet": _exists(os.path.join(d, "boot_sheet.png")),
@@ -156,6 +162,7 @@ def main():
     ap.add_argument("--workspace", default=os.path.join(SOURCE, "workspace"))
     ap.add_argument("--root", default=os.path.join(SOURCE, "build"))
     a = ap.parse_args()
+    mixprofile.activate(mixprofile.for_workspace(a.workspace))   # record layout of the workspace's mix
     if a.view == "songs":
         r = songs(a.workspace)
     elif a.view == "song":
