@@ -56,7 +56,7 @@ python tools/ddrshine.py test [--script LUA] [--wav]  # headless MAME: install (
   into `DAT/` on the ISO, appending it to the end of the disc if it grew. The game finds DAT files
   through the ISO directory at boot, so moving them is safe. Tested in MAME: a 30 s tone given as
   GRADUATION's preview played on Select Music.
-- Audio files are ordered by song code alphabetically, not by mdb record (see `docs/disc-map.md`).
+- A song's audio is found by a key derived from its code (`mdb.audio_key`), not by position (see `docs/disc-map.md`).
 - Files with compression type 2 are extracted raw and can't be rebuilt yet.
 - `tools/mame/lua/songselect.lua` inserts two coins and presses Start through to gameplay
   (`DDRS_COIN_AT`, `DDRS_START_EVERY`, `DDRS_SHOT_EVERY`).

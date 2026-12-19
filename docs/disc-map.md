@@ -95,12 +95,12 @@ Source 0 builds the path `/DAT/<name>.DAT` on the CD. Source 1 builds
   - Entries 0–7: `E*` sounds.
   - Entries 8–248: `S*` previews.
   - Entries 249–488: `M*` full songs.
-- **Song pairing (observed in MAME):** audio is ordered **alphabetically by song code**,
-  not by mdb record. The song whose code is *k*-th in sorted order uses preview entry
-  `8+k` and full track `249+k`. For example, GRADUATION (`radu`, 157th) plays preview
-  165 (`S4L4HB7U`). The entry number is also in the file name: two base-36 digits after
-  the letter (`S4L` = 4×36+21 = 165). A preview and its full track share a name suffix.
-  The alphabetically last song (`yozo`) has a preview but no full track.
+- **Song pairing (observed in code and data):** the game derives a 5-character key from the
+  song code (`FUN_800a7714`, ported as `mdb.audio_key`) and looks up `M??<key>` (full track)
+  and `S??<key>` (preview) in this table; the two characters after the letter are ignored. All
+  241 songs resolve this way; one song has no full track. GRADUATION (`radu`) → key `4HB7U` →
+  preview `S4L4HB7U`, confirmed in MAME. (An earlier "alphabetical order" reading matched only
+  160 songs by coincidence.) New songs need mp3_tab entries named this way.
 - **Preloading (code):** byte 14 of an entry is a preload priority. Entries with byte
   14 ≥ 0 are cached in the digital I/O board's RAM (budget 0x1300000 bytes minus the
   largest streamed track), so many large previews could exceed it.
@@ -141,11 +141,12 @@ step bytes with an arrows byte each), and two background-animation chunks kept r
 
 | Limit | Value | Source |
 |---|---|---|
-| mdb records | 250 slots (8 used by system entries → 242 songs) | title strings start at 250 × 128; records store string offsets relative to it |
+| mdb records | song id 1–248 → 248 songs; ≤399 records; mdb.bin ≤51,200 bytes (inferred from the next variable in RAM) | loader counts records to the first all-zero one; strings follow it (see docs/mdb.md) |
 | mp3_tab entries | 500 (8 system + 2 per song → 246 songs) | loader loop `< 500`; RAM table at 0x801cc948 is followed by other data |
 | Flash | onboard 1.3 MiB free, card 10.5 MiB free; ~74 KB per song | manifest |
 | Preview cache | 0x1300000 bytes of digital I/O RAM minus the largest track | `FUN_800b02a0` |
 | Disc | none found: a track placed at 1.1 GB played in MAME | test with a padded image |
 
 Title strings: records end with two u32 offsets (title and line-broken title) into the
-string table at byte 32000 of mdb.bin.
+string table, which starts right after the all-zero terminator record. Full field table in
+`docs/mdb.md`.

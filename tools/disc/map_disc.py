@@ -37,6 +37,16 @@ def song_codes(mdb: bytes):
     return codes
 
 
+def song_audio(mp3, code):
+    """(preview index, full-track index or None) in mp3_tab for a song code. The game derives a
+    5-character key from the code (mdb.audio_key, ported from FUN_800a7714) and looks for
+    entries named M??<key> and S??<key>; the two characters after the letter are ignored."""
+    from mdb import audio_key
+    key = audio_key(code)
+    find = lambda letter: next((i for i, (n, _, _) in enumerate(mp3) if n[0] == letter and n[3:] == key), None)
+    return find("S"), find("M")
+
+
 def mp3_table(tab: bytes):
     out = []
     for o in range(0, len(tab) - 23, 24):
@@ -74,12 +84,9 @@ def main():
     with open(os.path.join(out, "songs.csv"), "w", newline="") as fh:
         w = csv.writer(fh)
         w.writerow(["index", "code", "id", "preview_dat", "song_dat"])
-        alpha = {code: k for k, (_, code, _) in enumerate(sorted(songs, key=lambda s: s[1]))}
         for i, code, sid in songs:
-            k = alpha[code]  # audio is ordered alphabetically by song code
-            prev = mp3[8 + k][0] if 8 + k < len(mp3) else ""
-            full = mp3[8 + len(songs) + k][0] if 8 + len(songs) + k < len(mp3) else ""
-            w.writerow([i, code, sid, prev, full])
+            p, f = song_audio(mp3, code)
+            w.writerow([i, code, sid, mp3[p][0] if p is not None else "", mp3[f][0] if f is not None else ""])
 
     named = sum(1 for h in fs.table if h in names)
     print(f"{len(fs.table)} files ({named} named), {len(songs)} songs, {len(mp3)} audio entries")

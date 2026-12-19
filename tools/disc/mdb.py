@@ -1,0 +1,378 @@
+"""DDR Extreme music database (data/mdb/mdb.bin, decrypted and decompressed): read, edit, write.
+
+Layout (see docs/mdb.md for evidence per field):
+    N records of 128 bytes, then one all-zero record (the loader stops at the first record
+    whose code byte is 0), then the string table. Each record's two u32 string offsets
+    (+0x78 title, +0x7c display title) count from the start of the string table,
+    i.e. from (N + 1) * 128. The stock file has N = 249, so the table starts at 32000.
+
+The string table starts with one empty string (offset 0, used by the system records).
+Strings are unique (a title shared by two fields or records is stored once).
+
+Round-trip: `parse(data).build() == data` for the shipped file. The builder keeps the
+original string order and appends new strings at the end, so unedited files stay
+byte-identical.
+
+Usage:
+    python tools/disc/mdb.py test  [mdb.bin]      round-trip + add/remove self-test
+    python tools/disc/mdb.py dump  [mdb.bin]      one line per record
+    python tools/disc/mdb.py json  [mdb.bin]      JSON dump of all records
+"""
+import json
+import struct
+import sys
+from dataclasses import dataclass, field, asdict
+
+RECORD = 0x80
+ENCODING = "latin-1"           # titles are ASCII plus \r (line break) and \t (line break before a "(...)" subtitle)
+
+# Record kinds (+0x06). The loader indexes only kind 5 records by song id.
+KIND_SONG = 5
+KIND_HIDDEN = 6                # skipped by song wheel/random/attract lists (no stock record uses it)
+# System records (non-song BGM): (kind, id) -> code, looked up by FUN_800a88f8(kind, id).
+SYSTEM_KINDS = {0: "screen BGM (scal)", 2: "song select BGM (sele/selc)", 3: "instructions (inst)",
+                4: "name entry / ranking / staff (name rank stae staf)"}
+
+# Flags (+0x24, u32 little-endian). Bits tested by the game code.
+F_DISABLED = 0x00000001        # song does not exist for the game (FUN_800a8fc0 returns false)
+F_NO_RANDOM = 0x00000002       # not picked by random / course / attract lists; RANDOM itself has it
+F_BIT2 = 0x00000004            # set on every song; no code test found
+F_BIT3 = 0x00000008            # set on every song except RANDOM; no code test found
+F_LONG = 0x00000010            # long version: costs 2 stages outside event mode
+F_EXTRA = 0x00000020           # Extra Stage song (forced on extra stage 1)
+F_ENCORE = 0x00000040          # Encore / One More Extra Stage song (forced on extra stage 2)
+F_EXTRA_OPEN = 0x00000080      # boss song also selectable in normal stages without the stage-28 unlock
+F_SURVIVOR_A = 0x20000000      # hidden until unlock stage 29 (bit 0x10000000) unless special condition
+F_CHALLENGE_LOCK = 0x40000000  # song (and its Challenge chart) locked until unlock stage 29
+F_SURVIVOR_B = 0x80000000      # locked until stage 29, or until stage counter condition
+F_SERIES_MASK = 0x1fffff00     # bits 8..28: origin bitmask; FUN_800a9050 turns it into a title colour class
+
+SERIES_BITS = {                # bit -> origin; the bits group titles (observed); names are inferred
+    0x00000100: "new in EXTREME",
+    0x00000200: "1stMIX", 0x00000400: "2ndMIX", 0x00000800: "3rdMIX", 0x00001000: "4thMIX",
+    0x00002000: "5thMIX", 0x00004000: "MAX", 0x00008000: "MAX2",
+    0x00010000: "EXTREME original/licence",          # 1998, bag, GRADUATION, LA COPA DE LA VIDA
+    0x00020000: "DDR Solo",                          # CELEBRATE NITE, DROP OUT, HYSTERIA
+    0x00040000: "beatmania",                         # 20,November, 5.1.1., Dr.LOVE, R3
+    0x00080000: "other Bemani A",                    # CUTIE CHASER, Do It Right, Groove
+    0x00100000: "other Bemani B",                    # 321STARS, air, HYSTERIA 2001
+    0x00200000: "beatmania IIDX",                    # .59, A, ABSOLUTE, era
+    0x00400000: "Konami game",                       # TwinBee, feeling of love
+    0x00800000: "pop'n music",                       # DAIKENKAI, White Lovers
+    0x01000000: "GuitarFreaks/DrumMania",            # Across the nightmare, MIKENEKO ROCK
+    0x02000000: "other Bemani C",                    # JANEJANA, MATSURI JAPAN
+    0x04000000: "other Bemani D",                    # Frozen Ray, Pink Rose
+    0x08000000: "other Bemani E",                    # HOLD ON ME
+    0x10000000: "other Bemani F",                    # Gamelan de Couple, LA BAMBA
+}
+
+STYLES = ("single", "double")
+RATING_SLOTS = ("basic", "difficult", "expert", "challenge")   # nibbles 0..3 of the rating word
+RADAR = ("voltage", "stream", "air", "chaos", "freeze")        # +0x28 + 0x10*radar; names derived from data
+
+# Limits found in the program (see docs/mdb.md).
+MAX_RECORDS = 399              # FUN_800a78cc stops counting after 400; keep one spare
+MAX_SONG_ID = 248              # id -> record table has 0xf9 entries (ids 0..248); songs use 1..248
+MAX_SAVE_INDEX = 248           # +0x16 is iterated 0..0xf8 by the card/edit code
+MAX_FILE_SIZE = 0xC800         # buffer 0x801b2f58..0x801bf758 (path prefix lives right after)
+
+
+@dataclass
+class Record:
+    code: str                  # +0x00: 4 letters + optional digit; also the folder data/mdb/<code>/
+    kind: int = KIND_SONG      # +0x06
+    icon: int = 0              # +0x07: 64x40 cell index in a 5-column icon atlas; 26..29 = licensed
+    id: int = 0                # +0x08: song id (1..248), index of the game's id->record table
+    unk_0a: int = 0            # +0x0a: unknown (40..180; 140..180 on NONSTOP/challenge-only songs)
+    mp3_full: int = 0          # +0x0c: filled at load (mp3_tab index of M?? track); 0 in the file
+    mp3_preview: int = 0       # +0x0e: filled at load (S?? preview); 0 in the file
+    bpm_min: int = 0           # +0x10: display BPM low  (999/999 shows "???")
+    bpm_max: int = 0           # +0x12: display BPM high
+    series_id: int = 0xFFFF    # +0x14: series-wide song number, stored in card/edit data
+    save_index: int = 0        # +0x16: unique 0..248 slot for card scores / edit data
+    unlock_stage: int = 0      # +0x18: 0 = always; n = locked until unlock bit (n-1) is set
+    pad_1a: int = 0            # +0x1a
+    rating_single: int = 0     # +0x1c: nibbles basic, difficult, expert, challenge (feet 1..10)
+    rating_double: int = 0     # +0x20
+    flags: int = 0             # +0x24
+    radar: list = field(default_factory=lambda: [[[0] * 4 for _ in STYLES] for _ in RADAR])
+    title: str = ""            # +0x78 -> string
+    title_alt: str = ""        # +0x7c -> string (line-broken form)
+
+    # ---- convenience
+    def rating(self, style, slot):
+        word = self.rating_single if style == "single" else self.rating_double
+        return word >> (4 * RATING_SLOTS.index(slot)) & 0xF
+
+    def set_rating(self, style, slot, feet):
+        sh = 4 * RATING_SLOTS.index(slot)
+        attr = "rating_single" if style == "single" else "rating_double"
+        setattr(self, attr, getattr(self, attr) & ~(0xF << sh) | (feet & 0xF) << sh)
+
+    def series(self):
+        return [n for b, n in SERIES_BITS.items() if self.flags & b]
+
+    @property
+    def is_song(self):
+        return self.kind == KIND_SONG
+
+
+def _cstr(table: bytes, off: int) -> str:
+    return table[off:table.index(b"\0", off)].decode(ENCODING)
+
+
+def parse_record(r: bytes, table: bytes) -> Record:
+    code = r[:6].split(b"\0")[0].decode("ascii")
+    kind, icon, sid, u0a, m_full, m_prev, bmin, bmax, ser, sav, stage, p1a, rs, rd, fl = \
+        struct.unpack_from("<BBHHHHHHHHHHIII", r, 6)
+    radar = [[list(struct.unpack_from("<4H", r, 0x28 + 0x10 * k + 8 * s)) for s in range(2)]
+             for k in range(5)]
+    t, t2 = struct.unpack_from("<II", r, 0x78)
+    return Record(code, kind, icon, sid, u0a, m_full, m_prev, bmin, bmax, ser, sav, stage, p1a,
+                  rs, rd, fl, radar, _cstr(table, t), _cstr(table, t2))
+
+
+def build_record(x: Record, offsets: dict) -> bytes:
+    code = x.code.encode("ascii")
+    if not 1 <= len(code) <= 5:
+        raise ValueError(f"song code {x.code!r}: 1..5 ASCII chars")
+    out = bytearray(RECORD)
+    out[:len(code)] = code
+    struct.pack_into("<BBHHHHHHHHHHIII", out, 6, x.kind, x.icon, x.id, x.unk_0a, x.mp3_full,
+                     x.mp3_preview, x.bpm_min, x.bpm_max, x.series_id, x.save_index,
+                     x.unlock_stage, x.pad_1a, x.rating_single, x.rating_double, x.flags)
+    for k in range(5):
+        for s in range(2):
+            struct.pack_into("<4H", out, 0x28 + 0x10 * k + 8 * s, *x.radar[k][s])
+    struct.pack_into("<II", out, 0x78, offsets[x.title], offsets[x.title_alt])
+    return bytes(out)
+
+
+@dataclass
+class Mdb:
+    records: list
+    string_order: list = field(default_factory=list)   # table order of the source file
+
+    # ---- I/O
+    @classmethod
+    def parse(cls, data: bytes) -> "Mdb":
+        n = 0
+        while n * RECORD < len(data) and data[n * RECORD] != 0:
+            n += 1
+        base = (n + 1) * RECORD
+        table = data[base:]
+        recs = [parse_record(data[i * RECORD:(i + 1) * RECORD], table) for i in range(n)]
+        order = [s.decode(ENCODING) for s in table.split(b"\0")[:-1]]
+        return cls(recs, order)
+
+    def build(self) -> bytes:
+        used = {s for r in self.records for s in (r.title, r.title_alt)} | {""}
+        order = [s for s in self.string_order if s in used]
+        seen = set(order)
+        for r in self.records:
+            for s in (r.title, r.title_alt):
+                if s not in seen:
+                    seen.add(s)
+                    order.append(s)
+        if "" in order:                     # the empty string always sits at offset 0
+            order.remove("")
+        order.insert(0, "")
+        offsets, table, o = {}, bytearray(), 0
+        for s in order:
+            b = s.encode(ENCODING)
+            if b"\0" in b:
+                raise ValueError(f"NUL in string {s!r}")
+            offsets[s] = o
+            table += b + b"\0"
+            o += len(b) + 1
+        body = b"".join(build_record(r, offsets) for r in self.records)
+        return body + bytes(RECORD) + bytes(table)
+
+    # ---- queries
+    def songs(self):
+        return [r for r in self.records if r.is_song]
+
+    def find(self, code):
+        for r in self.records:
+            if r.code == code:
+                return r
+        return None
+
+    # ---- editing
+    def free_id(self):
+        used = {r.id for r in self.songs()}
+        return next(i for i in range(1, MAX_SONG_ID + 1) if i not in used)
+
+    def free_save_index(self):
+        used = {r.save_index for r in self.songs()}
+        return next(i for i in range(0, MAX_SAVE_INDEX + 1) if i not in used)
+
+    def free_series_id(self, start=1000):
+        used = {r.series_id for r in self.songs()}
+        return next(i for i in range(start, 0xFFFF) if i not in used)
+
+    def add(self, rec: Record, position=None):
+        """Insert a song record. Missing id / save_index / series_id (0 or 0xFFFF) are allocated.
+        Songs go before the system records by default (the stock order)."""
+        if self.find(rec.code):
+            raise ValueError(f"code {rec.code!r} already in mdb")
+        if rec.is_song:
+            if not rec.id:
+                rec.id = self.free_id()
+            if rec.save_index in (None, -1) or any(
+                    r.save_index == rec.save_index for r in self.songs()):
+                rec.save_index = self.free_save_index()
+            if rec.series_id in (0, 0xFFFF):
+                rec.series_id = self.free_series_id()
+        if position is None:
+            position = next((i for i, r in enumerate(self.records) if not r.is_song), len(self.records))
+        self.records.insert(position, rec)
+        return rec
+
+    def remove(self, code):
+        rec = self.find(code)
+        if rec is None:
+            raise KeyError(code)
+        self.records.remove(rec)
+        return rec
+
+    def unlock_all(self):
+        """Data-side 'everything open': clear unlock stages and the boss/survivor lock bits.
+        Extra/Encore songs keep F_EXTRA/F_ENCORE but get F_EXTRA_OPEN so they are also
+        selectable in normal stages. (The PRO/Clarity program already forces every unlock
+        bit on at boot; see docs/mdb.md.)"""
+        for r in self.songs():
+            r.unlock_stage = 0
+            r.flags &= ~(F_SURVIVOR_A | F_CHALLENGE_LOCK | F_SURVIVOR_B)
+            if r.flags & (F_EXTRA | F_ENCORE):
+                r.flags |= F_EXTRA_OPEN
+
+    def validate(self):
+        """Return a list of problems against the limits the program imposes."""
+        errs = []
+        if len(self.records) > MAX_RECORDS:
+            errs.append(f"{len(self.records)} records > {MAX_RECORDS}")
+        songs = self.songs()
+        for name, key, lo, hi in (("id", "id", 1, MAX_SONG_ID),
+                                  ("save_index", "save_index", 0, MAX_SAVE_INDEX)):
+            vals = [getattr(r, key) for r in songs]
+            if len(set(vals)) != len(vals):
+                errs.append(f"duplicate {name}")
+            bad = [r.code for r in songs if not lo <= getattr(r, key) <= hi]
+            if bad:
+                errs.append(f"{name} out of range {lo}..{hi}: {bad}")
+        ser = [r.series_id for r in songs]
+        if len(set(ser)) != len(ser):
+            errs.append("duplicate series_id")
+        codes = [r.code for r in self.records]
+        if len(set(codes)) != len(codes):
+            errs.append("duplicate code")
+        for r in self.records:
+            c = r.code
+            if not (len(c) in (4, 5) and c[:4].isalnum() and (len(c) == 4 or c[4].isdigit())):
+                errs.append(f"code {c!r}: the matcher compares 4 chars + optional digit")
+        size = len(self.build())
+        if size > MAX_FILE_SIZE:
+            errs.append(f"mdb.bin {size} bytes > {MAX_FILE_SIZE} buffer")
+        return errs
+
+
+def parse(data: bytes) -> Mdb:
+    return Mdb.parse(data)
+
+
+# ---------------------------------------------------------------- audio name link
+def _audio_char(c: int) -> int:
+    """FUN_800a91e4."""
+    if 0x30 <= c <= 0x39:
+        return (c - 0x30) * 2 + 0x41
+    u = c - 0x41
+    if 0 <= u < 26:
+        if u < 10:
+            return u * 2 + 0x42
+        if u < 20:
+            return c - 0x1B
+    return c
+
+
+def audio_key(code: str) -> str:
+    """The 5-char suffix the game derives from a song code (FUN_800a7714) to find its audio:
+    mp3_tab names 'M??<key>' (full), 'S??<key>' (preview), 'E??<key>' (system), where ?? are
+    any two characters (the matcher skips them). Verified for all 249 stock records."""
+    s = [c - 0x20 if 0x61 <= c <= 0x7A else c for c in code.encode("ascii")]
+    total = sum(s)
+    while len(s) < 5:
+        s.append(total % 26 + 0x41)
+    n = len(s)
+    s = [s[-1]] + s[:-1]
+    s[n - 2], s[1] = s[1], s[n - 2]
+    return bytes(_audio_char(c) for c in s).decode("ascii")
+
+
+# ---------------------------------------------------------------- CLI / self-test
+def _default_path():
+    import os
+    here = os.path.dirname(os.path.abspath(__file__))
+    return os.path.join(here, "..", "..", "Source", "workspace", "files", "data", "mdb", "mdb.bin")
+
+
+def _selftest(path):
+    data = open(path, "rb").read()
+    m = parse(data)
+    out = m.build()
+    assert out == data, "round-trip differs"
+    print(f"round-trip OK: {len(m.records)} records ({len(m.songs())} songs), {len(data)} bytes")
+    assert not m.validate(), m.validate()
+
+    # remove + re-add the same song: must give the original bytes back
+    i = next(i for i, r in enumerate(m.records) if r.code == "radu")
+    r = m.remove("radu")
+    smaller = m.build()
+    assert len(smaller) < len(data) and parse(smaller).find("radu") is None
+    m.add(r, position=i)
+    assert m.build() == data, "remove/add round-trip differs"
+    print("remove/add round-trip OK")
+
+    # add a new song with a new title
+    m2 = parse(data)
+    new = Record(code="ddrs", icon=3, bpm_min=150, bpm_max=150, title="DDRShine Test",
+                 title_alt="DDRShine\rTest", flags=0x0000010C, rating_single=0x00000753,
+                 rating_double=0x00000753, unk_0a=75)
+    m2.add(new)
+    blob = m2.build()
+    back = parse(blob)
+    got = back.find("ddrs")
+    assert got and got.title == "DDRShine Test" and got.title_alt == "DDRShine\rTest"
+    assert got.id == 242 and back.find("radu").title == "GRADUATION"
+    assert not back.validate(), back.validate()
+    assert back.build() == blob
+    print(f"add OK: new id {got.id}, save_index {got.save_index}, series_id {got.series_id}, "
+          f"{len(blob)} bytes (limit {MAX_FILE_SIZE})")
+
+    # audio key link
+    assert audio_key("teng") == "63J9N"   # preview S6363J9N
+    print("audio_key('radu') =", audio_key("radu"))
+
+
+def main(argv):
+    cmd = argv[1] if len(argv) > 1 else "test"
+    path = argv[2] if len(argv) > 2 else _default_path()
+    if cmd == "test":
+        _selftest(path)
+    elif cmd == "dump":
+        m = parse(open(path, "rb").read())
+        for r in m.records:
+            rs = " ".join(f"{r.rating('single', s)}" for s in RATING_SLOTS)
+            rd = " ".join(f"{r.rating('double', s)}" for s in RATING_SLOTS)
+            print(f"{r.code:6} k{r.kind} id{r.id:3} icon{r.icon:3} bpm {r.bpm_min}-{r.bpm_max} "
+                  f"ser{r.series_id:4} sav{r.save_index:3} stage{r.unlock_stage:2} "
+                  f"flags {r.flags:08x} S[{rs}] D[{rd}] {r.title!r}")
+    elif cmd == "json":
+        m = parse(open(path, "rb").read())
+        print(json.dumps([asdict(r) for r in m.records], indent=1))
+    else:
+        raise SystemExit(__doc__)
+
+
+if __name__ == "__main__":
+    main(sys.argv)

@@ -28,7 +28,7 @@ from ddrfs import FlashFS, khash, crypt, TABLE_START  # noqa: E402
 from konami_lz import compress  # noqa: E402
 from iso9660 import Iso  # noqa: E402
 import checksum  # noqa: E402
-from map_disc import SHARED_NAMES, SONG_FILES, song_codes, mp3_table  # noqa: E402
+from map_disc import SHARED_NAMES, SONG_FILES, song_codes, mp3_table, song_audio  # noqa: E402
 import k573mp3  # noqa: E402
 
 DEFAULT_ISO = os.path.join(REPO, "Source", "clarity-with-stage2-cd.iso")
@@ -108,12 +108,9 @@ def cmd_extract(args):
     with open(os.path.join(ws, "songs.csv"), "w", newline="") as fh:
         w = csv.writer(fh)
         w.writerow(["index", "code", "id", "preview_dat", "song_dat"])
-        alpha = {code: k for k, (_, code, _) in enumerate(sorted(songs, key=lambda s: s[1]))}
         for i, code, sid in songs:
-            k = alpha[code]
-            prev = mp3[8 + k][0] if 8 + k < len(mp3) else ""
-            full = mp3[8 + len(songs) + k][0] if 8 + len(songs) + k < len(mp3) else ""
-            w.writerow([i, code, sid, prev, full])
+            p, f = song_audio(mp3, code)
+            w.writerow([i, code, sid, mp3[p][0] if p is not None else "", mp3[f][0] if f is not None else ""])
     named = sum(1 for e in entries if e["name"])
     pngs = sum(1 for e in entries if "png_sha1" in e)
     print(f"workspace {ws}: {len(entries)} files ({named} named, {pngs} images as PNG), {len(songs)} songs, "
@@ -121,21 +118,18 @@ def cmd_extract(args):
 
 
 def audio_paths(mp3, songs):
-    """mp3_tab index -> workspace path. Entries 0-7 are system sounds, then one preview per song,
-    then one full track per song, both in alphabetical order of song code (verified in MAME:
-    GRADUATION, code radu, plays preview 8 + 157). The table ends early, so the last song
-    alphabetically has no full track."""
+    """mp3_tab index -> workspace path. A song's preview and full track are found by the key the
+    game derives from its code (see map_disc.song_audio); everything else goes to other/."""
     paths = {}
-    songs = sorted(songs, key=lambda s: s[1])
-    n = len(songs)
-    for idx, (name, _, src) in enumerate(mp3):
-        if 8 <= idx < 8 + n:
-            paths[idx] = f"songs/{songs[idx - 8][1]}/preview.mp3"
-        elif 8 + n <= idx < 8 + 2 * n:
-            paths[idx] = f"songs/{songs[idx - 8 - n][1]}/full.mp3"
-        else:
-            paths[idx] = f"other/{name}.mp3"
-    return paths
+    for _, code, _ in songs:
+        p, f = song_audio(mp3, code)
+        if p is not None:
+            paths[p] = f"songs/{code}/preview.mp3"
+        if f is not None:
+            paths[f] = f"songs/{code}/full.mp3"
+    for idx, (name, _, _) in enumerate(mp3):
+        paths.setdefault(idx, f"other/{name}.mp3")
+    return dict(sorted(paths.items()))
 
 
 def extract_audio(ws, iso_path, mp3, songs):
