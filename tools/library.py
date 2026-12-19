@@ -22,6 +22,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "disc"))
+sys.path.insert(0, os.path.join(HERE, "mixes"))
 
 import csq  # noqa: E402
 import mdb as mdbmod  # noqa: E402
@@ -30,6 +31,7 @@ import radar  # noqa: E402
 import sbs  # noqa: E402
 import songmovie  # noqa: E402
 import smimport  # noqa: E402
+import mixprofile  # noqa: E402  (mixprofile.CURRENT: the workspace's mix, set by ddrshine.py)
 
 SONG_FILES = ("all.csq", "{c}_th.tim", "{c}_ta.tim", "{c}_nm.tim", "{c}_bk.cmt")
 # Flags a stock song's files use (observed on every song): charts and backgrounds are LZ-compressed.
@@ -258,6 +260,7 @@ def plan(ws, mp3_tab_bytes):
     p = Plan()
     if is_stock(lib):
         return p
+    P = mixprofile.CURRENT
     m = stock_mdb(ws)
     suns_before = next((i for i, r in enumerate(m.records) if r.code == "suns"), None)
     ents = parse_mp3_tab(mp3_tab_bytes)
@@ -269,7 +272,7 @@ def plan(ws, mp3_tab_bytes):
         p.remove_files += [f"data/mdb/{code}/" + f.format(c=code) for f in SONG_FILES]
         p.summary.append(f"- {code}  {rec.title}")
 
-    tpl = m.find(DEFAULT_TEMPLATE) or next(iter(m.songs()))
+    tpl = m.find(P.template) or next(iter(m.songs()))
     alnum = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
     mids = iter(f"{a}{b}" for a in reversed(alnum) for b in alnum)   # Z0..ZZ, Y0..YZ, ...
     used_mids = {_mp3_name(e)[1:3] for e in ents}
@@ -283,13 +286,14 @@ def plan(ws, mp3_tab_bytes):
                             flags=tpl.flags & 0xFF, save_index=-1,
                             bpm_min=meta["bpm_display"][0], bpm_max=meta["bpm_display"][1],
                             title=meta["title"], title_alt=meta["title"])
-        rec.flags |= 0x100          # colour class "new in EXTREME"
+        rec.flags |= P.new_flags    # Extreme: colour class "new in EXTREME"
         for style in ("single", "double"):
             for slot, feet in meta["ratings"].get(style, {}).items():
-                rec.set_rating(style, slot, min(int(feet), 15))
+                if slot in P.rating_slots:
+                    rec.set_rating(style, slot, min(int(feet), 15))
         chart = csq.parse(open(os.path.join(built, "all.csq"), "rb").read())
         for ch in chart.charts:
-            if ch.difficulty in RADAR_SLOTS and ch.style in ("single", "double"):
+            if ch.difficulty in P.rating_slots and ch.style in ("single", "double"):
                 vals = radar.compute(chart, ch)
                 for k in range(5):
                     rec.radar[k][("single", "double").index(ch.style)][RADAR_SLOTS.index(ch.difficulty)] = vals[k]
@@ -297,8 +301,13 @@ def plan(ws, mp3_tab_bytes):
         for f in SONG_FILES:
             name = f.format(c=code)
             suffix = name[len(code):] if name.startswith(code) else name
-            p.add_files[f"data/mdb/{code}/{name}"] = (open(os.path.join(built, name), "rb").read(),
-                                                     FILE_FLAGS[suffix], NEW_FILE_DEVICE)
+            data = open(os.path.join(built, name), "rb").read()
+            if name == "all.csq" and P.id != "extreme":      # the import is in Extreme's form
+                data = mixprofile.adapt_chart(data, P)
+                if P.max_chart_size and len(data) > P.max_chart_size:
+                    p.problems.append(f"{code}: all.csq is {len(data)} bytes, more than the largest stock "
+                                      f"{P.name} chart ({P.max_chart_size})")
+            p.add_files[f"data/mdb/{code}/{name}"] = (data, FILE_FLAGS[suffix], NEW_FILE_DEVICE)
         key = mdbmod.audio_key(code)
         mid = next(x for x in mids if x not in used_mids)
         for letter, fname, prio in (("S", "preview.mp3", PREVIEW_PRIORITY), ("M", "full.mp3", FULL_PRIORITY)):
@@ -311,12 +320,12 @@ def plan(ws, mp3_tab_bytes):
     _plan_movies(ws, lib, m, p)
 
     suns_after = next((i for i, r in enumerate(m.records) if r.code == "suns"), None)
-    if suns_after != suns_before or suns_before != SUNS_RECORD:
+    if P.clarity and (suns_after != suns_before or suns_before != SUNS_RECORD):
         p.patch_suns = True
         if suns_after is not None:
             m.records[suns_after].rating_single = SUNS_RATING
     p.problems += m.validate()
-    mp3_cap = MP3_CAP_SONGCAP if mdbmod.SONGCAP else 500
+    mp3_cap = MP3_CAP_SONGCAP if mdbmod.SONGCAP else P.mp3_cap
     if len(ents) + 1 > mp3_cap:
         p.problems.append(f"mp3_tab has {len(ents)} entries; the program reads at most {mp3_cap - 1}"
                           + ("" if mdbmod.SONGCAP else " (build --songcap raises it)"))
@@ -363,6 +372,11 @@ def _plan_movies(ws, lib, m, p):
         if os.path.isfile(mj):
             wants.append((a["code"], built, json.load(open(mj))))
     if not wants:
+        return
+    if mixprofile.CURRENT.id != "extreme":
+        for code, _, _ in wants:
+            p.summary.append(f"  {code}: its own video isn't supported on {mixprofile.CURRENT.name} yet; "
+                             f"it uses its template's movies")
         return
     pool = free_clips(ws, lib)
     share = {code: 0 for code, _, _ in wants}

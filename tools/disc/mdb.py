@@ -83,6 +83,26 @@ CARD_SAVE_INDEX = 248          # save_index 0..248: card slots; songs past them 
 EXTRA_SAVE_INDEX = 0x100       # ... which play counts / edit data skip (guarded < 0x100)
 _STOCK_LIMITS = (MAX_RECORDS, MAX_SONG_ID, MAX_SAVE_INDEX, MAX_FILE_SIZE)
 
+# Record layout. Extreme: 128-byte records, radar 5 x 2 styles x 4 slots, titles at +0x78.
+# Older mixes differ (tools/mixes/profile.py calls set_layout); MAX2: 108 bytes, 3 slots, +0x64.
+RADAR_SLOTS_N = 4
+TITLE_OFF = 0x78
+EXTRA_IDS = range(0)           # ids of records outside the wheel (MAX2: Nonstop/Oni versions, save_index 0xffff)
+
+
+def set_layout(record=0x80, radar_slots=4, rating_slots=None, limits=None, extra_ids=range(0)):
+    """Use another mix's record layout and stock limits (defaults: Extreme)."""
+    global RECORD, RADAR_SLOTS_N, TITLE_OFF, RATING_SLOTS, _STOCK_LIMITS, CARD_SAVE_INDEX, EXTRA_IDS
+    RECORD, RADAR_SLOTS_N, EXTRA_IDS = record, radar_slots, extra_ids
+    TITLE_OFF = 0x28 + 5 * 2 * 2 * radar_slots
+    if TITLE_OFF + 8 != record:
+        raise ValueError(f"record {record} doesn't fit {radar_slots} radar slots")
+    RATING_SLOTS = tuple(rating_slots or ("basic", "difficult", "expert", "challenge"))
+    if limits:
+        _STOCK_LIMITS = tuple(limits)
+        CARD_SAVE_INDEX = limits[2]
+    configure(SONGCAP)
+
 
 def configure(songcap=None):
     """Set the limits for a program patched by idcap.py for `songcap` songs (None: stock)."""
@@ -153,9 +173,10 @@ def parse_record(r: bytes, table: bytes) -> Record:
     code = r[:6].split(b"\0")[0].decode("ascii")
     kind, icon, sid, u0a, m_full, m_prev, bmin, bmax, ser, sav, stage, p1a, rs, rd, fl = \
         struct.unpack_from("<BBHHHHHHHHHHIII", r, 6)
-    radar = [[list(struct.unpack_from("<4H", r, 0x28 + 0x10 * k + 8 * s)) for s in range(2)]
-             for k in range(5)]
-    t, t2 = struct.unpack_from("<II", r, 0x78)
+    n = RADAR_SLOTS_N
+    radar = [[list(struct.unpack_from(f"<{n}H", r, 0x28 + 4 * n * k + 2 * n * s)) + [0] * (4 - n)
+              for s in range(2)] for k in range(5)]
+    t, t2 = struct.unpack_from("<II", r, TITLE_OFF)
     return Record(code, kind, icon, sid, u0a, m_full, m_prev, bmin, bmax, ser, sav, stage, p1a,
                   rs, rd, fl, radar, _cstr(table, t), _cstr(table, t2))
 
@@ -169,10 +190,11 @@ def build_record(x: Record, offsets: dict) -> bytes:
     struct.pack_into("<BBHHHHHHHHHHIII", out, 6, x.kind, x.icon, x.id, x.unk_0a, x.mp3_full,
                      x.mp3_preview, x.bpm_min, x.bpm_max, x.series_id, x.save_index,
                      x.unlock_stage, x.pad_1a, x.rating_single, x.rating_double, x.flags)
+    n = RADAR_SLOTS_N
     for k in range(5):
         for s in range(2):
-            struct.pack_into("<4H", out, 0x28 + 0x10 * k + 8 * s, *x.radar[k][s])
-    struct.pack_into("<II", out, 0x78, offsets[x.title], offsets[x.title_alt])
+            struct.pack_into(f"<{n}H", out, 0x28 + 4 * n * k + 2 * n * s, *x.radar[k][s][:n])
+    struct.pack_into("<II", out, TITLE_OFF, offsets[x.title], offsets[x.title_alt])
     return bytes(out)
 
 
@@ -289,15 +311,15 @@ class Mdb:
         errs = []
         if len(self.records) > MAX_RECORDS:
             errs.append(f"{len(self.records)} records > {MAX_RECORDS}")
-        songs = self.songs()
+        songs = [r for r in self.songs() if r.id not in EXTRA_IDS]
         ids, hint = set(song_ids()), "" if SONGCAP else " (build --songcap raises the limit)"
         if len(songs) > len(ids):
             errs.append(f"{len(songs)} songs > {len(ids)}{hint}")
         save_ok = lambda v: 0 <= v <= CARD_SAVE_INDEX or (SONGCAP is not None and EXTRA_SAVE_INDEX <= v <= MAX_SAVE_INDEX)
         for name, key, ok, rng in (("id", "id", lambda v: v in ids,
-                                    "1..248" + (f", {ID_HOLE.stop}..{MAX_SONG_ID}" if SONGCAP else "")),
+                                    f"1..{min(MAX_SONG_ID, 248)}" + (f", {ID_HOLE.stop}..{MAX_SONG_ID}" if SONGCAP else "")),
                                    ("save_index", "save_index", save_ok,
-                                    "0..248" + (f", {EXTRA_SAVE_INDEX}.." if SONGCAP else ""))):
+                                    f"0..{CARD_SAVE_INDEX}" + (f", {EXTRA_SAVE_INDEX}.." if SONGCAP else ""))):
             vals = [getattr(r, key) for r in songs]
             if len(set(vals)) != len(vals):
                 errs.append(f"duplicate {name}")

@@ -16,6 +16,12 @@ SELF_COMP = range(0x1C00, 0x2000)          # spare bytes balancing the file's ow
 BLOCK127_COMP = range(0xFEF000, 0xFF0000)  # unused 0xFF padding after the file table
 
 
+def card_blocks(ck) -> range:
+    """Card blocks the file covers: the header's card block count (EXTREME 0xe0, MAX2 0x80)."""
+    n = ck[6] | ck[7] << 8
+    return range(0x400, 0x400 + (n or 0xE0))
+
+
 def fold(v: int) -> int:
     while v > 0xFFFF:
         v = (v & 0xFFFF) + (v >> 16)
@@ -66,7 +72,7 @@ def verify(onboard, card, ck) -> list:
         for lane in (0, 1):
             if block_sum(onboard, b * BLOCK, lane, 0x20 if b == 0 else 0) != _get_entry(ck, b, lane):
                 bad.append(b)
-    for b in CARD_BLOCKS:
+    for b in card_blocks(ck):
         for lane in (0, 1):
             if block_sum(card, (b - 0x400) * BLOCK, lane) != _get_entry(ck, b, lane):
                 bad.append(b)
@@ -88,7 +94,7 @@ def regenerate(onboard: bytearray, card: bytes, ck_old: bytes, ck_offset: int) -
             continue
         for lane in (0, 1):
             _set_entry(ck, b, lane, block_sum(onboard, b * BLOCK, lane, 0x20 if b == 0 else 0))
-    for b in CARD_BLOCKS:
+    for b in card_blocks(ck):
         for lane in (0, 1):
             _set_entry(ck, b, lane, block_sum(card, (b - 0x400) * BLOCK, lane))
     # Keep the last block's stored value; we balance the block to it instead.

@@ -5,6 +5,10 @@
 --            DDRS_SHOT_EVERY, DDRS_SHOT_FROM, DDRS_STOP
 -- DDRS_TARGET_ID: scroll only until the highlighted song (u32 at 0x800ebf44, found by RAM
 --   search) is this song id, then go back to pressing Start (selects it).
+-- DDRS_SELECTED_ADDR / DDRS_SELECTED_BITS: the highlighted-song variable per mix (hex, 16 or 32;
+--   default EXTREME's 800ebf44 / 32; tools/mixes/mixprofile.py has the others).
+-- DDRS_WAIT_SELECT=1: instead of DDRS_START_UNTIL/DDRS_RIGHT_FROM, press Start until the
+--   highlighted-song variable leaves 0xffff (song select is open), then scroll from 1 s later.
 -- DDRS_PLAY_FILE: autoplay. Lines "seconds arrowmask hold_seconds" (single: 1 L, 2 D, 4 U, 8 R);
 --   times count from DDRS_PLAY_DELAY seconds after the target song is found.
 -- DDRS_HARDER: after the target song is highlighted, double-tap Down this many times (one
@@ -39,7 +43,15 @@ local next_coin = coin_at
 local coined = false
 local dump_dir = os.getenv("DDRS_DUMP_DIR")
 local target = tonumber(os.getenv("DDRS_TARGET_ID") or "0")
-local SELECTED_SONG = 0x800ebf44
+local SELECTED_SONG = tonumber(os.getenv("DDRS_SELECTED_ADDR") or "800ebf44", 16)  -- per mix: tools/mixes/mixprofile.py
+local SELECTED_BITS = tonumber(os.getenv("DDRS_SELECTED_BITS") or "32")
+local function selected()
+  local mem = manager.machine.devices[":maincpu"].spaces["program"]
+  if SELECTED_BITS == 16 then return mem:read_u16(SELECTED_SONG) end
+  return mem:read_u32(SELECTED_SONG)
+end
+local wait_select = os.getenv("DDRS_WAIT_SELECT") == "1"
+if wait_select then r_from = 1e9; next_right = 1e9 end
 local watch, wvals, shots = {}, {}, 0
 for a in (os.getenv("DDRS_WATCH") or ""):gmatch("[^,]+") do table.insert(watch, tonumber(a, 16)) end
 local harder = tonumber(os.getenv("DDRS_HARDER") or "0")
@@ -64,8 +76,14 @@ emu.register_frame_done(function()
   if coins_left > 0 and t >= next_coin then press(coin, t, 0.4); coins_left = coins_left - 1; next_coin = t + 1.0
     if coins_left == 0 then coined = true; next_start = t + 2 end end
   if coined and t >= next_start and t < start_until and not (t >= r_from - 1.5 and t < r_until + 0.5) then press(start, t, 0.3); next_start = next_start + start_every end
-  if target > 0 and t >= r_from and t < r_until and
-     manager.machine.devices[":maincpu"].spaces["program"]:read_u32(SELECTED_SONG) == target then
+  if wait_select and r_from > 1e8 and coined then
+    local v = selected()
+    if v ~= 0xffff and v ~= 0xffffffff and v ~= 0 then
+      r_from = t + 1.0; next_right = r_from
+      print(string.format("ddrshine: song select open at %.1f s (highlighted %d)", t, v))
+    end
+  end
+  if target > 0 and t >= r_from and t < r_until and selected() == target then
     print(string.format("ddrshine: song %d highlighted at %.1f s", target, t))
     r_until = t; next_start = t + 1.0; mash_from = t + 15; start_until = t + 40
     if play_file then play_base = t + play_delay; mash_from = 1e9 end
