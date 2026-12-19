@@ -26,3 +26,101 @@ def decompress(data):
                     out.append(out[p] if p >= 0 else 0)
             ctrl >>= 1
     return bytes(out)
+
+
+def compress(data: bytes) -> bytes:
+    """Greedy LZ encoder producing the format decompress() (and the game) reads.
+
+    Tokens: long copy (len 3-34, dist 1-1023), short copy (len 2-5, dist 1-16),
+    literal run (8-70 bytes), single literal; terminated by a flagged 0xFF.
+    """
+    n = len(data)
+    out = bytearray()
+    ctrl_pos = -1
+    nbits = 8
+    heads = {}
+    prev = [-1] * n
+
+    def flag(bit):
+        nonlocal ctrl_pos, nbits
+        if nbits == 8:
+            ctrl_pos = len(out)
+            out.append(0)
+            nbits = 0
+        if bit:
+            out[ctrl_pos] |= 1 << nbits
+        nbits += 1
+
+    def insert(p):
+        if p + 2 < n:
+            k = data[p:p + 3]
+            prev[p] = heads.get(k, -1)
+            heads[k] = p
+
+    def best_match(p):
+        best_len, best_dist = 0, 0
+        if p + 2 < n:
+            cand = heads.get(data[p:p + 3], -1)
+            tries = 64
+            while cand >= 0 and tries:
+                dist = p - cand
+                if dist > 1023:
+                    break
+                limit = min(34, n - p)
+                ln = 0
+                while ln < limit and data[cand + ln] == data[p + ln]:
+                    ln += 1
+                if ln > best_len:
+                    best_len, best_dist = ln, dist
+                    if ln == limit:
+                        break
+                cand = prev[cand]
+                tries -= 1
+        # short copy: len 2-5, dist 1-16
+        for dist in range(1, min(16, p) + 1):
+            ln = 0
+            while ln < 5 and p + ln < n and data[p - dist + ln] == data[p + ln]:
+                ln += 1
+            if ln >= 2 and ln > best_len and ln <= 5:
+                best_len, best_dist = ln, dist
+        return best_len, best_dist
+
+    p = 0
+    lits = bytearray()
+
+    def flush_literals():
+        nonlocal lits
+        i = 0
+        while len(lits) - i >= 8:
+            run = min(70, len(lits) - i)
+            flag(1)
+            out.append(0xC0 | (run - 8))
+            out.extend(lits[i:i + run])
+            i += run
+        for b in lits[i:]:
+            flag(0)
+            out.append(b)
+        lits = bytearray()
+
+    while p < n:
+        ln, dist = best_match(p)
+        if ln >= 3 or (ln == 2 and dist <= 16):
+            flush_literals()
+            if dist <= 16 and ln <= 5:
+                flag(1)
+                out.append(0x80 | ((ln - 2) << 4) | (dist - 1))
+            else:
+                flag(1)
+                out.append(((ln - 3) << 2) | (dist >> 8))
+                out.append(dist & 0xFF)
+            for q in range(p, p + ln):
+                insert(q)
+            p += ln
+        else:
+            lits.append(data[p])
+            insert(p)
+            p += 1
+    flush_literals()
+    flag(1)
+    out.append(0xFF)
+    return bytes(out)

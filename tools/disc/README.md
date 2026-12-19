@@ -30,3 +30,25 @@ analyzeHeadless.bat <proj dir> ddrx -import Source/work/game_8gp.bin -processor 
 ```
 
 `game_8gp.bin` is bytes `0x80800`–`0x15f000` of `IN/8GP`.
+
+## Working folder and build (`tools/ddrshine.py`)
+
+```
+python tools/ddrshine.py extract                 # ISO -> Source/workspace (files/, base/, manifest.json, songs.csv)
+python tools/ddrshine.py build                   # workspace -> Source/build (8GP, 8C, ddrshine.iso, ddrshine.chd)
+python tools/ddrshine.py test [--script LUA]     # install the build in MAME (fresh nvram), boot it, write boot_sheet.png
+```
+
+- Edit files in `Source/workspace/files/`. Images are TIMs with a `.png` next to them. Edit the PNG at the
+  same size. Colors already in the original palette are kept exactly; otherwise a new palette is built
+  (median-cut down to 16 or 256 colors). Edit the `.tim`/`.bin` directly for anything else.
+- `build` repacks only files whose PNG or binary differs from `manifest.json`. It recompresses (LZ) and
+  re-encrypts each file per its flags, keeps a file in place if it still fits, and otherwise moves it to free
+  sectors on the same device. Then it updates the file table, regenerates `boot/checksum.dat`, patches
+  `IN/8GP` and `IN/8C` into a copy of the ISO, and runs `chdman`.
+- An unchanged build gives a byte-identical `8C`. `8GP` differs only in `checksum.dat` and the unused
+  padding at 0xFEF000–0xFF0000, which balances the last block's checksum. The original PRO image fails its
+  own check on 12 blocks; the rebuilt one passes all of them.
+- Files with compression type 2 are extracted raw and can't be rebuilt yet.
+- `tools/mame/lua/songselect.lua` inserts two coins and presses Start through to gameplay
+  (`DDRS_COIN_AT`, `DDRS_START_EVERY`, `DDRS_SHOT_EVERY`).
