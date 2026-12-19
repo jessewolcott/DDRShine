@@ -16,6 +16,7 @@
 -- DDRS_WATCH: comma-separated hex addresses (u32); every change is printed as
 --   "ddrshine: watch t=<s> shot=<next snapshot no.> <addr>=<old>-><new>".
 -- DDRS_DUMP_DIR: also write main RAM (4 MB) to <dir>/ram_NNNN.bin with each snapshot.
+-- DDRS_EXTRA_LUA: path of another Lua file to run at start (e.g. a memory tap); none by default.
 -- DDRS_OPTIONS: after the target song is chosen, run these moves one every DDRS_OPT_EVERY s (0.8)
 --   from DDRS_OPT_AT s (1.6) after it: S Start, H hold Start 2.5 s, U/D/L/R pad arrows, < / > the menu
 --   buttons (P1 Button 1 / 2: EXTREME's Select Option changes the choice with these), W wait. A snapshot follows
@@ -64,6 +65,7 @@ local opts, opt_i, opt_t = os.getenv("DDRS_OPTIONS"), 1, nil
 local opt_every = tonumber(os.getenv("DDRS_OPT_EVERY") or "0.8")
 local opt_keys = {L = 1, D = 2, U = 3, R = 4}
 local menu_keys = {["<"] = P[":IN2"].fields["P1 Button 1"], [">"] = P[":IN2"].fields["P1 Button 2"]}
+if os.getenv("DDRS_EXTRA_LUA") then dofile(os.getenv("DDRS_EXTRA_LUA")) end
 local play_file = os.getenv("DDRS_PLAY_FILE")
 local play_delay = tonumber(os.getenv("DDRS_PLAY_DELAY") or "0")
 local notes, ni, play_base = {}, 1, nil

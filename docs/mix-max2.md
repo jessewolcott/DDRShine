@@ -75,45 +75,67 @@ build only rewrites `mdb.bin` when the library changes, so a stock rebuild keeps
 | table in RAM | `0x801cc948` | `0x801b76f8` | RAM dump |
 | largest stock chart | 22,212 B | 20,416 B (`dead`); the builder refuses a new chart larger than this until the chart buffer is measured | data |
 
-Adding more than 3 songs means removing stock songs. Going past 119 would need an id patch like
-EXTREME's `idcap`: the 120-entry table and every `0x78` compare would have to grow.
+Adding more than 3 songs means removing stock songs, unless the program is patched:
+`build --mix max2 --songcap N` (120 <= N <= 179, `tools/patch/max2_idcap.py`) allows N songs.
 
-## Going past 119 songs: what a patch needs (not built yet)
+## Going past 119 songs: `build --mix max2 --songcap N`
 
-Mapped on 2026-12-19 for a `max2_idcap` patch like EXTREME's `idcap` (docs/song-cap.md). The patch
-itself isn't written: it's about the size of EXTREME's (322 words), which needs its own stream.
+```
+python tools/patch/max2_idcap.py layout --songs 160   # where everything goes
+python tools/ddrshine.py build --mix max2 --songcap 160
+python tools/patch/max2_idcap.py check IN/7G          # stock / ('patched', NID) / unknown
+```
 
-**Decompile.** `IN/7G` bytes `0x80800`.. (`t_size 0xd5800`) with `tools/ghidra`, pc0
-`0x80017aa8`: 1,966 functions (`Source/agents/max2plus/game_7g.c`, git-ignored).
+`--songcap N` gives NID = N + 1 id slots (song ids 1..N). The cap stops at **179**: the 19
+Nonstop/Oni-only records move to ids N+1..N+19, which must stay below ROULETTE's 199. The mdb
+buffer is not moved; at stock's average record size (134 B) its 27,648 bytes hold about 205
+records, which is 179 + 19 + 4 system records, so the two limits meet. `mdb.validate` still
+checks the real file size.
 
-**What bounds the song ids (observed):**
+**What the patch changes** (185 words, each asserted against its stock value; decompile
+`Source/agents/max2plus/game_7g.c`, scratch scripts in `Source/agents/max2cap/`):
 
-| What | Where | Size |
+| What | Stock | Patched | Sites |
+|---|---|---|---|
+| song-id bounds | `slti/sltiu/addiu 0x78`, clamps `0x77` | NID, NID−1 | 43 in 25 functions: loader `0x8009f30c`, status setup FUN_8009f7a0, lookup FUN_8009f9b4, the wheel (FUN_8007b254 … FUN_80086a4c), status clears FUN_8001f8d8/FUN_80025c44, record searches FUN_800a04b8/FUN_800a0524, song list FUN_80067854 |
+| id → record table | `0x801aa758`, 120 × u32 | `0x802d8000` | 4 lui/addiu pairs + the clear loop's end |
+| per-id status bytes | `GAME+0x284f0` (`0x8010edc8`), 120 B | `0x802d8400`, 256 B (Nonstop ids write `status[id]` too; stock they spilled into the table at `0x8010ee40`) | 7 `lui 2` + 6 `ori`; one `lui` sits in the delay slot of FUN_8007b254's loop branch (`0x8007b9c8`) |
+| song-select object | `0x80110aa0`, 0x2604 B | `W = 0x802d0000`, `lui a0,0x802d` at the 4 `parent+8` sites; memset size at `0x800860c4` | 5 |
+| its per-id arrays | `+0x16` / `+0x106` (wheel lists, s16), `+0x49e` (s16), `+0x810` (u8), `+0x888` (12 B), `+0xe28` (48 B), `+0x2534` (u8), all 120 entries | past the old end, NID entries (the two lists NID+32: group headers 200+k and ROULETTE share them) | 62 immediates, the list copy's `−0xf0` distance and FUN_8007b254's 0xff fill (`+0x1f4`, 0x77) |
+| song list (scene 0x17, FUN_80067854) | 120 pointers at `+0x10`, count at `+0x1f0`, memset 500 | count at `+0x10+4·(NID+1)` | 8 |
+| mp3 table | `0x801b76f8`, 320 entries | `0x802d8800`, 640 entries | 19 lui + 22 addiu + the copy limit |
+
+Not changed on purpose: the card's save-slot loops (FUN_800338d0, FUN_8003fb34: slots < 0x78),
+the card score save's id check (FUN_800a4508: ids 1..119), coordinates (`0x80080088`,
+`slti 0x79` at `0x80082558`, `0x800851d0`), frame counters and sound ids. Display values do
+not move: ROULETTE 199, group header 200+k and the 0xff filler are all >= NID.
+
+**How the sites were found.** Every `0x77/0x78` immediate in the id code was classified by
+hand from the decompile. The object's array accesses come from a register trace from the
+scene's three entry points (FUN_800860b4, FUN_80086a4c, FUN_80089304) through every callee
+given the object: 46 functions; an access counts when its base register holds the object and
+the immediate lands in a different array than the register's own offset. A RAM search found
+no stored copy of the object's address. The free RAM (`0x802c572b..0x80300000`) has no static
+references and stayed zero in 25 RAM dumps over attract, song select, gameplay and results.
+
+**Library side** (`tools/disc/mdb.py`, `tools/library.py`): with `--songcap` on MAX2 the
+wheel ids are 1..N, the Nonstop/Oni-only records are renumbered to N+1.. at build
+(`mdb.renumber_extras`; courses name songs by code, not id), and save slots stay 0..119: songs
+past them share save_index 0xffff like the Nonstop/Oni-only records, so their scores aren't
+saved to the card. The mp3 check uses 640 entries.
+
+**Verified in MAME:**
+
+| Build | Result | Evidence (`Source/agents/max2cap/`) |
 |---|---|---|
-| id limit | `sltiu …,0x78` in the loader (`0x8009f30c`) and about 70 other `slti/sltiu 0x78` sites; clamps `addiu 0x77` | ids 1..119 |
-| id → record table | `0x801aa758`, 120 × u32; directly followed by the radar max/min arrays at `0x801aa938`/`0x801aa958` | 120 |
-| mdb buffer | `0x801a3b28`..`0x801aa728` (27,648 B); record count at `0x801aa748`, capped at 256 | about 205 records at stock's average of 134 bytes each (18,588 B for 139 records), so about 185 wheel songs plus the 19 Nonstop/Oni-only ones |
-| song-select object | `0x80110aa0` (state words at `0x80110a90`); wheel lists at `+0x16` and `+0x106`, s16 × 120 each (0xf0 apart, seen in a song-select RAM dump) | 120 |
-| wheel specials | ROULETTE shows as 199; 55 `slti/sltiu/addiu 0xc7/0xc8` sites in 25 functions | ids must stay below 199 |
-| Nonstop/Oni-only records | ids 120..138 (19 songs, save slot 0xffff) | must move above the new cap |
+| 116 stock + 12 3rdMIX Korea songs (`add-mix`, 128 songs), `--songcap 160` | Song select opens; the wheel scrolls past the old cap through ids 117..128 (`play_0013.png`). GRADIUSIC CYBER (AMD G5 MIX), **id 128**, plays and reaches the Result screen at stage 1 (`play_0011.png`), stage 2 plays it again; the attract Oni rankings show afterwards | `b-cap128/snap/`, `b-cap128/mame_play.log` |
+| stock songs only (116), `--songcap 160` | Song select opens at 128.8 s and YOZORA NO MUKO (id 116) is highlighted at 185.9 s, as in the unpatched build; it plays and the game returns to song select for stage 2 (`play_0014.png`) | `b-cap116/snap/`, `b-cap116/mame_play.log` |
+| stock MAX2 rebuilt (no `--songcap`) | 7G differs in 3,625 bytes (checksum and padding), 7C identical | `b-stock2/` |
+| stock EXTREME rebuilt | 8GP differs in 4,154 bytes, 8C identical (unchanged) | `b-extreme/` |
 
-`tools/patch/max2_idscan.py` lists every candidate site by function: 0x77–0x7b give 175
-immediates in 69 functions, many of which are screen coordinates or struct offsets rather than
-ids, so each needs classifying.
-
-**A workable target** is ids 1..0xa0 or so, below the 199 specials and still one byte, so no
-id has to widen to 16 bits (EXTREME's patch had to, past 248). The steps:
-
-1. raise every id-bound compare from 0x78 to the new cap N (and the 0x77 clamps to N−1);
-2. move the id → record table and the radar arrays to free RAM, sized N;
-3. grow or move the song-select object's two s16 lists (and any other per-id arrays the
-   classification finds), the way `idcap` moved EXTREME's object to `0x80230000`;
-4. move the mdb buffer if the library outgrows 27,648 bytes;
-5. renumber the 19 Nonstop/Oni-only records to ids above N. Courses name songs by code, not id
-   (`tools/mixes/courses.py`), so they keep working;
-6. survey free RAM in MAME (as `Source/agents/songcap/survey.lua` did for EXTREME); MAX2's map
-   is different;
-7. check save slots: stock uses 0..115 plus 0xffff; card and edit data limits not mapped.
+**Untested:** starting a Nonstop or Oni course with the patch (only the attract mode's Oni
+ranking screens were seen), edit data, memory cards, the "group" wheel sort with more than
+119 songs in one group, real hardware.
 
 ## Marvelous and modifiers
 
@@ -193,7 +215,8 @@ What is not mapped yet:
 - `ddrshine.py`:
   - `--mix` on every command;
   - image names, audio and movie folders come from the profile;
-  - `--songcap`, `--unlocks stock` and remasters are refused outside EXTREME;
+  - `--unlocks stock` and remasters are refused outside EXTREME; `--songcap` works on EXTREME
+    (`idcap.py`) and MAX2 (`max2_idcap.py`) only;
   - `test` passes the installer presses and the navigation settings.
 - `library.py`:
   - the template song, flags, rating and radar slots and the mp3 cap come from the profile;
@@ -218,9 +241,9 @@ What is not mapped yet:
 - **Imported videos:** a song's own video needs free clip names in `7TH/`. Which MAX2 clips are
   unused (`songmovie.UNUSED_CLIPS` lists EXTREME's) hasn't been worked out.
 - **Remaster:** `remaster.py` is EXTREME-only.
-- **Songs from the shared export format:** `library add-mix` (NEWMIX stream, `docs/mix-export.md`)
-  writes EXTREME-format charts. On MAX2 they go through the same `adapt_chart` at build, so they
-  should work once that importer is merged; not tried.
+- **Songs from the shared export format:** `library add-mix --mix max2` works (12 3rdMIX Korea
+  songs imported and played; it now takes the banner template from the profile). Their banners
+  use EXTREME's thumbnail layout, which looks slightly off on MAX2's wheel.
 - **Preload cache:** the check uses EXTREME's measured budget. MAX2 runs on the same I/O board,
   and its stock previews fit.
 - Locked songs, Nonstop/Oni with a changed song list, and real hardware are untested.

@@ -45,6 +45,7 @@ SUNS_RATING = 0x8744                   # ... this value, into +0x1c (sw at 0x800
 SUNS_STORE = 0x8003a7e8
 UNLOCK_STORE = 0x8003a7fc   # Clarity's boot hook: sw 0xffffffff to the unlock mask 0x8014ba9c
 MP3_CAP_SONGCAP = 1500                 # mp3 table entries with build --songcap (tools/patch/idcap.py)
+MP3_CAP_MAX2_SONGCAP = 640             # the same for MAX2 (tools/patch/max2_idcap.py MP3_CAP)
 DEFAULT_TEMPLATE = "radu"              # record fields copied for new songs (icon, unk_0a, flags)
 
 
@@ -270,10 +271,11 @@ RADAR_SLOTS = ("basic", "difficult", "expert", "challenge")
 def plan(ws, mp3_tab_bytes):
     lib = load(ws)
     p = Plan()
-    if is_stock(lib):
+    if is_stock(lib) and not (mdbmod.CAP_STYLE == "max2" and mdbmod.SONGCAP):
         return p
     P = mixprofile.CURRENT
     m = stock_mdb(ws)
+    mdbmod.renumber_extras(m)                  # MAX2 --songcap: Nonstop/Oni-only ids above the cap
     suns_before = next((i for i, r in enumerate(m.records) if r.code == "suns"), None)
     ents = parse_mp3_tab(mp3_tab_bytes)
 
@@ -347,7 +349,7 @@ def plan(ws, mp3_tab_bytes):
         if suns_after is not None:
             m.records[suns_after].rating_single = SUNS_RATING
     p.problems += m.validate()
-    mp3_cap = MP3_CAP_SONGCAP if mdbmod.SONGCAP else P.mp3_cap
+    mp3_cap = (MP3_CAP_MAX2_SONGCAP if P.id == "max2" else MP3_CAP_SONGCAP) if mdbmod.SONGCAP else P.mp3_cap
     if len(ents) + 1 > mp3_cap:
         p.problems.append(f"mp3_tab has {len(ents)} entries; the program reads at most {mp3_cap - 1}"
                           + ("" if mdbmod.SONGCAP else " (build --songcap raises it)"))

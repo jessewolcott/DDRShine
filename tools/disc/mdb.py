@@ -81,6 +81,8 @@ SONGCAP = None                 # None: stock program
 ID_HOLE = range(0xF9, 0x119)   # with idcap: ids the library never assigns (old wheel sentinels)
 CARD_SAVE_INDEX = 248          # save_index 0..248: card slots; songs past them get >= 0x100,
 EXTRA_SAVE_INDEX = 0x100       # ... which play counts / edit data skip (guarded < 0x100)
+SHARED_EXTRA_SAVE = False      # MAX2 with max2_idcap: songs past the card share save_index 0xffff
+CAP_STYLE = "extreme"          # which program patch build --songcap applies (set_layout)
 _STOCK_LIMITS = (MAX_RECORDS, MAX_SONG_ID, MAX_SAVE_INDEX, MAX_FILE_SIZE)
 
 # Record layout. Extreme: 128-byte records, radar 5 x 2 styles x 4 slots, titles at +0x78.
@@ -101,13 +103,17 @@ SHORT_LAYOUTS = {
          "rating_double": (0x14, "I"), "rating_couple": (0x18, "I"), "flags": (0x1c, "I"),
          "unk_1c": (0x20, "I"), "title": (0x24, "S"), "title_alt": (0x28, "S")},
 }
+_STOCK_EXTRA_IDS = range(0)
 
 
-def set_layout(record=0x80, radar_slots=4, rating_slots=None, limits=None, extra_ids=range(0)):
+def set_layout(record=0x80, radar_slots=4, rating_slots=None, limits=None, extra_ids=range(0),
+               cap_style="extreme"):
     """Use another mix's record layout and stock limits (defaults: Extreme)."""
     global RECORD, RADAR_SLOTS_N, TITLE_OFF, RATING_SLOTS, _STOCK_LIMITS, CARD_SAVE_INDEX, EXTRA_IDS, FIELDS
-    RECORD, RADAR_SLOTS_N, EXTRA_IDS = record, radar_slots, extra_ids
+    global _STOCK_EXTRA_IDS, CAP_STYLE
+    RECORD, RADAR_SLOTS_N, EXTRA_IDS, _STOCK_EXTRA_IDS = record, radar_slots, extra_ids, extra_ids
     FIELDS = SHORT_LAYOUTS.get(record) if radar_slots == 0 else None
+    CAP_STYLE = cap_style
     TITLE_OFF = 0x28 + 5 * 2 * 2 * radar_slots
     if FIELDS is None and TITLE_OFF + 8 != record:
         raise ValueError(f"record {record} doesn't fit {radar_slots} radar slots")
@@ -119,17 +125,41 @@ def set_layout(record=0x80, radar_slots=4, rating_slots=None, limits=None, extra
 
 
 def configure(songcap=None):
-    """Set the limits for a program patched by idcap.py for `songcap` songs (None: stock)."""
-    global SONGCAP, MAX_RECORDS, MAX_SONG_ID, MAX_SAVE_INDEX, MAX_FILE_SIZE
+    """Set the limits for a program patched by idcap.py (Extreme) or max2_idcap.py (MAX2) for
+    `songcap` songs (None: stock)."""
+    global SONGCAP, MAX_RECORDS, MAX_SONG_ID, MAX_SAVE_INDEX, MAX_FILE_SIZE, EXTRA_IDS, \
+        EXTRA_SAVE_INDEX, SHARED_EXTRA_SAVE
     SONGCAP = songcap
+    EXTRA_IDS, EXTRA_SAVE_INDEX, SHARED_EXTRA_SAVE = _STOCK_EXTRA_IDS, 0x100, False
     if songcap is None:
         MAX_RECORDS, MAX_SONG_ID, MAX_SAVE_INDEX, MAX_FILE_SIZE = _STOCK_LIMITS
+        return
+    if CAP_STYLE == "max2":
+        # max2_idcap: ids 1..songcap on the wheel, the Nonstop/Oni-only records move to
+        # songcap+1.. (renumber_extras); the mdb buffer and record count stay stock. Card slots
+        # stay 0..119: songs past them share save_index 0xffff, like the Nonstop/Oni records.
+        MAX_RECORDS, _, _, MAX_FILE_SIZE = _STOCK_LIMITS
+        MAX_SONG_ID, MAX_SAVE_INDEX = songcap, 0xFFFF
+        EXTRA_IDS = range(songcap + 1, 0x100)
+        EXTRA_SAVE_INDEX, SHARED_EXTRA_SAVE = 0xFFFF, True
         return
     nid = max(songcap, 248) + 33                    # idcap.songs_to_nid
     MAX_SONG_ID = nid - 1
     MAX_SAVE_INDEX = 0x7FFF
     MAX_FILE_SIZE = 0x80228000 - 0x80210400         # idcap.MDB..MDB_END
     MAX_RECORDS = MAX_FILE_SIZE // RECORD - 1
+
+
+def renumber_extras(m):
+    """MAX2 with max2_idcap: move the Nonstop/Oni-only records (stock ids 120..) above the cap,
+    to SONGCAP+1.. in their stock order, so the wheel's id range is free for songs."""
+    if CAP_STYLE != "max2" or SONGCAP is None:
+        return
+    extra = sorted((r for r in m.songs() if r.id in _STOCK_EXTRA_IDS), key=lambda r: r.id)
+    for k, r in enumerate(extra):
+        r.id = SONGCAP + 1 + k
+    if extra and extra[-1].id >= 199:
+        raise ValueError(f"Nonstop/Oni-only ids reach {extra[-1].id} (ROULETTE is 199)")
 
 
 def song_ids():
@@ -301,6 +331,8 @@ class Mdb:
     def free_save_index(self):
         used = {r.save_index for r in self.songs()}
         free = next((i for i in range(0, CARD_SAVE_INDEX + 1) if i not in used), None)
+        if free is None and SHARED_EXTRA_SAVE:
+            free = EXTRA_SAVE_INDEX
         if free is None and SONGCAP is not None:     # past the card: scores/edits not saved
             free = next(i for i in range(EXTRA_SAVE_INDEX, MAX_SAVE_INDEX + 1) if i not in used)
         if free is None:
@@ -319,8 +351,9 @@ class Mdb:
         if rec.is_song:
             if not rec.id:
                 rec.id = self.free_id()
-            if rec.save_index in (None, -1) or any(
-                    r.save_index == rec.save_index for r in self.songs()):
+            if rec.save_index in (None, -1) or (any(
+                    r.save_index == rec.save_index for r in self.songs())
+                    and not (SHARED_EXTRA_SAVE and rec.save_index == EXTRA_SAVE_INDEX)):
                 rec.save_index = self.free_save_index()
             if rec.series_id in (0, 0xFFFF):
                 rec.series_id = self.free_series_id()
@@ -363,7 +396,8 @@ class Mdb:
                                     f"0..{CARD_SAVE_INDEX}" + (f", {EXTRA_SAVE_INDEX}.." if SONGCAP else ""))):
             if FIELDS is not None and key not in FIELDS:     # 4thMIX PLUS records have no save index
                 continue
-            vals = [getattr(r, key) for r in songs]
+            vals = [getattr(r, key) for r in songs
+                    if not (key == "save_index" and SHARED_EXTRA_SAVE and r.save_index == EXTRA_SAVE_INDEX)]
             if len(set(vals)) != len(vals):
                 errs.append(f"duplicate {name}")
             bad = [r.code for r in songs if not ok(getattr(r, key))]
