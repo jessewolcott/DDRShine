@@ -1,0 +1,430 @@
+"""Import songs from mix exports (docs/mix-export.md) into a DDRShine workspace library.
+
+Used by `python tools/ddrshine.py library add-mix <export dir> ...`. Each chosen song becomes a
+library entry `{"code", "kind": "mix", "source": <export song folder>, "mix", "mix_code"}`
+whose `library/<code>/built/` folder has exactly what the build reads for a StepMania import
+(all.csq, the four art files, full.mp3, preview.mp3, import.json), so library.plan() needs no
+special case.
+"""
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "disc"))
+sys.path.insert(0, os.path.join(HERE, ".."))
+
+import csq  # noqa: E402
+import onsets  # noqa: E402
+import sbs  # noqa: E402
+import smimport  # noqa: E402
+import tim  # noqa: E402
+
+ART = (("th", "_th.tim", "banner.png", (256, 80)), ("ta", "_ta.tim", "banner_small.png", (128, 40)),
+       ("nm", "_nm.tim", "title.png", (192, 32)), ("bk", "_bk.cmt", "bg.png", (320, 240)))
+# Extreme's series bits (mdb.SERIES_BITS) by origin. Recorded as series_origin only: in MAME an
+# imported song with an older mix's bit (0x200-0x8000) never showed on the song wheel, and with
+# 0x100 ("new in EXTREME") it did (2026-12-19, HOT LIMIT, b5 build). Cause not found.
+SERIES = {1: 0x200, 2: 0x400, 3: 0x800, 4: 0x1000, 5: 0x2000, 6: 0x4000, 7: 0x8000}
+# Audio budget (tools/remaster.py: the I/O board preload cache holds every preloaded preview plus
+# the largest full track). Mix songs' previews are streamed like full tracks (not preloaded), so
+# the stock previews keep their room; a full track may then be up to about 2.4 MB.
+MAX_FULL_BYTES = 2_400_000
+PREVIEW_STREAMED = 0xFF
+EXPORT_LAG_MS = 38.0        # stock songs' onset lag (tools/disc/onsets.py STOCK_LAG_MS): exports keep stock audio
+SYNC_TOLERANCE_MS = 45.0
+
+
+# ------------------------------------------------------------------ reading exports
+# Spin-off mixes (Disney's Rave, Dreams Come True) stay out of an import unless named with --mix.
+SPINOFFS = {"dr", "dct"}
+
+
+def find_exports(root, mixes=None, exclude=None):
+    """[(meta, folder)] for every song under an export root, a mix folder or a song folder.
+    mixes: only these mix ids; otherwise every mix except `exclude` (default: the spin-offs)."""
+    exclude = SPINOFFS if exclude is None else set(exclude)
+    out = []
+    for dirpath, dirs, files in os.walk(root):
+        if "meta.json" in files:
+            meta = json.load(open(os.path.join(dirpath, "meta.json"), encoding="utf-8"))
+            if meta.get("format") == 1 and (meta["mix"] in mixes if mixes else meta["mix"] not in exclude):
+                out.append((meta, dirpath))
+            dirs[:] = []
+    return out
+
+
+def norm(title):
+    return re.sub(r"[^a-z0-9]", "", title.lower())
+
+
+def norm_base(title):
+    """Title without bracketed parts: '20,NOVEMBER(D.D.R. version)' -> '20november'."""
+    return norm(re.sub(r"[(\[].*?[)\]]", "", title))
+
+
+def _related(ta, tb):
+    a, b = norm(ta), norm(tb)
+    if not a or not b:
+        return False
+    if norm_base(ta) == norm_base(tb) or a in b or b in a:
+        return True
+    n = 0
+    while n < min(len(a), len(b)) and a[n] == b[n]:
+        n += 1
+    return n >= 5
+
+
+def same_song(code_a, title_a, code_b, title_b):
+    """Konami keeps a song's 4-letter code across mixes; a 5th character marks a variant
+    (afro3 = AFRONOVA's challenge-only NONSTOP version), which is a different song."""
+    ba, va, bb, vb = code_a[:4], code_a[4:], code_b[:4], code_b[4:]
+    if ba == bb:
+        return va == vb and _related(title_a, title_b)
+    return va == vb and bool(norm(title_a)) and norm(title_a) == norm(title_b)
+
+
+# ------------------------------------------------------------------ choosing songs
+def choose(exports, stock, prefer="newest", include_stock=False, existing=()):
+    """Group exports into songs and pick one version each.
+
+    stock: [(code, title)] of the Extreme songs in the workspace.
+    existing: [(mix, mix_code)] already imported (skipped).
+    Returns (chosen [(meta, dir)], decisions [dict])."""
+    groups = []                       # [[(meta, dir), ...]]
+    for meta, d in sorted(exports, key=lambda x: (-x[0]["mix_order"], x[0]["mix"], x[0]["code"])):
+        for g in groups:
+            if any(same_song(meta["code"], meta["title"], m["code"], m["title"]) for m, _ in g):
+                g.append((meta, d))
+                break
+        else:
+            groups.append([(meta, d)])
+    chosen, decisions = [], []
+    existing = set(existing)
+    for g in groups:
+        g.sort(key=lambda x: x[0]["mix_order"], reverse=(prefer == "newest"))
+        meta, d = g[0]
+        others = [f"{m['mix']}/{m['code']}" for m, _ in g[1:]]
+        dec = dict(title=meta["title"], pick=f"{meta['mix']}/{meta['code']}", others=others)
+        st = next(((c, t) for c, t in stock if same_song(meta["code"], meta["title"], c, t)), None)
+        if (meta["mix"], meta["code"]) in existing or any((m["mix"], m["code"]) in existing for m, _ in g):
+            dec["action"] = "skip: already imported"
+        elif st and not include_stock:
+            dec["action"] = f"skip: Extreme has it ({st[0]} {st[1]!r})"
+            dec["extreme"] = st[0]
+        else:
+            dec["action"] = "add" + (f" (Extreme also has {st[0]})" if st else "")
+            chosen.append((meta, d))
+        near = [c for c, t in stock if not st and norm_base(t) == norm_base(meta["title"]) and norm_base(t)]
+        if near:
+            dec["near_extreme"] = near
+        decisions.append(dec)
+    return chosen, decisions
+
+
+# ------------------------------------------------------------------ converting one song
+def _valid_clips(mdb_dir, cache={}):  # noqa: B006 - deliberate cache
+    """Movie clip names the Extreme disc has (every name a stock song's script uses)."""
+    if mdb_dir not in cache:
+        names, use = set(), {}
+        for code in os.listdir(mdb_dir):
+            p = os.path.join(mdb_dir, code, "all.csq")
+            if os.path.isfile(p):
+                try:
+                    for n in sbs.song_movies(open(p, "rb").read())[2]:
+                        names.add(n)
+                        use[n] = use.get(n, 0) + 1
+                except Exception:  # noqa: BLE001
+                    pass
+        popular = sorted((n for n in names if use[n] >= 3), key=lambda n: (-use[n], n))
+        cache[mdb_dir] = (names, popular)
+    return cache[mdb_dir]
+
+
+def repair_movie(c, mdb_dir, seed):
+    """Replace clip names the Extreme disc lacks with stock clips; replace a script in another
+    format (4thMIX, 5thMIX) with a generated one. Returns notes."""
+    import struct
+    valid, popular = _valid_clips(mdb_dir)
+    for i, (typ, body) in enumerate(c.raw):
+        if typ != 5:
+            continue
+        try:
+            if body[:2] != b"\0\0":
+                raise ValueError("not Extreme's script format")
+            pos, cmd, names = sbs.timeline(body)
+        except (ValueError, struct.error) as e:
+            c.raw[i] = (typ, generated_script(c, popular, seed))
+            return [f"movie: the mix's script can't be used ({e}); a beat-locked script of stock clips was made"]
+        if all(n in valid for n in names):
+            return []
+        h = sum(map(ord, seed))
+        new, changed = [], []
+        for k, n in enumerate(names):
+            if n in valid:
+                new.append(n)
+            else:
+                r = popular[(h + 7 * k) % len(popular)]
+                while r in new:
+                    r = popular[(popular.index(r) + 1) % len(popular)]
+                new.append(r)
+                changed.append(f"{n}->{r}")
+        o = 6 + 8 * len(pos) + 4
+        body = body[:o] + struct.pack(f"<{len(new)}I", *[sbs.pack_name(n) for n in new]) + body[o + 4 * len(new):]
+        c.raw[i] = (typ, body)
+        return [f"movie: {len(changed)} of {len(names)} clips are not on the Extreme disc; "
+                f"stock clips stand in ({', '.join(changed)})"]
+    c.raw.append((5, generated_script(c, popular, seed)))
+    c.order.append(5)
+    return ["movie: the chart had no movie script; a beat-locked script of stock clips was made"]
+
+
+def generated_script(c, popular, seed, every=8, clips=4):
+    """A movie script like the StepMania import's: a stock clip per `every` measures, beat-locked
+    (op 4, one pass per 8 beats), from the first step to the song end; stop at the end."""
+    import songmovie
+    end = max((p for p, e in c.events if e == 0x0402), default=None)
+    first = min((p for ch in c.charts for p, _ in ch.notes), default=0)
+    if end is None:
+        end = max(p for ch in c.charts for p, _ in ch.notes) + csq.MEASURE
+    start = max(0, first // csq.MEASURE * csq.MEASURE)
+    parts = [dict(position=p, beats=8) for p in range(start, end, every * csq.MEASURE)] or [dict(position=0, beats=8)]
+    h = sum(map(ord, seed))
+    names = []
+    for k in range(min(clips, len(parts))):
+        n = popular[(h + 7 * k) % len(popular)]
+        while n in names:
+            n = popular[(popular.index(n) + 1) % len(popular)]
+        names.append(n)
+    body, _ = songmovie.script(dict(clips=parts, stop=end), names)
+    return body
+
+
+def reencode_to_fit(src, dst, limit):
+    """Re-encode an untagged arcade MP3 so it's at most `limit` bytes, keeping its timing: ffmpeg
+    decodes the raw stream from sample 0 (no tag, so no delay skipped), and the encode starts
+    LAME_DELAY samples early without an Info frame (smimport.render_audio's rule), so the game's
+    raw decode of the new file lines up with its raw decode of the old one."""
+    out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", src],
+                         capture_output=True, text=True).stdout.strip()
+    dur = float(out)
+    for kb in (160, 144, 128, 112, 96, 80, 64):
+        if dur * kb * 1000 / 8 + 4096 > limit:
+            continue
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", src, "-ac", "2", "-ar", "44100",
+                        "-af", f"aresample=44100,atrim=start_sample={smimport.LAME_DELAY},asetpts=N/SR/TB",
+                        "-c:a", "libmp3lame", "-b:a", f"{kb}k", "-write_xing", "0", dst], check=True)
+        if os.path.getsize(dst) <= limit:
+            return kb
+    raise ValueError(f"{src}: can't fit {limit} bytes")
+
+
+def fill_charts(c, warnings):
+    """Fill Extreme's required chart slots (copies of the nearest difficulty) and put the charts
+    in the shipped order."""
+    filled = {}
+    charts = smimport._fill(c.charts, warnings, filled)
+    first = c.order.index(3) if 3 in c.order else len(c.order)
+    rest = [t for t in c.order if t != 3]
+    c.order = rest[:first] + [3] * len(charts) + rest[first:]
+    c.charts = charts
+    return filled
+
+
+def _template_dir(mdb_dir, template):
+    return os.path.join(mdb_dir, template)
+
+
+def convert(ws, entry, template="radu"):
+    """Build library/<code>/built/ from the export folder `entry['source']`. Returns import.json."""
+    src = entry["source"]
+    code = entry["code"]
+    meta = json.load(open(os.path.join(src, "meta.json"), encoding="utf-8"))
+    mdb_dir = os.path.join(ws, "files", "data", "mdb")
+    built = os.path.join(ws, "library", code, "built")
+    if os.path.exists(built):
+        shutil.rmtree(built)
+    os.makedirs(built)
+    warnings = []
+
+    # chart
+    c = csq.parse(open(os.path.join(src, "all.csq"), "rb").read())
+    if c.tick_rate != csq.TICK_RATE:
+        raise ValueError(f"{src}: tick rate {c.tick_rate}, the export must use {csq.TICK_RATE}")
+    filled = fill_charts(c, warnings)
+    warnings += repair_movie(c, mdb_dir, code)
+    data = csq.build(c)
+    csq.parse(data)
+    open(os.path.join(built, "all.csq"), "wb").write(data)
+
+    # art
+    tdir = _template_dir(mdb_dir, template)
+    imgs = {}
+    from PIL import Image, ImageEnhance, ImageFilter
+    for k, suf, png, size in ART:
+        p = os.path.join(src, png)
+        if os.path.isfile(p):
+            imgs[k] = Image.open(p).convert("RGB")
+    title = meta["title"].replace("\r", " ").replace("\t", " ")
+    if "th" not in imgs:
+        imgs["th"] = (smimport.fit_contain(imgs["ta"], (256, 80)) if "ta" in imgs
+                      else smimport.text_banner(title, meta.get("artist", "")))
+        warnings.append("art: no banner in the mix; " + ("scaled from the small one" if "ta" in imgs else "text banner"))
+    if "ta" not in imgs:
+        imgs["ta"] = imgs["th"].resize((128, 40), Image.LANCZOS)
+    if "nm" not in imgs:
+        imgs["nm"] = smimport.render_title(title, meta.get("artist", ""))
+        warnings.append("art: no title image in the mix; rendered from the title")
+    if "bk" not in imgs:
+        imgs["bk"] = ImageEnhance.Brightness(smimport.fit_cover(imgs["th"], (320, 240)).filter(
+            ImageFilter.GaussianBlur(3))).enhance(0.6)
+        warnings.append("art: no background in the mix; dimmed banner used")
+    for k, suf, png, size in ART:
+        ext = os.path.join(src, "extreme", meta["code"] + suf)
+        out = os.path.join(built, code + suf)
+        if os.path.isfile(ext):
+            shutil.copyfile(ext, out)
+        else:
+            tpl = open(os.path.join(tdir, f"{template}{suf}"), "rb").read()
+            if k == "nm":
+                tpl = smimport._nm_template(tpl)
+            img = imgs[k] if imgs[k].size == size else smimport.fit_cover(imgs[k], size)
+            open(out, "wb").write(tim.png_to_tim(img, tpl))
+        tim.tim_to_image(open(out, "rb").read())[0].save(out + ".png")
+
+    # audio
+    full_src = os.path.join(src, "full.mp3")
+    if os.path.getsize(full_src) > MAX_FULL_BYTES:
+        kb = reencode_to_fit(full_src, os.path.join(built, "full.mp3"), MAX_FULL_BYTES)
+        warnings.append(f"audio: the full track ({os.path.getsize(full_src) // 1024} KB) is bigger than the preload "
+                        f"budget allows; re-encoded at {kb} kbps (same timing)")
+    else:
+        shutil.copyfile(full_src, os.path.join(built, "full.mp3"))
+    if os.path.isfile(os.path.join(src, "preview.mp3")):
+        shutil.copyfile(os.path.join(src, "preview.mp3"), os.path.join(built, "preview.mp3"))
+    else:
+        st, ln = float(meta.get("preview_start", 30.0)), float(meta.get("preview_length", 15.0))
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", f"{st:.3f}", "-t", f"{ln:.3f}", "-i",
+                        os.path.join(built, "full.mp3"), "-ac", "2", "-ar", "44100", "-c:a", "libmp3lame",
+                        "-b:a", "112k", "-write_xing", "0", "-af",
+                        f"afade=t=in:d=0.3,afade=t=out:st={max(0, ln - 1.5):.3f}:d=1.5",
+                        os.path.join(built, "preview.mp3")], check=True)
+        warnings.append(f"preview cut from the full track at {st:.1f} s")
+
+    # checks
+    problems = []
+    for k, suf, png, size in ART:
+        if not os.path.isfile(os.path.join(built, code + suf)):
+            problems.append(f"missing {code}{suf}")
+    have = {(ch.style, ch.difficulty) for ch in c.charts}
+    for slot in smimport.REQUIRED:
+        if slot not in have:
+            problems.append(f"missing chart {slot[0]}/{slot[1]}")
+    lag, strength = onsets.lag_ms(os.path.join(built, "full.mp3"), data)
+    if strength >= 3 and abs(lag - EXPORT_LAG_MS) > SYNC_TOLERANCE_MS:
+        warnings.append(f"sync: the music's beats land {lag:+.0f} ms from the notes (stock songs "
+                        f"{EXPORT_LAG_MS:+.0f} ms): check this song in MAME")
+    warnings += [f"from the mix: {n}" for n in meta.get("notes", [])]
+    if meta.get("dropped_charts"):
+        warnings.append("charts Extreme can't show were left out: " + ", ".join(meta["dropped_charts"]))
+
+    out = dict(code=code, title=meta["title"], title_alt=meta.get("title_alt") or meta["title"],
+               artist=meta.get("artist", ""),
+               ratings={st: {sl: f for sl, f in v.items() if sl != "beginner"} for st, v in meta["ratings"].items()},
+               bpm_display=[meta["bpm_min"], meta["bpm_max"]], kind="mix", mix=meta["mix"],
+               mix_name=meta["mix_name"], mix_code=meta["code"], series_flag=0x100, series_origin=SERIES.get(int(meta["mix_order"])),
+               long=bool(meta.get("long")), filled=filled, preview_priority=PREVIEW_STREAMED, onset_lag_ms=round(lag, 1),
+               check="PASS" if not problems else "FAIL", problems=problems, warnings=warnings,
+               ratings_estimated=meta.get("ratings_estimated", False), source=src)
+    open(os.path.join(built, "check.txt"), "w", encoding="utf-8").write(
+        "RESULT: " + out["check"] + "\n" + "\n".join(problems + warnings) + "\n")
+    json.dump(out, open(os.path.join(built, "import.json"), "w", encoding="utf-8"), indent=2, ensure_ascii=False)
+    return out
+
+
+def chart_diff(a_path, b_path):
+    """Per chart slot: step counts that differ between two chart files ([] = same steps)."""
+    def steps(p):
+        c = csq.parse(open(p, "rb").read())
+        return {f"{ch.style}/{ch.difficulty}": [(pos, st) for pos, st in ch.notes] for ch in c.charts}
+    a, b = steps(a_path), steps(b_path)
+    out = []
+    for slot in sorted(set(a) | set(b)):
+        if slot not in a:
+            out.append(f"{slot}: only in Extreme")
+        elif slot not in b:
+            out.append(f"{slot}: only in the mix")
+        elif a[slot] != b[slot]:
+            out.append(f"{slot}: differs ({len(a[slot])} vs Extreme {len(b[slot])} rows)")
+    return out
+
+
+# ------------------------------------------------------------------ the library action
+def add_mix(ws, root, mixes=None, prefer="newest", include_stock=False, dry_run=False, limit=None,
+            codes=None, exclude=None, log=print):
+    import library
+    lib = library.load(ws)
+    m = library.stock_mdb(ws)
+    stock = [(r.code, r.title) for r in m.songs() if r.code not in lib["remove"]]
+    exports = find_exports(root, mixes, exclude)
+    if codes:
+        exports = [(mt, d) for mt, d in exports if mt["code"] in codes or f"{mt['mix']}/{mt['code']}" in codes]
+    existing = [(a.get("mix"), a.get("mix_code")) for a in lib["add"] if a.get("kind") == "mix"]
+    chosen, decisions = choose(exports, stock, prefer, include_stock, existing)
+    if limit:
+        chosen = chosen[:limit]
+    # chart differences against Extreme's version of the songs it already has
+    mdb_dir = os.path.join(ws, "files", "data", "mdb")
+    dirs = {f"{mt['mix']}/{mt['code']}": d for mt, d in exports}
+    for dec in decisions:
+        if "extreme" in dec and dec["pick"] in dirs:
+            try:
+                dec["chart_diff"] = chart_diff(os.path.join(dirs[dec["pick"]], "all.csq"),
+                                               os.path.join(mdb_dir, dec["extreme"], "all.csq"))
+            except Exception as e:  # noqa: BLE001
+                dec["chart_diff"] = [f"not compared: {e}"]
+    report = dict(root=os.path.abspath(root), prefer=prefer, include_stock=include_stock,
+                  mixes=sorted({mt["mix"] for mt, _ in exports}), exports=len(exports),
+                  songs=len(decisions), added=[], decisions=decisions)
+    if not dry_run:
+        taken = {r.code for r in m.records} | {a["code"] for a in lib["add"]}
+        for meta, d in chosen:
+            code = meta["code"] if meta["code"] not in taken and re.fullmatch(r"[a-z][a-z0-9]{3}", meta["code"]) \
+                else library.make_code(meta["title"], taken, ws)
+            taken.add(code)
+            entry = dict(code=code, kind="mix", source=os.path.abspath(d), mix=meta["mix"], mix_code=meta["code"])
+            try:
+                out = convert(ws, entry)
+            except Exception as e:  # noqa: BLE001
+                log(f"  ! {meta['mix']}/{meta['code']}: {type(e).__name__}: {e}")
+                report["added"].append(dict(code=code, from_=f"{meta['mix']}/{meta['code']}", error=str(e)))
+                shutil.rmtree(os.path.join(ws, "library", code), ignore_errors=True)
+                continue
+            lib["add"].append(entry)
+            library.save(ws, lib)
+            report["added"].append(dict(code=code, from_=f"{meta['mix']}/{meta['code']}", title=meta["title"],
+                                        check=out["check"], warnings=out["warnings"]))
+            log(f"  + {code}  {meta['title'][:40]:40} from {meta['mix']}/{meta['code']}  {out['check']}")
+    json.dump(report, open(os.path.join(ws, "mix-import-report.json"), "w", encoding="utf-8"), indent=1,
+              ensure_ascii=False)
+    with open(os.path.join(ws, "mix-import-report.txt"), "w", encoding="utf-8") as f:
+        f.write(f"mixes: {', '.join(report['mixes'])}\n")
+        f.write(f"{len(exports)} exported versions, {len(decisions)} distinct songs, "
+                f"{sum(1 for x in decisions if x['action'].startswith('add'))} to add\n\n")
+        for x in decisions:
+            f.write(f"{x['action'][:60]:60} {x['pick']:16} {x['title']}"
+                    + (f"   (also {', '.join(x['others'])})" if x["others"] else "")
+                    + (f"   [near Extreme {x['near_extreme']}]" if x.get("near_extreme") else "") + "\n")
+            for dline in x.get("chart_diff", []):
+                f.write(f"{'':62}chart {dline}\n")
+        if report["added"]:
+            f.write("\nImported songs and their warnings (sync, art, charts, audio, notes from the export):\n")
+            for a in report["added"]:
+                f.write(f"{a['code']:6} {a['from_']:18} {a.get('title', '')}  "
+                        f"{a.get('check', 'ERROR ' + a.get('error', ''))}\n")
+                for w in a.get("warnings", []):
+                    f.write(f"{'':8}- {w}\n")
+    return report

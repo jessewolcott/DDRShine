@@ -126,6 +126,10 @@ def import_song(ws, source, code=None, template=None):
 
 
 def _convert(ws, entry):
+    if entry.get("kind") == "mix":                 # a song from another mix (tools/mixes/mix_import.py)
+        sys.path.insert(0, os.path.join(HERE, "mixes"))
+        import mix_import
+        return mix_import.convert(ws, entry)
     d = song_dir(ws, entry["code"])
     sm = os.path.join(d, "source", entry["sm"])
     res = smimport.convert(sm, entry.get("template"), mdb_dir=os.path.join(ws, "files", "data", "mdb"))
@@ -285,8 +289,13 @@ def plan(ws, mp3_tab_bytes):
         rec = mdbmod.Record(code=code, kind=tpl.kind, icon=tpl.icon, unk_0a=tpl.unk_0a,
                             flags=tpl.flags & 0xFF, save_index=-1,
                             bpm_min=meta["bpm_display"][0], bpm_max=meta["bpm_display"][1],
-                            title=meta["title"], title_alt=meta["title"])
-        rec.flags |= P.new_flags    # Extreme: colour class "new in EXTREME"
+                            title=meta["title"], title_alt=meta.get("title_alt") or meta["title"])
+        if P.id == "extreme":
+            rec.flags |= meta.get("series_flag", P.new_flags)   # colour class "new in EXTREME"
+            if meta.get("long"):
+                rec.flags |= mdbmod.F_LONG
+        else:
+            rec.flags |= P.new_flags                            # the mix profile's flags
         for style in ("single", "double"):
             for slot, feet in meta["ratings"].get(style, {}).items():
                 if slot in P.rating_slots:
@@ -310,12 +319,14 @@ def plan(ws, mp3_tab_bytes):
             p.add_files[f"data/mdb/{code}/{name}"] = (data, FILE_FLAGS[suffix], NEW_FILE_DEVICE)
         key = mdbmod.audio_key(code)
         mid = next(x for x in mids if x not in used_mids)
-        for letter, fname, prio in (("S", "preview.mp3", PREVIEW_PRIORITY), ("M", "full.mp3", FULL_PRIORITY)):
+        for letter, fname, prio in (("S", "preview.mp3", meta.get("preview_priority", PREVIEW_PRIORITY)),
+                                    ("M", "full.mp3", FULL_PRIORITY)):
             keys = _keys_for(code, letter)
             e = _new_entry(letter, mid, key, keys, prio)
             ents.append(e)
             p.add_dats[f"{_mp3_name(e)}.DAT"] = (open(os.path.join(built, fname), "rb").read(), keys)
-        p.summary.append(f"+ {code}  {meta['title']} / {meta['artist']}  (check {meta.get('check')})")
+        p.summary.append(f"+ {code}  {meta['title']} / {meta.get('artist') or meta.get('mix_name', '')}  "
+                         f"(check {meta.get('check')})")
 
     _plan_movies(ws, lib, m, p)
 

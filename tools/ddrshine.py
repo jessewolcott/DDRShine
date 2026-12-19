@@ -583,6 +583,17 @@ def cmd_library(args):
         for code in args.items:
             meta = library.refresh(ws, code)
             print(f"re-imported {code}: check {meta['check']}")
+    elif args.action == "add-mix":
+        sys.path.insert(0, os.path.join(HERE, "mixes"))
+        import mix_import
+        for root in args.items:
+            rep = mix_import.add_mix(ws, root, mixes=args.from_mix, prefer=args.prefer, include_stock=args.include_stock,
+                                     dry_run=args.dry_run, limit=args.limit, codes=args.only,
+                                     exclude=args.exclude_from_mix)
+            n_add = sum(1 for x in rep["decisions"] if x["action"].startswith("add"))
+            print(f"{rep['exports']} exported versions, {rep['songs']} distinct songs, {n_add} new"
+                  + (" (dry run)" if args.dry_run else f", {len(rep['added'])} imported")
+                  + f"; report: {os.path.join(ws, 'mix-import-report.txt')}")
     elif args.action == "restore":
         library.restore(ws)
         print("library restored to the stock song list")
@@ -611,12 +622,23 @@ def main():
     b.add_argument("--songcap", type=int, metavar="N",
                    help="patch the program for up to N songs (248..505; tools/patch/idcap.py)")
     lb = sub.add_parser("library", help="list / add / remove / keep (undo a stock removal) / refresh / restore songs")
-    lb.add_argument("action", choices=["list", "add", "remove", "keep", "refresh", "restore"])
+    lb.add_argument("action", choices=["list", "add", "add-mix", "remove", "keep", "refresh", "restore"])
     lb.add_argument("items", nargs="*", help="StepMania song folders (add) or song codes")
     lb.add_argument("--workspace")
     lb.add_argument("--code", help="song code for a single added song (default: from the title)")
     lb.add_argument("--template", help="stock song whose background animation to reuse")
     lb.add_argument("--all", action="store_true", help="list every kept stock song too")
+    lb.add_argument("--from-mix", action="extend", nargs="+",
+                    help="add-mix: only songs from these mixes (ids from tools/mixes/superdisc.py; repeatable). "
+                         "Default: every mix except the spin-offs dr and dct")
+    lb.add_argument("--exclude-from-mix", action="extend", nargs="+",
+                    help="add-mix: leave these mixes out (replaces the default exclusion of dr and dct)")
+    lb.add_argument("--prefer", choices=("newest", "oldest"), default="newest",
+                    help="add-mix: which mix's version of a song to keep")
+    lb.add_argument("--include-stock", action="store_true", help="add-mix: also add songs Extreme already has")
+    lb.add_argument("--dry-run", action="store_true", help="add-mix: only write the report")
+    lb.add_argument("--limit", type=int, help="add-mix: import at most N songs")
+    lb.add_argument("--only", nargs="*", help="add-mix: only these songs (code or mix/code)")
     t = sub.add_parser("test")
     t.add_argument("--out")
     t.add_argument("--seconds", type=int, default=240)
