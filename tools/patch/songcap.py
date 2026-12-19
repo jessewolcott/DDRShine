@@ -63,12 +63,13 @@ def _with_imm(word, imm):
     return (word & 0xFFFF0000) | (imm & 0xFFFF)
 
 
-def mp3tab_patch():
-    """Returns build(read) -> [(address, old_word, new_word)]; build asserts the stock words."""
+def mp3tab_patch(base=NEW_MP3, cap=MP3_CAP, region=(FREE_LO, FREE_HI)):
+    """Returns build(read) -> [(address, old_word, new_word)]; build asserts the stock words.
+    base/cap/region: where the table goes (idcap.py puts it in the old mdb buffer instead)."""
     def build(read):
         out = []
-        assert NEW_MP3 + MP3_CAP * 24 <= FREE_HI and NEW_MP3 >= FREE_LO
-        new_hi = (NEW_MP3 + 0x8000) >> 16
+        assert region[0] <= base and base + cap * 24 <= region[1]
+        new_hi = (base + 0x8000) >> 16
         for a in MP3_LUI:
             w = read(a)
             assert w >> 26 == OP_LUI and w & 0xFFFF == 0x801D, f"{a:08x}: expected lui 0x801d, got {w:08x}"
@@ -78,12 +79,12 @@ def mp3tab_patch():
             assert w >> 26 == OP_ADDIU, f"{a:08x}: expected addiu, got {w:08x}"
             eff = (0x801D0000 + _s16(w & 0xFFFF)) & 0xFFFFFFFF
             assert OLD_MP3 <= eff < OLD_MP3 + 24, f"{a:08x}: {eff:08x} is not an entry-0 field"
-            new = NEW_MP3 + (eff - OLD_MP3)
+            new = base + (eff - OLD_MP3)
             assert (new + 0x8000) >> 16 == new_hi
             out.append((a, w, _with_imm(w, new - (new_hi << 16))))
         w = read(MP3_CAP_SLTI)
         assert w >> 26 == OP_SLTI and w & 0xFFFF == 500, f"{MP3_CAP_SLTI:08x}: expected slti 500, got {w:08x}"
-        out.append((MP3_CAP_SLTI, w, _with_imm(w, MP3_CAP)))
+        out.append((MP3_CAP_SLTI, w, _with_imm(w, cap)))
         return out
     return build
 
@@ -131,8 +132,9 @@ def check(img):
             res[n] = "stock"
         except AssertionError:
             # recognise our own patch: lui sites carry the new hi
-            new_hi = (NEW_MP3 + 0x8000) >> 16
-            ok = all(prog.read(a) & 0xFFFF == new_hi for a in MP3_LUI) and \
+            # (idcap.py moves the table to 0x801b4800 instead)
+            ok = any(all(prog.read(a) & 0xFFFF == new_hi for a in MP3_LUI)
+                     for new_hi in ((NEW_MP3 + 0x8000) >> 16, 0x801B)) and \
                 prog.read(MP3_CAP_SLTI) & 0xFFFF == MP3_CAP
             res[n] = "patched" if ok else "unknown"
     return res
@@ -196,7 +198,7 @@ def cmd_build(a):
 def cmd_test(a):
     sys.path.insert(0, os.path.join(REPO, "tools"))
     import ddrshine
-    args = argparse.Namespace(out=a.out, seconds=a.seconds, wav=a.wav,
+    args = argparse.Namespace(out=a.out, seconds=a.seconds, wav=a.wav, song=None, song_id=None,
                               script=os.path.join(REPO, "tools", "mame", "lua", "songselect.lua"))
     ddrshine.cmd_test(args)
 
