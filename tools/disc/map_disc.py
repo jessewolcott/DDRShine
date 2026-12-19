@@ -19,7 +19,8 @@ from k573mp3 import decrypt as mp3_decrypt, keys_from_entry
 SHARED_NAMES = [
     "data/fpga/fpga_mp3.bin", "data/mdb/mdb.bin", "data/mp3/mp3_tab.bin",
     "data/tex/subbind.bin", "data/tex/rembind.bin", "data/tim/wfont/wfont_w.bin",
-    "data/movie/common/cddana.sbs", "data/course/onimode.bin", "data/course/x_nm.tim",
+    "data/movie/common/cddana.sbs",
+    "data/movie/common/ccclca.sbs", "data/movie/common/ccclma.sbs", "data/movie/common/cccuba.sbs", "data/movie/common/ccddra.sbs", "data/movie/common/ccdrga.sbs", "data/movie/common/ccheaa.sbs", "data/movie/common/ccitaa.sbs", "data/movie/common/ccltaa.sbs", "data/movie/common/ccrgca.sbs", "data/movie/common/ccsaca.sbs", "data/course/onimode.bin", "data/course/x_nm.tim",
     "boot/checksum.dat",
 ] + [f"data/course/cos{i:02d}_{s}.tim" for i in range(1, 100) for s in ("th", "ta", "nm", "in")]
 SONG_FILES = ["all.csq", "{c}_nm.tim", "{c}_ta.tim", "{c}_th.tim", "{c}_bk.cmt"]
