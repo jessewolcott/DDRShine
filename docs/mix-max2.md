@@ -29,7 +29,7 @@ picks MAX2 in the SuperDisc menu, and then the game boots from flash. Evidence i
 | stock DVD | MAX2 installs and boots to attract mode with the demo | `stockmax2/sheet.png` |
 | stock MAX2 rebuilt by `build` | 7G differs only in `boot/checksum.dat` and its padding in the last onboard block (3,625 bytes); 7C is identical. `test --song dead` opened song select at 128.8 s, found DEAD END (id 22), played it to the Result screen, and went on to stage 2 | `build-max2-stock/late_sheet.png`, `mame_play.log` |
 | `.59` removed, KUNG FU FIGHTING added (StepMania import) | KUNG FU FIGHTING took id 1 and save slot 78 from `.59`. It shows on the wheel with its own banner, plays, and reaches the Result screen. The recording matches its own track (correlation 0.99) | `build-max2-kung/late_sheet.png`, `play.wav` |
-| the same plus a theme edit (`gpct/select/selob_25` inverted) | the Select Music header appears inverted | `build-max2-final/` |
+| the same plus a theme edit (`gpct/select/selob_25` inverted) | the Select Music header is drawn inverted (light bar where stock is dark), and KUNG FU FIGHTING shows its own background on "READY" | `build-max2-final/select_sheet.png` |
 
 ## The SuperDisc installer
 
