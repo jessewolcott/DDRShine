@@ -37,7 +37,7 @@ MEASURE = csq.MEASURE
 # beats than the 3rd-era charts do (onsets.lag_ms on 10 shared songs: Extreme +28..+40 ms,
 # 3rd-era -15..+11 ms; median difference 40 ms). Stock Extreme timing is what judges right
 # in the Extreme engine, so exports move the steps 40 ms earlier. docs/mixes-older.md, "Sync".
-SYNC_MS = 40
+SYNC_MS = -10   # ms the steps move earlier (negative: later); measured in MAME, see docs/mixes-older.md "Sync"
 
 # mix id -> (database file, release order for the importer)
 OLDER = {
@@ -415,6 +415,8 @@ def export_mix(mix, out_root, only=None, log=print):
         try:
             res = export_song(m, r, cms, mixdir, notes)
         except Exception as e:  # noqa: BLE001
+            import shutil
+            shutil.rmtree(os.path.join(mixdir, r.code), ignore_errors=True)
             skipped.append({"code": r.code, "reason": f"{type(e).__name__}: {e}"})
             log(f"  {r.code}: FAILED {type(e).__name__}: {e}")
             continue

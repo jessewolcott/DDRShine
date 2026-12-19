@@ -8,7 +8,7 @@ the mix export format (`docs/mix-export.md`), ready for `library add-mix`:
 | `3rdplus` | DDR 3rdMIX PLUS (GCA22 JA) | `data/mdb/ja_mdb.bin` | `/3PL/Dnnnn.DAT` (184) | 88 |
 | `3rdkorea` | DDR 3rdMIX Ver.Korea (GN887 KA/KB): 3rd PLUS's list plus "KOREAN MUSICS A-D" | `data/mdb/aa_mdb.bin` | `/3KV/Dnnnn.DAT` (170) | 81 |
 | `euromix1` | Dancing Stage Euro Mix (GE936 EA) | `data/mdb/ea_mdb.bin` | `/E1/Dnnnn.DAT` (78) | 34 |
-| `solo2000` | DDR Solo 2000 (GC905), 4-panel charts only | `data/mdb/ja_mdb.bin` | `/S2K/M*`, `S*`, `E*` (97) | see the report |
+| `solo2000` | DDR Solo 2000 (GC905), 4-panel charts only | `data/mdb/ja_mdb.bin` | `/S2K/M*`, `S*`, `E*` (97) | 34 |
 
 ```
 python tools/mixes/older.py list   --mix 3rdplus
@@ -74,11 +74,15 @@ charts run a minute past their track.
 
 **Solo 2000's records don't fit this**: bytes 10/11 don't index its key table (the M/S/E files
 are named `M<idx><hash>`, `S<idx><hash>` and built at run time from `%c%c%c%s.DAT`), and bytes
-16-18 rate the 6-panel charts. The exporter finds each Solo song's track by matching the chart's
-beats against all 45 full tracks (`onsets.lag_ms`; the right track scores 7-60, the next one 1-5),
-takes the `S` file with the same name suffix as the preview, caches the result in
-`Source/agents/oldmix/solo_audio.json`, and estimates the feet from steps per minute (a fit on the
-267 rated 3rd PLUS single charts: exact 40 %, within one foot 88 %). Solo's nine "A:".."I:"
+16-18 rate the 6-panel charts. The exporter finds each Solo song's track itself: candidates
+are the M and E tracks at least as long as the chart and at most 30 s longer; each is scored by
+beat match (`onsets.lag_ms` strength); tracks are then given out one per song, strongest match
+first, and a song keeps its track only if the match is at least 1.5x its best score on any
+track nobody else took (right tracks score 5-69, the runner-up 1-7). The preview is the `S`
+file with the same name suffix. Scores are cached in `Source/agents/oldmix/solo_scores.json`.
+Two songs get no clear track and are skipped (`fore`, and `thin` whose best track is taken by
+a stronger match). Feet are estimated from steps per minute (a fit on the 267 rated 3rd PLUS
+single charts: exact 40 %, within one foot 88 %). Solo's nine "A:".."I:"
 nonstop medleys play several tracks in turn and are skipped.
 
 ## Charts (`.cms`)
@@ -138,12 +142,36 @@ in about 35 s but found nothing for these files, which don't start with GOGO pad
 
 ## Sync
 
-`onsets.lag_ms` (steps vs audio onsets) on the same songs: Extreme's versions measure +28 to
-+40 ms (stock median +38), the 3rd-era charts -15 to +11 ms. Konami moved the steps about 40 ms
-earlier against the beat when it carried these songs into Extreme, so the exporter does the
-same (`SYNC_MS = 40`, `convert(..., sync_ms=)`). After that the exports measure like stock:
-see the check report. Lags near +-170 or +-240 ms are the detector locking half a beat off
-(Extreme's own BUTTERFLY measures -180), not real offsets.
+Two measurements disagree, and the game decides:
+
+- **Offline** (`onsets.lag_ms`, steps vs audio onsets, same songs): Extreme's versions measure
+  +28 to +40 ms (stock median +38), the 3rd-era charts -15 to +11 ms. That suggested moving the
+  steps 40 ms earlier, and the first exports did.
+- **In the game** (`tools/synctest.py` in NEWMIX's worktree: MAME autoplay presses every note
+  at its chart time, measured from where the song's audio starts in the recording). It does not
+  see a chart offset (moving the steps moves the presses too); it shows whether the game's clock
+  agrees with the audio. Stock songs grade AAA with presses 50 ms late. 3rd-era imports don't:
+
+  | Song (single Basic) | steps vs original | presses +50 ms | presses +0 ms |
+  |---|---|---|---|
+  | HAVE YOU NEVER BEEN MELLOW (68 steps) | 40 ms earlier | C: 68 GREAT, all SLOW | AAA: 63 MARVELOUS, 5 PERFECT |
+  | THAT'S THE WAY (98 steps) | 13 ms later | C: 98 GREAT, all SLOW | not run |
+
+  So the game's clock runs about 50 ms ahead of these files' audio compared with stock files,
+  whatever the chart offset. The cause is open: ffmpeg decodes every frame (frames x 1152 =
+  samples, nothing dropped), so it is not a skipped frame. Candidates: the 2 stray bytes before
+  the first frame, the lead-in tempo segment (both songs start 2 measures shifted), and the
+  importer's handling of untagged arcade MP3s.
+
+Combining the two: the game judges a stock song about 12 ms after the beat (50 ms harness
+centre minus +38 ms onset lag). A 3rd-era song with onset lag L0 (median -2 ms on the original
+charts) and steps moved S ms earlier is judged at -(L0 + S) after the beat. Equal when
+S = -12 - L0, about -10 ms. Hence `SYNC_MS = -10`: the steps move one 75 Hz tick (13 ms) later
+than the original chart. `older_check.py` then measures about 50 ms below stock (its outlier
+rule centres on +38 ms; a uniform shift is expected). This rests on two songs' in-game runs; if
+the clock offset turns out to come from the lead-in or the importer, fix it there and set
+`SYNC_MS` back to about +40 (S = 38 - L0, the offline rule). Lags near +-170 or +-240 ms are the detector
+locking half a beat off (Extreme's own BUTTERFLY measures -180), not real offsets.
 
 ## Verified / not verified
 
@@ -152,10 +180,13 @@ Verified:
   MP3 (ffprobe) and the chart ends within its track (`older_check.py`, report in
   `Source/agents/oldmix/check.log`);
 - chart format: step-for-step equality with Extreme's BUTTERFLY charts; ratings equal Extreme's;
-- sync: measured like stock Extreme after the 40 ms correction.
+- sync in the game: see "Sync" (two MAME autoplay runs, and the run after the correction in the
+  stream report);
+- `library add-mix` (NEWMIX importer) imports `3rdplus/have` and `3rdkorea/kor2` with check
+  PASS; the built disc boots, selects HAVE YOU NEVER BEEN MELLOW, plays it to the Result screen.
 
 Not verified:
-- play in MAME through `library add-mix` (see the stream report for whether it was run);
+- the cause of the ~50 ms in-game clock offset; two songs measured, so per-song spread is unknown;
 - the lead-in tempo segment's effect on the game's "ready/go" timing;
 - Solo 2000's audio choice is by beat matching, not by the game's own lookup;
 - `.lmp` and `.per` contents; record bytes 7, 9 and 12.

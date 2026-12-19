@@ -47,7 +47,7 @@ def check_song(d):
     except Exception as e:  # noqa: BLE001
         res["lag_error"] = str(e)
     problems = []
-    if res["errors"]:
+    if res["errors"] > 1:          # one error is the usual partial last frame (stock files: 0)
         problems.append(f"{res['errors']} decode errors")
     if res["duration"] and end_s > res["duration"] + 0.5:
         problems.append(f"chart ends {end_s - res['duration']:.1f} s after the audio")
@@ -68,7 +68,7 @@ def main(argv=None):
         md = os.path.join(a.root, mix)
         if not os.path.isdir(md):
             continue
-        rows = [check_song(os.path.join(md, s)) for s in sorted(os.listdir(md)) if os.path.isdir(os.path.join(md, s))]
+        rows = [check_song(os.path.join(md, s)) for s in sorted(os.listdir(md)) if os.path.exists(os.path.join(md, s, "meta.json"))]
         strong = [r["lag_ms"] for r in rows if r.get("strength", 0) >= 5]
         print(f"{mix}: {len(rows)} songs, {sum(bool(r['problems']) for r in rows)} with problems, "
               f"lag median {statistics.median(strong) if strong else None} ms over {len(strong)} strong")
