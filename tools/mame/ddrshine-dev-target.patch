@@ -1,0 +1,97 @@
+diff --git a/src/mame/konami/ksys573.cpp b/src/mame/konami/ksys573.cpp
+index c4ae7c9280..dd789079f7 100644
+--- a/src/mame/konami/ksys573.cpp
++++ b/src/mame/konami/ksys573.cpp
+@@ -660,6 +660,7 @@ public:
+ 	int jvs_rx_r();
+ 
+ protected:
++	void cdrom_loadable_from_cli(); // DDRShine dev target
+ 	using gx700pwfbf_output_delegate = delegate<void (offs_t, uint8_t)>;
+ 
+ 	virtual void machine_start() override ATTR_COLD;
+@@ -777,6 +778,7 @@ private:
+ 	void hyprbbc2_cassette_install(device_t *device);
+ 	void hypbbc2p_cassette_install(device_t *device);
+ 	static void cr589_config(device_t *device);
++	static void cr589_loadable_config(device_t *device);
+ 	void fbaitbc_map(address_map &map) ATTR_COLD;
+ 	void flashbank_map(address_map &map) ATTR_COLD;
+ 	void gunmania_map(address_map &map) ATTR_COLD;
+@@ -878,6 +880,7 @@ public:
+ 	void ddr3mp(machine_config &config);
+ 	void ddrusa(machine_config &config);
+ 	void ddr5m(machine_config &config);
++	void ddrshine_dev(machine_config &config);
+ 
+ 	// Dancing Stage analog
+ 	void dsfdcta(machine_config &config);
+@@ -2525,6 +2528,19 @@ double ksys573_state::analogue_inputs_callback(uint8_t input)
+ 	return 0;
+ }
+ 
++// CD drive whose disc is supplied with -cdrom rather than a ROM disk region (DDRShine dev target).
++void ksys573_state::cr589_loadable_config(device_t *device)
++{
++	auto cdda = device->subdevice<cdda_device>("cdda");
++	cdda->add_route(0, "^^speaker", 1.0, 0);
++	cdda->add_route(1, "^^speaker", 1.0, 1);
++}
++
++void ksys573_state::cdrom_loadable_from_cli()
++{
++	m_ata->slot(0).set_option_machine_config("cr589", cr589_loadable_config);
++}
++
+ void ksys573_state::cr589_config(device_t *device)
+ {
+ 	auto cdda = device->subdevice<cdda_device>("cdda");
+@@ -2801,6 +2817,17 @@ void ddr_state::ddr5m(machine_config &config)
+ 	KONAMI_573_MEMORY_CARD_READER(config, "k573mcr", m_sys573_jvs_host);
+ }
+ 
++// DDRShine development target: DDR digital I/O, 32MB flash in slot 2,
++// empty security cassette slot and no memory card reader (SuperDisc-style boot).
++void ddr_state::ddrshine_dev(machine_config &config)
++{
++	k573d(config);
++	cdrom_loadable_from_cli();
++	m_k573dio->output_callback().set(FUNC(ddr_state::ddr_output_callback));
++
++	pccard2_32mb(config);
++}
++
+ // Dancing Stage
+ 
+ void ddr_state::dsfdct(machine_config &config)
+@@ -3858,6 +3885,10 @@ ROM_START( ddrextrm )
+ 	DISK_IMAGE_READONLY( "c36jaa02", 0, BAD_DUMP SHA1(edeb45fff0e66151b1ba2fd67542064ccddb031e) )
+ ROM_END
+ 
++ROM_START( ddrshine )
++	SYS573_BIOS_A
++ROM_END
++
+ ROM_START( ddru )
+ 	SYS573_BIOS_A
+ 
+@@ -6572,6 +6603,7 @@ GAME( 2002, gtrfrk8m,  sys573,   gtrfrk7m,   gtrfrks,   ksys573_state, empty_ini
+ GAME( 2002, gtrfrk8ma, gtrfrk8m, gtrfrk7m,   gtrfrks,   ksys573_state, empty_init,    ROT0,  "Konami", "Guitar Freaks 8th Mix (G*C08 VER. JAA)", MACHINE_IMPERFECT_SOUND | MACHINE_NOT_WORKING ) /* BOOT VER 1.95 */
+ GAME( 2002, dsem2,     sys573,   dsem2,      ddr,       ddr_state,     empty_init,    ROT0,  "Konami", "Dancing Stage Euro Mix 2 (G*C23 VER. EAA)", MACHINE_IMPERFECT_SOUND | MACHINE_NOT_WORKING ) /* BOOT VER 1.95 */
+ GAME( 2002, ddrextrm,  sys573,   ddr5m,      ddr,       ddr_state,     empty_init,    ROT0,  "Konami", "Dance Dance Revolution Extreme (G*C36 VER. JAA)", MACHINE_IMPERFECT_SOUND | MACHINE_NOT_WORKING ) /* BOOT VER 1.95 */
++GAME( 2002, ddrshine,  sys573,   ddrshine_dev, ddr,     ddr_state,     empty_init,    ROT0,  "DDRShine", "DDRShine development target (CD + 32MB card, no cassette)", MACHINE_IMPERFECT_SOUND | MACHINE_NOT_WORKING )
+ GAME( 2003, pcnfrk8m,  sys573,   drmn4m,     drmn,      ksys573_state, empty_init,    ROT0,  "Konami", "Percussion Freaks 8th Mix (G*C38 VER. AAA)", MACHINE_IMPERFECT_SOUND ) /* BOOT VER 1.95 */
+ GAME( 2003, drmn8m,    pcnfrk8m, drmn4m,     drmn,      ksys573_state, empty_init,    ROT0,  "Konami", "DrumMania 8th Mix (G*C38 VER. JAA)", MACHINE_IMPERFECT_SOUND | MACHINE_NOT_WORKING ) /* BOOT VER 1.95 */
+ GAME( 2003, gtrfrk9m,  sys573,   gtrfrk7m,   gtrfrks,   ksys573_state, empty_init,    ROT0,  "Konami", "Guitar Freaks 9th Mix (G*C39 VER. JAA)", MACHINE_IMPERFECT_SOUND | MACHINE_NOT_WORKING ) /* BOOT VER 1.95 */
+diff --git a/src/mame/mame.lst b/src/mame/mame.lst
+index 8e9a4c6f8d..fffadc7a70 100644
+--- a/src/mame/mame.lst
++++ b/src/mame/mame.lst
+@@ -26347,6 +26347,7 @@ ddr5m
+ ddra
+ ddrbocd
+ ddrextrm
++ddrshine
+ ddrj
+ ddrja
+ ddrjb
