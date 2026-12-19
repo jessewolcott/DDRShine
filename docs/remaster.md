@@ -16,7 +16,7 @@ aligns the audio to the stock track, and checks the hardware limits below.
 | Largest full track that keeps previews preloaded | ≈ 2.43 MB ⇒ about 160 kbps for a 112 s song, 192 kbps for ≲ 95 s | arithmetic from the above; ichi at 160k leaves 357,216 bytes |
 | Previews | stay at 112 kbps: they all sit in the cache, so any growth comes straight off the budget | — |
 | 160 kbps joint | plays correctly, judged identically to stock (AAA) | `synctest`, ichi Basic |
-| 320 kbps joint / stereo | see "320 kbps" below | `synctest` + recording correlation |
+| 320 kbps joint / stereo | decodes cleanly: every 3 s window of the recording matches the built MP3 (min r 0.80 in the intro, median 0.962, same as 160k); judged Marvelous throughout the part recorded | recording correlation; see "320 kbps" below |
 
 The cache rule is all-or-nothing per priority level: the game loads level 0 (E sounds), then level
 1 (all previews), stopping at the first level that doesn't fit. A remaster that grows the largest
@@ -95,3 +95,34 @@ few notes between any two runs). Recording correlation against the built MP3 is 
 
 A stock build (empty remaster folder) differs from the original flash only in the checksum and
 padding areas (4,154 bytes inside 0xfe0000–0xfe4000 / 0xfef000–0xff0000; 8C identical).
+
+### 320 kbps
+
+Both 320 kbps joint stereo and 320 kbps plain stereo play to the end with no dropouts: the MAME
+recording matches the built MP3 in every 3 s window, exactly as 160k does. So the MP3 decoder isn't
+the limit; the preload cache is. A 101 s song at 320k is 4.0 MB, which leaves too little cache
+for the previews (level 1 isn't loaded; build-report `levels_loaded: 0`). In those builds the
+song wheel behaves differently: the harness's wheel navigation picked other songs before ichi
+(probably because previews then stream from the disc). The 420 s run reached ichi as stage 2 and
+judged Marvelous through combo 123 before the recording ended; the 600 s reruns played ichi again
+as the Final stage after calibrating on an earlier play, so their result screens aren't
+meaningful. This is why the build refuses such libraries by default, and why "auto" stops at the
+bitrate that keeps the previews preloaded.
+
+### 16-bit art
+
+A 16-bit direct-colour `_th.tim` (no CLUT, 256×80, same VRAM origin) displays correctly on the
+song-select screen: the test gradient came through without palette banding. It's twice as wide in
+VRAM (256 halfwords instead of 128), so it can overwrite whatever sits next to the banner in VRAM.
+That wasn't seen on the select screen but isn't proven safe, so it stays opt-in
+(`experimental_16bit`); the default 256-colour conversion with dithering is close for photographic
+art.
+
+## Gaps
+
+- 320k with smaller previews (e.g. 96 kbps previews to make room) isn't measured; the
+  `preview_bitrate` setting only re-encodes remastered songs' previews.
+- BS v3 movies aren't tried in the game.
+- 16-bit art: only the big banner is tested, on one screen; VRAM neighbours unchecked.
+- A stock preview that isn't cut from the full track (correlation under 0.5) is kept as it is,
+  not remastered; the build says so.

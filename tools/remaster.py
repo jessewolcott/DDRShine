@@ -176,8 +176,12 @@ def preview_window(stock_full, stock_preview):
     q = p[lo:lo * 6]
     c = _xcorr(a, q)[:len(a) - len(q) + 1]
     k = int(np.argmax(c))
+    seg = a[k:k + len(q)]
+    r = float(np.corrcoef(seg, q)[0, 1]) if len(seg) == len(q) else 0.0
     start = k / lo - 1.0
     dur = len(pcm(stock_preview, lo)) / lo
+    if r < 0.5:       # not cut from the full track (different mix or edit): keep the stock preview
+        return None, dur
     return max(0.0, start), dur
 
 
@@ -389,7 +393,10 @@ def plan(ws, stock_codes, movie_names=None, removed=(), root=None):
                 json.dump(meta, open(meta_p, "w"), indent=1)
             det["audio"] = meta
             p.audio[full_p] = (src, meta, s)
-            p.audio[prev_p] = (src, meta, s)
+            if meta["preview"][0] is not None:
+                p.audio[prev_p] = (src, meta, s)
+            else:
+                p.report.append(f"  {code}: stock preview not found in the full track; keeping the stock preview")
     # movies at the top level
     mdir = os.path.join(root, "movie")
     if os.path.isdir(mdir):
@@ -454,6 +461,8 @@ def _render_audio(root, p, sizes):
     songs = sorted({k.split("/")[1] for k in p.audio})
     # previews first (fixed bitrate), then the budget left for the largest full track
     for code in songs:
+        if f"songs/{code}/preview.mp3" not in p.audio:
+            continue
         src, meta, s = p.audio[f"songs/{code}/preview.mp3"]
         built = os.path.join(root, code, ".built")
         pstart, pdur = meta["preview"]
