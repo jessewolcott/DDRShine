@@ -243,3 +243,12 @@ Self-test results:
   mode), and the special `surv3` condition in `FUN_800a7d6c`.
 - Whether the 51,200-byte buffer limit is real. Check what else lives near `0x801bf758`.
 - Nothing here has been checked in MAME yet. Every statement comes from the decompile and the data.
+
+## Trap for library tools: Clarity patches record 141 at boot
+
+Clarity's boot hook `FUN_8003a7d0` also writes `0x8744` to `0x801b75f4`: the Single foot-rating
+word (+0x1c) of mdb record **141** (`suns`), adding a Challenge rating (observed; found by the
+song-cap investigation, see `docs/song-cap.md`). If a rebuilt mdb.bin moves, adds or removes
+records before index 141, that write lands on another song. The store instruction is at
+`0x8003a7e8`. A library build must either keep `suns` at index 141 or NOP that store and put
+the rating into the record itself.
