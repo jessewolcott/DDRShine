@@ -42,6 +42,7 @@ SUNS_RECORD = 141                      # Clarity's boot hook writes a rating int
 SUNS_RATING = 0x8744                   # ... this value, into +0x1c (sw at 0x8003a7e8)
 SUNS_STORE = 0x8003a7e8
 UNLOCK_STORE = 0x8003a7fc   # Clarity's boot hook: sw 0xffffffff to the unlock mask 0x8014ba9c
+MP3_CAP_SONGCAP = 1500                 # mp3 table entries with build --songcap (tools/patch/idcap.py)
 DEFAULT_TEMPLATE = "radu"              # record fields copied for new songs (icon, unk_0a, flags)
 
 
@@ -269,7 +270,8 @@ def plan(ws, mp3_tab_bytes):
         p.summary.append(f"- {code}  {rec.title}")
 
     tpl = m.find(DEFAULT_TEMPLATE) or next(iter(m.songs()))
-    mids = iter(f"Z{c}" for c in "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ")
+    alnum = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+    mids = iter(f"{a}{b}" for a in reversed(alnum) for b in alnum)   # Z0..ZZ, Y0..YZ, ...
     used_mids = {_mp3_name(e)[1:3] for e in ents}
     for a in lib["add"]:
         code = a["code"]
@@ -314,8 +316,10 @@ def plan(ws, mp3_tab_bytes):
         if suns_after is not None:
             m.records[suns_after].rating_single = SUNS_RATING
     p.problems += m.validate()
-    if len(ents) + 1 > 500:
-        p.problems.append(f"mp3_tab has {len(ents)} entries; the stock program reads at most 499")
+    mp3_cap = MP3_CAP_SONGCAP if mdbmod.SONGCAP else 500
+    if len(ents) + 1 > mp3_cap:
+        p.problems.append(f"mp3_tab has {len(ents)} entries; the program reads at most {mp3_cap - 1}"
+                          + ("" if mdbmod.SONGCAP else " (build --songcap raises it)"))
     p.mdb = m.build()
     p.mp3_tab = build_mp3_tab(ents)
     return p

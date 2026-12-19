@@ -11,7 +11,7 @@ facts), **inferred** (likely, not confirmed). Read `mdb.md` first for the record
 |---|---|---|---|
 | 0: data only | none | **248** (ids 1..248), but only 491 audio entries remain for songs, so 5 of them have no separate preview | derived |
 | 1: MP3 table moved (`tools/patch/songcap.py`, patch `mp3tab`) | 42 instruction words | **248**, all with previews | prototype boots and plays in MAME (below) |
-| 2: song-id space widened | about 150–250 words in about 35 functions, plus relocated arrays | about 400, then flash space runs out (about 74 KB per song) | inferred, not prototyped |
+| 2: song-id space widened (`tools/patch/idcap.py`, `build --songcap N`) | 322 words in about 45 functions, plus the 42 `mp3tab` words | **505** (RAM layout limit); flash space runs out first at about 400 real songs (about 74 KB per song) | see "idcap" below for what MAME verified |
 
 The binding limit is the **song id**. The game handles every song through its id. Ids ≥ 249
 (`0xf9`) mean "not a song" in about 50 compares, and 0xfa, 0xfb and 0xff are wheel sentinels.
@@ -19,8 +19,7 @@ Every per-song array is sized 249 or 250. The mp3 table (500 entries) was the ne
 the one that a small, clean patch removes.
 
 For an omnimix of every pre-EXTREME song (several hundred songs), level 2 is needed, and flash
-capacity becomes the next wall. So a large omnimix is a real reverse-engineering project, not a
-constant bump. A 248-song library swap or reskin needs no code changes.
+capacity becomes the next wall. A 248-song library swap or reskin needs no code changes.
 
 ## Where the program lives (observed)
 
@@ -134,8 +133,7 @@ play. A region that's free in those runs could still be used by those modes.
   - `python tools/patch/songcap.py test --wav`: installs and plays in MAME.
   - `python tools/patch/songcap.py apply IN OUT`: patches any 8GP.
 
-  To use it with the main build, run `apply` on `Source/build/8GP` and put the result back
-  into the ISO. It isn't wired into `ddrshine.py` yet.
+  `build --songcap N` applies it (with the table at `0x801b4800` instead, see level 2).
 
 ### MAME result
 
@@ -158,6 +156,104 @@ The patched build was installed with `install.lua`, power cycled, and run with
 - **Not tested:** more than 500 entries. Building a 504+ entry `mp3_tab.bin` needs new audio
   files and songs.
 
+## Level 2: `tools/patch/idcap.py` (`build --songcap N`)
+
+`python tools/ddrshine.py build --songcap N` patches the program for up to N songs
+(248 ≤ N ≤ 505), then applies `mp3tab` with the table in the old mdb buffer, and makes the
+library and mdb checks use the raised limits. `python tools/patch/idcap.py layout --songs N`
+prints the memory layout, `check IMAGE` reports `stock`, `('patched', NID)` or `unknown`, and
+`apply IN OUT --songs N` patches a bare 8GP.
+
+### Id numbering
+
+- NID = id slots = N + 33. Songs use ids **1..248 and 0x119..NID−1**.
+- Ids **0xf9..0x118 are never assigned** (`mdb.song_ids()`). The wheel's sentinels move above
+  the id range (S = NID − 0xf9 is added to every 0xf9/0xfa/0xfb compare), but the hole means an
+  old sentinel constant left in code nobody touched (course mode's 0xff filler, the attract list,
+  graphics) can never equal a real song id.
+- Songs past the card limit get `save_index` ≥ 0x100 (`mdb.free_save_index`). Play counts and
+  edit data are guarded `< 0x100`, and the card score save (`FUN_800ad5ec`) still rejects ids
+  above 248. So those songs play normally and simply don't save scores, play counts or edits.
+  The card format is unchanged.
+
+### What moves where (NID = 538, the maximum)
+
+| What | Stock | Patched | Size |
+|---|---|---|---|
+| mdb.bin buffer | `0x801b2f58`, 51,200 B, 400-record cap | `0x80210400`..`0x80228000`, 97,280 B, 760-record cap | |
+| id → record table | `0x801bf788`, 249 × u32 | `0x801b3000` | 4·NID |
+| per-id status bytes | `0x80118550` (`0x800f0028 + 0x28528`) | `0x801b4000` | NID |
+| banner cache (ids as u8 pairs) | `0x801b2af0`..`0x801b2b48`, 2-byte entries | `0x801b4400`, 4-byte entries {u16 loaded, u16 requested} | 0x90 |
+| mp3 table | `0x801cc948`, 500 | `0x801b4800`, 1,500 entries | 36,000 B |
+| song-select object W | `0x8011a2b0` (static, parent + 8) | `0x80230000` | W−0x7ff8..W+0x6ef0 |
+| W card grades (12 B per id) | W+0xca1 | W−12·(NID+8) | |
+| W card scores (48 B per id) | W+0x1850 | below the grades | |
+| W song list / seen / flag (s16) | W+0x20a / +0x478 / +0x6e6 | W+0x48f0.. | 2·C each |
+| W edit counts / BA8 (u8) | W+0x478c / +0xba8 | after them | C each |
+| `FUN_8007ebc4` sort keys, groups | stack `int[312]`, `int[250]` | in W's tail | 4·C each |
+| `FUN_800a8008`, `FUN_800a8334` lists | stack `s16[252]` (1 and 3) | frames grown to 2·NID per list | |
+
+C = NID + 64, rounded up to 8 (display values reach NID + 2 + 29). The old object region
+`0x8011a2b0` is left to the other sub-screens that share the parent (only state 4, song select,
+passes W; its entry `FUN_80027b9c`, update `FUN_8002709c` and exit `FUN_80027c6c` now load
+`lui a0, 0x8023` instead of `addiu a0, s0, 8`). With W's old 0x954..0x48ec arrays gone, the
+display list at W+0x18 has room for 1,182 entries.
+
+The maximum is set by the card arrays below W: 60 bytes per id slot must fit between the mdb
+buffer's end (`0x80228000`) and W, and every offset must fit a signed 16-bit immediate. That gives
+NID ≤ 538, so **505 songs**.
+
+### Patched sites (all asserted against their stock words)
+
+| Group | Words | Functions |
+|---|---|---|
+| sentinel and id-bound shifts (`S`/`N` rules: imm ± S) | 87 | `FUN_8007ebc4`, `FUN_8007fa20`, `FUN_8008088c`, `FUN_80081750`, `FUN_80081d44`, `FUN_80082324`, `FUN_80084fb4`, `FUN_800853d8`, `FUN_80085c8c`, `FUN_80087680`, `FUN_800890c0`, `FUN_800896b4`, `FUN_8008b9d0`, `FUN_8008bbd4`, `FUN_8008bdc4`, `FUN_8008bef4`, `FUN_8008c910`, `FUN_80090254`, `FUN_800a78cc`, `FUN_800a7d6c`, `FUN_800a8008`, `FUN_800a8334`, `FUN_800a886c`, `FUN_800a9488`, `FUN_800a94f4`, `FUN_800ba470`, status loops in `FUN_8001fbe0`, `FUN_80025df8` |
+| W pointer and memset size | 5 | `FUN_80027b9c`, `FUN_8002709c`, `FUN_80027c6c`, `FUN_8008bef4` |
+| W array offsets | 52 (+1 list end pointer) | the wheel functions above |
+| `FUN_8007ebc4` stack arrays → W | 10 | |
+| id table, mdb buffer, record cap, Clarity's record-141 store | 28 | `FUN_800a78cc`, `FUN_800a7d6c`, `FUN_800a8008`, `FUN_800a8334`, `FUN_800a886c`, `FUN_800a8968`, `FUN_8003a7d0` |
+| status bytes | 14 | `FUN_8001fbe0`, `FUN_80025df8`, `FUN_800265f0`, `FUN_8007ebc4`, `FUN_800a7d6c` |
+| banner cache u8 → u16 | 78 | `FUN_80094d5c`, `FUN_80094e04`, `FUN_80094f24`, `FUN_80095260`, `FUN_80095508`, `FUN_800957ec`, `FUN_80095a94`, `FUN_80095d08`, `FUN_80095ffc`, `FUN_80096100` |
+| stack frames | 47 | `FUN_800a8008`, `FUN_800a8334` |
+
+Clarity's record-141 store (`0x8003a7e8`) is moved with the mdb buffer when the record order is
+stock, and left alone when `library.patch_program` has already removed it.
+
+Left unchanged on purpose: the course-mode 0xff compares (course numbers 1..0x40 are a different
+value domain), the attract list `FUN_800697a8` (ids 0..248 only), the `save_index`-domain loops in
+`FUN_80033fb4` and `FUN_8004014c`, the card save guard in `FUN_800ad5ec`, and 0xf8..0xfb
+immediates that are graphics constants or addresses (`FUN_8009e66c` and others).
+
+### Library and mdb checks
+
+- `mdb.configure(N)` (called by `build --songcap N`) raises the song-id, record (759) and file
+  size (97,280 B) limits. `free_id` skips the hole. `validate` reports too many songs, ids in the
+  hole and `save_index` values outside 0..248 / ≥ 0x100, and points at `--songcap` when the
+  stock limits are exceeded.
+- `library.plan` allows 1,499 mp3 entries with `--songcap` (499 without), and allocates audio
+  name middles from 1,296 combinations instead of 36.
+- `test --song-id ID` navigates to a song id (for duplicate records).
+
+### MAME result
+
+Runs on 2026-12-19 (`Source/agents/omnimix/`, outside git):
+
+- **505 songs** (`build --songcap 505`): the stock mdb.bin plus 264 duplicate records (same codes,
+  so the same charts and audio, under ids 242..248 and 0x119..0x219, `save_index` ≥ 0x100),
+  72,539 bytes. It installed, booted and reached Select Music. A RAM dump showed the wheel at
+  `0x80230000` holding 177 entries (the filtered list for that mode), 89 of them ids above 248,
+  ending in the shifted extra entry 539 (0x21b = NID + 1). Scrolling highlighted ids 413, 520 and
+  others. `test --song-id 508` highlighted id 508 at stage 1, played it (duplicate of White
+  Lovers), showed CLEARED and the **Result screen**, and went on to stage 2 with the duplicate
+  still listed. The stage history at `0x800f00bc` recorded 508. A second run that picked 508 at
+  stage 2 played it to the end (failed, GAME OVER, as expected with mashed arrows).
+- **248 songs** (`build --songcap 248`, stock library, NID 281): `test --song ichi` highlighted
+  id 2 and played 1998 to the Result screen, then reached stage 2's Select Music. A plain
+  `play.lua` boot ran the attract loop (demo play, rankings, unlock status) without problems.
+- Boot took about 30 s longer with 505 songs than with the stock library (not investigated;
+  navigation runs used a coin time of 190 s instead of 110 s).
+- Not verified: card score saving with the patch, and real hardware.
+
 ## Recommended approach
 
 1. **Libraries of up to 248 songs need no code patch.** Give each song a unique id 1..248 and a
@@ -167,15 +263,9 @@ The patched build was installed with `install.lua`, power cycled, and run with
    added freely (it removes the 499-entry limit).
 3. Watch the preview budget. Once the preview total gets near 18 MB, give `mp3_tab` byte 14
    several priority levels so that previews drop gradually instead of all at once.
-4. **Omnimix (more than 248):** treat it as a project. Use a real assembler workflow (armips or
-   similar, with symbols from the Ghidra project) instead of word patches. Steps:
-   - Relocate the id table, the status bytes, both wheel arrays and the list object into
-     `0x80210400`–`0x80238000`, and the mdb buffer too if more than about 300 songs.
-   - Raise the 0xf9 bounds and the 400-record cap, and renumber the wheel sentinels.
-   - Give the 252/250-entry stack arrays static buffers.
-
-   Then decide what songs with ids ≥ 256 lose: popularity counts and edits (both already
-   guarded). Per-song RAM is about 180 bytes, so about 600 songs fit in the 159 KB region.
+4. **Omnimix (more than 248):** build with `--songcap N`. Songs with ids above 248 don't save
+   card scores, play counts or edits. Previews: with more than about 300 preloaded previews the
+   preview cache overflows (below), so give extra songs' previews a lower preload priority.
 5. **Flash is the next limit.** It takes about 74 KB per song: 39 KB background, 21 KB banner,
    5 KB chart, 9 KB small images. The onboard image has 1.3 MiB free and the card 10.5 MiB, so
    about 160 more songs fit: about 400 in total. Beyond that:
@@ -185,10 +275,20 @@ The patched build was installed with `install.lua`, power cycled, and run with
 
 ## Risks
 
-- Id expansion touches the song wheel's object layout, and that object (`param_1` of
-  `FUN_8007ebc4`, more than 0x48ac bytes) is shared by about 10 functions. A missed access
-  corrupts memory silently.
-- Byte-sized song id storage hasn't been ruled out (course data, link play, card formats).
+- `idcap` was found by static analysis (immediate scans, constant propagation over every
+  function, reading the wheel functions). A missed access to a moved array or a missed sentinel
+  compare would corrupt memory or misdraw silently. MAME exercised only one path (below).
+- Not exercised with the patch: course / Nonstop / Oni modes (their 0xff filler was left alone on
+  purpose), edit mode, double play, card play, link play, the test menu's song lists, sorting
+  options other than the default, and the attract list (it stays limited to ids ≤ 248).
+- Byte-sized song id storage outside the banner cache hasn't been ruled out (course data, link
+  play). Card formats are untouched: ids above 248 are rejected by the card save.
+- Songs with `save_index` ≥ 0x100: the edit-directory and play-count paths are guarded, but
+  `FUN_800ab3a0` and the copy-to-card path in `FUN_8003f1d0` are not; they are believed to be
+  reached only after a guarded lookup (inferred, not tested).
+- The W object's card arrays use `0x80228000`–`0x80230000`, and with 505 songs reach its bottom.
+  The free-RAM survey covers only attract, song select and gameplay.
+- A real omnimix needs more than 300 preloaded previews: see the preview cache row above.
 - Free-RAM evidence comes from one emulated session. Untested modes may use
   `0x80210400`–`0x80238000` through a computed pointer (no static reference was found).
   Real hardware RAM isn't zeroed at power-on. The relocated mp3 table doesn't depend on that,
@@ -212,7 +312,10 @@ The patched build was installed with `install.lua`, power cycled, and run with
   - the Clarity record-141 poke
   - the survey regions
   - the patched program booting and playing in MAME
-- **Derived:** the 248-song level-0 limit, the 499-entry mp3 limit, the preview-budget cliff,
+  - with `idcap`: a 505-song build (stock songs plus 264 duplicate records) booting, the wheel
+    holding ids above 248 and the shifted sentinel, a song with id 508 selected and played, and a
+    248-song patched build playing to the result screen with `test --song`
+- **Derived:** the 505-song idcap maximum (RAM layout),, the 499-entry mp3 limit, the preview-budget cliff,
   the per-song flash cost and the about-400-song flash limit.
-- **Inferred:** the size estimate for the id-expansion patch, `0x801fd000` being loader
+- **Inferred:** that `idcap`'s site list is complete for the modes not run in MAME, `0x801fd000` being loader
   leftovers, the regions to avoid, and the per-song RAM cost.

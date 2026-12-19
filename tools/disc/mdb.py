@@ -76,6 +76,34 @@ MAX_SONG_ID = 248              # id -> record table has 0xf9 entries (ids 0..248
 MAX_SAVE_INDEX = 248           # +0x16 is iterated 0..0xf8 by the card/edit code
 MAX_FILE_SIZE = 0xC800         # buffer 0x801b2f58..0x801bf758 (path prefix lives right after)
 
+# With tools/patch/idcap.py applied (build --songcap N) the limits grow; configure() sets them.
+SONGCAP = None                 # None: stock program
+ID_HOLE = range(0xF9, 0x119)   # with idcap: ids the library never assigns (old wheel sentinels)
+CARD_SAVE_INDEX = 248          # save_index 0..248: card slots; songs past them get >= 0x100,
+EXTRA_SAVE_INDEX = 0x100       # ... which play counts / edit data skip (guarded < 0x100)
+_STOCK_LIMITS = (MAX_RECORDS, MAX_SONG_ID, MAX_SAVE_INDEX, MAX_FILE_SIZE)
+
+
+def configure(songcap=None):
+    """Set the limits for a program patched by idcap.py for `songcap` songs (None: stock)."""
+    global SONGCAP, MAX_RECORDS, MAX_SONG_ID, MAX_SAVE_INDEX, MAX_FILE_SIZE
+    SONGCAP = songcap
+    if songcap is None:
+        MAX_RECORDS, MAX_SONG_ID, MAX_SAVE_INDEX, MAX_FILE_SIZE = _STOCK_LIMITS
+        return
+    nid = max(songcap, 248) + 33                    # idcap.songs_to_nid
+    MAX_SONG_ID = nid - 1
+    MAX_SAVE_INDEX = 0x7FFF
+    MAX_FILE_SIZE = 0x80228000 - 0x80210400         # idcap.MDB..MDB_END
+    MAX_RECORDS = MAX_FILE_SIZE // RECORD - 1
+
+
+def song_ids():
+    """Ids a song may use under the current limits, in allocation order."""
+    if SONGCAP is None:
+        return range(1, MAX_SONG_ID + 1)
+    return [i for i in range(1, MAX_SONG_ID + 1) if i not in ID_HOLE]
+
 
 @dataclass
 class Record:
@@ -201,11 +229,20 @@ class Mdb:
     # ---- editing
     def free_id(self):
         used = {r.id for r in self.songs()}
-        return next(i for i in range(1, MAX_SONG_ID + 1) if i not in used)
+        free = next((i for i in song_ids() if i not in used), None)
+        if free is None:
+            raise ValueError(f"no free song id (the program allows {len(song_ids())} songs; "
+                             "build --songcap raises it)")
+        return free
 
     def free_save_index(self):
         used = {r.save_index for r in self.songs()}
-        return next(i for i in range(0, MAX_SAVE_INDEX + 1) if i not in used)
+        free = next((i for i in range(0, CARD_SAVE_INDEX + 1) if i not in used), None)
+        if free is None and SONGCAP is not None:     # past the card: scores/edits not saved
+            free = next(i for i in range(EXTRA_SAVE_INDEX, MAX_SAVE_INDEX + 1) if i not in used)
+        if free is None:
+            raise ValueError("no free save_index")
+        return free
 
     def free_series_id(self, start=1000):
         used = {r.series_id for r in self.songs()}
@@ -253,14 +290,20 @@ class Mdb:
         if len(self.records) > MAX_RECORDS:
             errs.append(f"{len(self.records)} records > {MAX_RECORDS}")
         songs = self.songs()
-        for name, key, lo, hi in (("id", "id", 1, MAX_SONG_ID),
-                                  ("save_index", "save_index", 0, MAX_SAVE_INDEX)):
+        ids, hint = set(song_ids()), "" if SONGCAP else " (build --songcap raises the limit)"
+        if len(songs) > len(ids):
+            errs.append(f"{len(songs)} songs > {len(ids)}{hint}")
+        save_ok = lambda v: 0 <= v <= CARD_SAVE_INDEX or (SONGCAP is not None and EXTRA_SAVE_INDEX <= v <= MAX_SAVE_INDEX)
+        for name, key, ok, rng in (("id", "id", lambda v: v in ids,
+                                    "1..248" + (f", {ID_HOLE.stop}..{MAX_SONG_ID}" if SONGCAP else "")),
+                                   ("save_index", "save_index", save_ok,
+                                    "0..248" + (f", {EXTRA_SAVE_INDEX}.." if SONGCAP else ""))):
             vals = [getattr(r, key) for r in songs]
             if len(set(vals)) != len(vals):
                 errs.append(f"duplicate {name}")
-            bad = [r.code for r in songs if not lo <= getattr(r, key) <= hi]
+            bad = [r.code for r in songs if not ok(getattr(r, key))]
             if bad:
-                errs.append(f"{name} out of range {lo}..{hi}: {bad}")
+                errs.append(f"{name} out of range {rng}{hint}: {bad[:8]}{' ...' if len(bad) > 8 else ''}")
         ser = [r.series_id for r in songs]
         if len(set(ser)) != len(ser):
             errs.append("duplicate series_id")

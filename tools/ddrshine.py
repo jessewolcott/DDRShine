@@ -240,6 +240,12 @@ def cmd_build(args):
     import library
     from ddrfs import khash
     ws, out = args.workspace, args.out
+    if args.songcap is not None:
+        sys.path.insert(0, os.path.join(REPO, "tools", "patch"))
+        import idcap
+        nid = idcap.songs_to_nid(args.songcap)
+        idcap.Layout(nid)                                   # fails early if it doesn't fit
+        library.mdbmod.configure(args.songcap)
     manifest = json.load(open(os.path.join(ws, "manifest.json")))
     os.makedirs(out, exist_ok=True)
     imgs = {0: bytearray(open(os.path.join(ws, "base", "8GP"), "rb").read()),
@@ -363,6 +369,9 @@ def cmd_build(args):
     if args.unlocks == "stock":
         library.patch_unlocks(imgs[0])
         report["changed"].append("program: Clarity's unlock-all disabled (Extreme's unlock progression)")
+    if args.songcap is not None:
+        n, m = idcap.apply(imgs[0], nid)
+        report["changed"].append(f"program: song cap {idcap.nid_to_songs(nid)} (idcap {n} words, mp3 table {m})")
     ck_off = ck_entry["sector"] * SECTOR
     old_ck = bytes(imgs[0][ck_off:ck_off + ck_entry["size"]])
     checksum.regenerate(imgs[0], bytes(imgs[1]), old_ck, ck_off)
@@ -470,12 +479,16 @@ def cmd_test(args):
     env.update(DDRS_TEST_HOLD="8", DDRS_STOP=str(args.seconds), DDRS_SHOT_EVERY=os.environ.get("DDRS_SHOT_EVERY", "15"))
     script = os.path.abspath(args.script) if args.script else os.path.join(lua, "play.lua")
     extra = ["-wavwrite", os.path.join(out, "play.wav")] if args.wav else []
-    if args.song:
+    if args.song or getattr(args, "song_id", None):
         import mdb as mdbmod
         from ddrfs import FlashFS
-        rec = mdbmod.parse(FlashFS(os.path.join(out, "8GP"), os.path.join(out, "8C")).read("data/mdb/mdb.bin")).find(args.song)
+        m = mdbmod.parse(FlashFS(os.path.join(out, "8GP"), os.path.join(out, "8C")).read("data/mdb/mdb.bin"))
+        if args.song:
+            rec = m.find(args.song)
+        else:
+            rec = next((r for r in m.songs() if r.id == args.song_id), None)
         if rec is None:
-            raise SystemExit(f"{args.song} isn't in this build")
+            raise SystemExit(f"{args.song or args.song_id} isn't in this build")
         env.update(DDRS_TARGET_ID=str(rec.id))
         script = os.path.join(lua, "navigate.lua") if not args.script else script
         for k, v in (("DDRS_COIN_AT", "110"), ("DDRS_START_EVERY", "3"), ("DDRS_START_UNTIL", "138"),
@@ -557,6 +570,8 @@ def main():
                    help="build even if the previews no longer fit the preload cache (for measurements)")
     b.add_argument("--unlocks", choices=("all", "stock"), default="all",
                    help="all: Clarity's everything-unlocked (default); stock: Extreme's play-count unlocks")
+    b.add_argument("--songcap", type=int, metavar="N",
+                   help="patch the program for up to N songs (248..505; tools/patch/idcap.py)")
     lb = sub.add_parser("library", help="list / add / remove / keep (undo a stock removal) / refresh / restore songs")
     lb.add_argument("action", choices=["list", "add", "remove", "keep", "refresh", "restore"])
     lb.add_argument("items", nargs="*", help="StepMania song folders (add) or song codes")
@@ -568,6 +583,7 @@ def main():
     t.add_argument("--out", default=DEFAULT_OUT)
     t.add_argument("--seconds", type=int, default=240)
     t.add_argument("--song", help="select and play this song code (uses navigate.lua)")
+    t.add_argument("--song-id", type=int, help="like --song, by song id (e.g. a duplicate record)")
     t.add_argument("--wav", action="store_true", help="record the play boot's audio to <out>/play.wav")
     t.add_argument("--script", help="Lua script for the play boot (default tools/mame/lua/play.lua)")
     a = p.parse_args()
