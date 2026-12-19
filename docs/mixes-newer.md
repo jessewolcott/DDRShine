@@ -194,10 +194,10 @@ All MAME evidence is under `Source/agents/newmix/` (not in git). The workspace c
 | euromix2 | cott COTTON-EYE JOE | 242 | `test_cott.txt`, `snap_cott/`, `play_cott.wav` |
 | 5th (bonus) | byeb BYE BYE BABY BALLOON | 244 | `test_byeb.txt`, `snap_byeb/` |
 
-**Series bit:** in the first run, HOT LIMIT carried 5thMIX's series bit (0x200) and never
-appeared on the wheel, so navigation timed out. With 0x100 ("new in EXTREME") it appeared. The
-importer now always sets 0x100 and records the origin bit as `series_origin` in import.json. Why the
-older bits hide a song is not known: probably a series filter or an unlock rule.
+**Series bits:** HOT LIMIT with 0x2000 didn't come up in the first run, but stock 5thMIX songs carry
+0x2000 and show, so the bit doesn't hide songs. The scroll most likely didn't reach the 5thMIX
+group before the select timer ran out. Imported songs now carry their origin bit (below). Not yet
+verified in MAME: a sort-by-version screenshot (`navigate.lua` can't switch the sort).
 
 **Synctest** (`tools/synctest.py`, single/beginner):
 
@@ -206,23 +206,78 @@ older bits hide a song is not known: probably a series filter or an unlock rule.
 - cott (flagged: onset −201 ms): residual 20 ms, Result **grade C, 88 GREAT, all SLOW**, 0 miss
   (`runs/sync_cott.txt`, `runs/snap_sync_cott/play_0087.png`). The stock calibration song gets all
   MARVELOUS with the same latency. COTTON-EYE JOE is playable but late by roughly 30–80 ms:
-  either the old chart convention (tempo starting at (0, t > 0), negative positions) or that
-  song's audio offset. Not fixed. See the open questions.
+  OLDMIX measured the same thing on 3rd-era songs (`docs/mixes-older.md`, "Sync"): with
+  untagged arcade MP3s the game's clock runs about 50 ms ahead of stock, and the exports' steps sit
+  about 55 ms later, so the two cancel. A C at synctest's 50 ms latency is then not a chart
+  error.
+
+**Boot limit (more important than the file table):** builds with 30 or more imported songs hang at
+BOOT CHECK: b30 (1,791 flash files; both `--songcap 300` and 400), b40 (1,841) and b81 (2,046,
+322 songs). b5 (1,666 files) boots and plays. Ruled out: the songcap value, card data past 28 MB
+(b30 ends at 0x1BDF1B1) and mdb.bin size (idcap moves that buffer). Open: an entry limit between 1,666
+and 1,791 (b30's table plus its end entry is exactly 0x7000 bytes, so a boot-time copy into a
+0x7000-byte buffer would fit), or one bad song among b30's 25 extra songs. The importer's default
+limit is therefore 1,666 files (`DDRS_FILE_LIMIT` overrides it). That leaves room for **5 new
+songs** until FILETABLE lands.
 
 **Full build:** the build with all 134 songs refuses (2,311 flash files; see the limit above).
 The reduced set `src/workspace/library.81.json` (81 new songs: all of euromix2, max2 and max, plus
 24 each from 5th and 4thplus) builds as `b81` (`--songcap 400`): **322 songs**, 330 mdb records,
 ids up to **354** (74 ids above 248). `ddrshine.iso` is **838 MB**, `ddrshine.chd` 759 MB, and the
 flash images are full size (16 MB 8GP, 32 MB 8C).
-OPERATOR (id 354, the highest) played in MAME: see `runs/test81_oper.txt`.
+That build hangs at BOOT CHECK (see above), so ids past 248 were not played.
+
+## Fill order, limits and version folders (`library add-mix`)
+
+- **Roots:** give every export root in one call, e.g. `library add-mix <newmix>/export
+  <oldmix>/export <earlymix>/export`. Dedupe and fill order then span all of them. Spin-offs
+  (dr, dct) are included by default; `--exclude-from-mix` leaves mixes out.
+- **Fill order:** mainline newest first (by `mix_order`), then Solo, then spin-offs. Songs are added
+  until a limit is reached. Each left-out song is listed with its reason in mix-import-report.txt.
+  The limits:
+  - the song cap: `--max-songs`, default 505;
+  - flash files: 5 per song, up to 1,666 (see above);
+  - PC card space: 32 MB less the stock files. The estimate is the export's chart plus half its
+    PNG bytes, sector-rounded.
+- **Origin bit** (`mdb.SERIES_BITS`, `mix_import.origin_bit`): from the song's first mainline mix
+  among all its exported versions, by `int(mix_order)`:
+  - 3rdMIX PLUS, 3rd Korea and EuroMix → 3rdMIX (0x800);
+  - 4thMIX PLUS → 4thMIX (0x1000);
+  - EuroMix2 → MAX2 (0x8000).
+
+  Songs found only in Solo get "DDR Solo" (0x20000). Songs only in the spin-offs (Disney's Rave,
+  Dreams Come True) get 0x400000, the "Konami game" folder (TwinBee, feeling of love): Konami
+  titles outside the DDR series. 1stMIX and 2ndMIX songs exported only from 3rd-era mixes get
+  3rdMIX, since no 1st or 2nd export exists. "New in EXTREME" (0x100) is no longer set on mix
+  imports.
+- **Dry run over all exports** (`Source/agents/newmix/dryrun-all-report.txt/.json`): 793 versions,
+  367 distinct songs, **203 new** after dedupe. By mix:
+
+  | mix | new songs |
+  |---|---|
+  | 5th | 63 |
+  | 4thplus | 38 |
+  | dr | 20 |
+  | euromix2 | 18 |
+  | solo2000 | 18 |
+  | dct | 12 |
+  | max2 | 11 |
+  | 3rdkorea | 11 |
+  | euromix1 | 8 |
+  | max | 4 |
+
+  At the 1,666-file limit, 5 fit (all euromix2) and 198 are left out by "flash file table". At
+  2,047 entries, 81 would fit.
 
 ## Open questions
 
 - **Sync of old charts:** cott plays all-GREAT SLOW. Next step: synctest a song whose old chart
   has tempo (0, 0) against one with (0, t), then decide whether the importer should normalize
   (shift positions by t and prepend a lead-in segment).
-- **Series bits** 0x200–0x8000 hide songs on the wheel (see above).
+- **Boot hang** above 1,666 flash files: cause not found (see above).
+- **Version folders:** origin bits are set; the sort-by-version screen is not yet checked in MAME.
 - **Movies:** clips from older mixes aren't in Extreme's 354-name table. They are replaced by
   popular stock clips until a program patch adds names.
 - **MAX ratings** are estimated from the radar values (51% exact, 95% within 1 foot).
-- **File table:** 2,047 entries cap the omnimix at about 81 new songs (see above).
+- **File table:** 2,047 entries would cap the omnimix at about 81 new songs, and the boot hang
+  caps it lower (see above).

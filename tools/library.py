@@ -291,7 +291,7 @@ def plan(ws, mp3_tab_bytes):
                             bpm_min=meta["bpm_display"][0], bpm_max=meta["bpm_display"][1],
                             title=meta["title"], title_alt=meta.get("title_alt") or meta["title"])
         if P.id == "extreme":
-            rec.flags |= meta.get("series_flag", P.new_flags)   # colour class "new in EXTREME"
+            rec.flags |= meta.get("series_flag", P.new_flags)   # version folder: origin bit (mix imports) or "new in EXTREME"
             if meta.get("long"):
                 rec.flags |= mdbmod.F_LONG
         else:
