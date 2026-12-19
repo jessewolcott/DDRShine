@@ -126,6 +126,103 @@ Songs Extreme has are skipped; among mixes the newest version is kept (`mix_orde
 (`<workspace>/mix-import-report.txt`) lists every decision, and for skipped songs the chart
 differences against Extreme's version (they're mostly the same steps 5 measures earlier).
 
+## Limit: the flash file table (blocks the full omnimix)
+
+Every imported song adds **5 flash files** (`all.csq`, `_th.tim`, `_ta.tim`, `_nm.tim`,
+`_bk.cmt`). The stock 8GP has **1,641** table entries. The game reads at most **2,047**, so about
+**81 new songs** fit (1,641 + 81 × 5 = 2,046), for **322 songs** in all. All 134 new songs from
+the five newer mixes need 2,311 entries. (The earlier 505-song cap test reused stock files, so it
+never hit this.)
+
+**Where the build refuses** (observed): `tools/ddrshine.py` build step 2, `if len(files) >= 0x800:
+raise SystemExit("... flash files; the file table holds 2047")`. `len(files)` = the manifest's
+entries + `Plan.add_files` - `Plan.remove_files`. The table is written in step 4 at `TABLE_START`
+(sorted by hash, all-zero end entry).
+
+**The loader** (observed in `Source/work/game_8gp.c`):
+
+- `FUN_8002b0c0(0x1fc8)` (called from line ~14680): `FUN_8002ae58(param_1, 0x10, &DAT_80142be0, 0)`
+  reads **16 flash sectors (0x8000 bytes = 2,048 entries)** from onboard sector `0x1fc8`
+  (byte `0xFE4000`, `ddrfs.TABLE_START`) into RAM at **`0x80142be0`**, then counts entries until an
+  all-zero one, stopping at **`0x7ff`**; the count goes to `DAT_800d8d2c`.
+- `FUN_8002abe4` (line ~13048) is the lookup: a search over `DAT_80142be0` using the count
+  `DAT_800d8d2c` (u32 hash at +0, then sector/device at +4, flags at +8, size at +0xc).
+- The 14 references, all in those two functions: game_8gp.c lines 13048, 13055, 13059, 13061
+  (`&DAT_80142bec`), 13062 (`&DAT_80142be4`), 13067 (`&DAT_80142be8`) in `FUN_8002abe4`; 13231,
+  13232, 13233, 13234, 13236, 13238, 13240, 13246 in `FUN_8002b0c0`. Other accesses could go
+  through computed pointers the decompiler didn't name: check the assembly for `0x8014`/`0x2be0`
+  pairs too.
+- The RAM after the buffer (`0x80142be0 + 0x8000 = 0x8014abe0`) is in use (the unlock mask is at
+  `0x8014ba9c`), so a bigger table needs the buffer moved to free RAM (the song-cap patch moved
+  other arrays to `0x80230000`; see song-cap.md for what is free).
+
+**Flash space** (observed in the stock 8GP): the table occupies `0xFE4000`–`0xFEA690`;
+`0xFEC000`–`0xFF0000` is all `0xFF` (16 KB, room for 1,024 more entries if the table grows in
+place to 3,072 entries = 0x18 sectors); `0xFF0000`–`0xFF14CC` holds other 16-byte records
+(starting `14ff1700 e2a0c600 …`; unidentified, keep it); `0xFF4000`–`0x1000000` is all `0xFF`.
+3,071 entries would allow (3,071 − 1,641) / 5 = **286 new songs** (527 total, past the 505 cap).
+
+**Test set for a raised limit:** the private workspace `Source/agents/newmix/src/workspace` with
+`library.full.json` copied to `library.json` (all 134 new songs; 2,311 entries) and
+`build --songcap 400`. It must build, boot, and `test --song-id` must reach the last ids.
+
 ## Verified
 
-(filled in below)
+All MAME evidence is under `Source/agents/newmix/` (not in git). The workspace copy is
+`src/workspace` (`DDRSHINE_SOURCE=Source/agents/newmix/src`).
+
+**Extraction** (`newer.py export`): 517 song versions exported (4thplus 150, 5th 122, max 42, max2
+135, euromix2 68). After dedupe, 298 distinct songs, of which **134 are not in Extreme**: 4thplus 38,
+5th 63, euromix2 18, max2 11, max 4. All 134 import with check PASS (`library add-mix`; report
+`src/workspace/mix-import-report.full.txt`).
+
+**Stock build unchanged** after the merge with the mix profiles: an empty library still gives
+4,154 bytes of difference in 8GP and an identical 8C.
+
+**One song per mix, played to the Result screen** (`b5`, `--songcap 300`, 5 imported songs;
+`test --song <code> --wav`, `DDRS_RIGHT_EVERY=0.4`). In every run the target was highlighted
+(`ddrshine: song N highlighted`), the song was played, and the 2nd-stage select followed.
+`newer_audiocheck.py` found the song's own preview (streamed, priority 0xFF) and full track in
+`play.wav`, with correlation scores of 0.86–0.99:
+
+| mix | song | id | evidence (`runs/`) |
+|---|---|---|---|
+| 4thplus | boom BOOM BOOM DOLLAR | 246 | `test_boom.txt`, `snap_boom/`, `play_boom.wav` |
+| 5th | hotl HOT LIMIT | 245 | `b5/hotl_sheet.png` (Result screen), `b5/play_hotl.wav` |
+| max | then FLASH IN THE NIGHT | — | imported after the merge (check PASS); not played |
+| max2 | drif DRIFTING AWAY | 243 | `test_drif.txt`, `snap_drif/`, `play_drif.wav` |
+| euromix2 | cott COTTON-EYE JOE | 242 | `test_cott.txt`, `snap_cott/`, `play_cott.wav` |
+| 5th (bonus) | byeb BYE BYE BABY BALLOON | 244 | `test_byeb.txt`, `snap_byeb/` |
+
+**Series bit:** in the first run, HOT LIMIT carried 5thMIX's series bit (0x200) and never
+appeared on the wheel, so navigation timed out. With 0x100 ("new in EXTREME") it appeared. The
+importer now always sets 0x100 and records the origin bit as `series_origin` in import.json. Why the
+older bits hide a song is not known: probably a series filter or an unlock rule.
+
+**Synctest** (`tools/synctest.py`, single/beginner):
+
+- hotl: residual 20 ms (`runs/sync_hotl.txt`). The judgments weren't kept: the snapshots were
+  overwritten by the next run.
+- cott (flagged: onset −201 ms): residual 20 ms, Result **grade C, 88 GREAT, all SLOW**, 0 miss
+  (`runs/sync_cott.txt`, `runs/snap_sync_cott/play_0087.png`). The stock calibration song gets all
+  MARVELOUS with the same latency. COTTON-EYE JOE is playable but late by roughly 30–80 ms:
+  either the old chart convention (tempo starting at (0, t > 0), negative positions) or that
+  song's audio offset. Not fixed. See the open questions.
+
+**Full build:** the build with all 134 songs refuses (2,311 flash files; see the limit above).
+The reduced set `src/workspace/library.81.json` (81 new songs: all of euromix2, max2 and max, plus
+24 each from 5th and 4thplus) builds as `b81` (`--songcap 400`): **322 songs**, 330 mdb records,
+ids up to **354** (74 ids above 248). `ddrshine.iso` is **838 MB**, `ddrshine.chd` 759 MB, and the
+flash images are full size (16 MB 8GP, 32 MB 8C).
+OPERATOR (id 354, the highest) played in MAME: see `runs/test81_oper.txt`.
+
+## Open questions
+
+- **Sync of old charts:** cott plays all-GREAT SLOW. Next step: synctest a song whose old chart
+  has tempo (0, 0) against one with (0, t), then decide whether the importer should normalize
+  (shift positions by t and prepend a lead-in segment).
+- **Series bits** 0x200–0x8000 hide songs on the wheel (see above).
+- **Movies:** clips from older mixes aren't in Extreme's 354-name table. They are replaced by
+  popular stock clips until a program patch adds names.
+- **MAX ratings** are estimated from the radar values (51% exact, 95% within 1 foot).
+- **File table:** 2,047 entries cap the omnimix at about 81 new songs (see above).

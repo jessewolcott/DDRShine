@@ -25,10 +25,31 @@ import tim  # noqa: E402
 
 ART = (("th", "_th.tim", "banner.png", (256, 80)), ("ta", "_ta.tim", "banner_small.png", (128, 40)),
        ("nm", "_nm.tim", "title.png", (192, 32)), ("bk", "_bk.cmt", "bg.png", (320, 240)))
-# Extreme's series bits (mdb.SERIES_BITS) by origin. Recorded as series_origin only: in MAME an
-# imported song with an older mix's bit (0x200-0x8000) never showed on the song wheel, and with
-# 0x100 ("new in EXTREME") it did (2026-12-19, HOT LIMIT, b5 build). Cause not found.
+# Extreme's series bits (mdb.SERIES_BITS): the version folder an imported song is sorted into.
+# Mainline: the song's first mainline mix (int(mix_order): 3rd PLUS, 3rd Korea and EuroMix -> 3rdMIX,
+# 4th PLUS -> 4thMIX, EuroMix2 -> MAX2). Solo -> "DDR Solo". Spin-offs (Disney's Rave, Dreams Come
+# True) -> 0x400000, the "Konami game" folder (TwinBee, feeling of love): Konami titles outside the
+# DDR series.
 SERIES = {1: 0x200, 2: 0x400, 3: 0x800, 4: 0x1000, 5: 0x2000, 6: 0x4000, 7: 0x8000}
+SOLO_BIT, SPINOFF_BIT = 0x20000, 0x400000
+SOLO = {"solo2000", "solobass", "solo"}
+FILES_PER_SONG = 5                  # all.csq, _th.tim, _ta.tim, _nm.tim, _bk.cmt
+FILE_TABLE_MAX = 0x7FF              # FUN_8002b0c0 reads at most 2047 entries (docs/mixes-newer.md)
+FILE_LIMIT = int(os.environ.get("DDRS_FILE_LIMIT", "1666"))   # most flash files a build is known to boot
+                                    # with (b5); 1,791 hung at BOOT CHECK. Raise when FILETABLE lands.
+
+
+def mix_class(mix):
+    """Fill priority class: 0 mainline, 1 Solo, 2 spin-off."""
+    return 2 if mix in SPINOFFS else 1 if mix in SOLO else 0
+
+
+def origin_bit(versions):
+    """Series bit from all versions of a song [meta]: its first mainline mix, else Solo, else spin-off."""
+    main = [m["mix_order"] for m in versions if mix_class(m["mix"]) == 0]
+    if main:
+        return SERIES.get(int(min(main)), 0x8000)
+    return SOLO_BIT if any(mix_class(m["mix"]) == 1 for m in versions) else SPINOFF_BIT
 # Audio budget (tools/remaster.py: the I/O board preload cache holds every preloaded preview plus
 # the largest full track). Mix songs' previews are streamed like full tracks (not preloaded), so
 # the stock previews keep their room; a full track may then be up to about 2.4 MB.
@@ -45,8 +66,8 @@ SPINOFFS = {"dr", "dct"}
 
 def find_exports(root, mixes=None, exclude=None):
     """[(meta, folder)] for every song under an export root, a mix folder or a song folder.
-    mixes: only these mix ids; otherwise every mix except `exclude` (default: the spin-offs)."""
-    exclude = SPINOFFS if exclude is None else set(exclude)
+    mixes: only these mix ids; otherwise every mix except `exclude`."""
+    exclude = set(exclude or ())
     out = []
     for dirpath, dirs, files in os.walk(root):
         if "meta.json" in files:
@@ -108,7 +129,9 @@ def choose(exports, stock, prefer="newest", include_stock=False, existing=()):
         g.sort(key=lambda x: x[0]["mix_order"], reverse=(prefer == "newest"))
         meta, d = g[0]
         others = [f"{m['mix']}/{m['code']}" for m, _ in g[1:]]
-        dec = dict(title=meta["title"], pick=f"{meta['mix']}/{meta['code']}", others=others)
+        dec = dict(title=meta["title"], pick=f"{meta['mix']}/{meta['code']}", others=others,
+                   series=origin_bit([m for m, _ in g]))
+        meta = dict(meta, _series=dec["series"])
         st = next(((c, t) for c, t in stock if same_song(meta["code"], meta["title"], c, t)), None)
         if (meta["mix"], meta["code"]) in existing or any((m["mix"], m["code"]) in existing for m, _ in g):
             dec["action"] = "skip: already imported"
@@ -118,10 +141,18 @@ def choose(exports, stock, prefer="newest", include_stock=False, existing=()):
         else:
             dec["action"] = "add" + (f" (Extreme also has {st[0]})" if st else "")
             chosen.append((meta, d))
+            dec["_chosen"] = len(chosen) - 1
         near = [c for c, t in stock if not st and norm_base(t) == norm_base(meta["title"]) and norm_base(t)]
         if near:
             dec["near_extreme"] = near
         decisions.append(dec)
+    # fill order: mainline newest first, then Solo, then spin-offs
+    order = sorted(range(len(chosen)), key=lambda i: (mix_class(chosen[i][0]["mix"]), -chosen[i][0]["mix_order"],
+                                                     chosen[i][0]["mix"], chosen[i][0]["code"]))
+    for dec in decisions:
+        if "_chosen" in dec:
+            dec["_chosen"] = order.index(dec.pop("_chosen"))
+    chosen = [chosen[i] for i in order]
     return chosen, decisions
 
 
@@ -335,7 +366,7 @@ def convert(ws, entry, template="radu"):
                artist=meta.get("artist", ""),
                ratings={st: {sl: f for sl, f in v.items() if sl != "beginner"} for st, v in meta["ratings"].items()},
                bpm_display=[meta["bpm_min"], meta["bpm_max"]], kind="mix", mix=meta["mix"],
-               mix_name=meta["mix_name"], mix_code=meta["code"], series_flag=0x100, series_origin=SERIES.get(int(meta["mix_order"])),
+               mix_name=meta["mix_name"], mix_code=meta["code"], series_flag=entry.get("series") or SERIES.get(int(meta["mix_order"]), 0x8000),
                long=bool(meta.get("long")), filled=filled, preview_priority=PREVIEW_STREAMED, onset_lag_ms=round(lag, 1),
                check="PASS" if not problems else "FAIL", problems=problems, warnings=warnings,
                ratings_estimated=meta.get("ratings_estimated", False), source=src)
@@ -363,13 +394,47 @@ def chart_diff(a_path, b_path):
 
 
 # ------------------------------------------------------------------ the library action
+CARD_BYTES = 0x2000000              # the PC card image (8C)
+MAX_SONGS = 505                     # build --songcap's RAM layout limit (docs/song-cap.md)
+
+
+def _sectors(n):
+    return (n + 0x7FF) // 0x800 * 0x800
+
+
+def song_flash_bytes(built):
+    """Card bytes of one built song (uncompressed, sector-rounded: an upper bound)."""
+    return sum(_sectors(os.path.getsize(os.path.join(built, f))) for f in os.listdir(built)
+               if f == "all.csq" or f.endswith((".tim", ".cmt")))
+
+
+def limits(ws, lib, max_songs=MAX_SONGS):
+    """What is left of each limit before the songs already in the library: dict of counts."""
+    import library
+    man = json.load(open(os.path.join(ws, "manifest.json"), encoding="utf-8"))
+    card_end = max(e["sector"] * 0x800 + e["size"] for e in man["files"] if e["device"] == 1)
+    n_songs = sum(1 for r in library.stock_mdb(ws).songs() if r.code not in lib["remove"]) + len(lib["add"])
+    used = 0
+    for a in lib["add"]:
+        b = os.path.join(ws, "library", a["code"], "built")
+        if os.path.isdir(b):
+            used += song_flash_bytes(b)
+    return dict(songs=max_songs - n_songs,
+                files=min(FILE_LIMIT, FILE_TABLE_MAX - 1) - len(man["files"]) - FILES_PER_SONG * len(lib["add"]),
+                card=CARD_BYTES - card_end - used)
+
+
 def add_mix(ws, root, mixes=None, prefer="newest", include_stock=False, dry_run=False, limit=None,
-            codes=None, exclude=None, log=print):
+            codes=None, exclude=None, log=print, max_songs=MAX_SONGS):
+    """Import songs from one or more export roots (root: a path or a list), by priority (mainline
+    newest first, then Solo, then spin-offs) until a limit is reached: the song cap (max_songs), the
+    flash file table, or the PC card's space. Writes mix-import-report.json/.txt."""
     import library
     lib = library.load(ws)
     m = library.stock_mdb(ws)
     stock = [(r.code, r.title) for r in m.songs() if r.code not in lib["remove"]]
-    exports = find_exports(root, mixes, exclude)
+    roots = [root] if isinstance(root, str) else list(root)
+    exports = [x for r in roots for x in find_exports(r, mixes, exclude)]
     if codes:
         exports = [(mt, d) for mt, d in exports if mt["code"] in codes or f"{mt['mix']}/{mt['code']}" in codes]
     existing = [(a.get("mix"), a.get("mix_code")) for a in lib["add"] if a.get("kind") == "mix"]
@@ -386,16 +451,38 @@ def add_mix(ws, root, mixes=None, prefer="newest", include_stock=False, dry_run=
                                                os.path.join(mdb_dir, dec["extreme"], "all.csq"))
             except Exception as e:  # noqa: BLE001
                 dec["chart_diff"] = [f"not compared: {e}"]
-    report = dict(root=os.path.abspath(root), prefer=prefer, include_stock=include_stock,
+    left = limits(ws, lib, max_songs)
+    report = dict(root=[os.path.abspath(r) for r in roots], prefer=prefer, limits_before=dict(left), include_stock=include_stock,
                   mixes=sorted({mt["mix"] for mt, _ in exports}), exports=len(exports),
-                  songs=len(decisions), added=[], decisions=decisions)
+                  songs=len(decisions), added=[], left_out=[], decisions=decisions)
+    # the limits, checked in fill order; the card estimate for a song not yet built is the export's size
+    full = None
+    for i, (meta, d) in enumerate(chosen):
+        need = sum(_sectors(os.path.getsize(os.path.join(d, f))) for f in os.listdir(d)
+                   if f == "all.csq" or f.endswith(".png")) // 2      # PNG -> TIM is ~half; refined after convert
+        full = full or ("song cap" if left["songs"] < 1 else "flash file table" if left["files"] < FILES_PER_SONG
+                        else "PC card space" if left["card"] < need else None)
+        if full:
+            report["left_out"].append(dict(song=f"{meta['mix']}/{meta['code']}", title=meta["title"], reason=full))
+            continue
+        left["songs"] -= 1
+        left["files"] -= FILES_PER_SONG
+        left["card"] -= need
+    keep = len(chosen) - len(report["left_out"])
+    chosen = chosen[:keep]
+    for dec in decisions:
+        if dec.get("_chosen", -1) >= keep:
+            dec["action"] = "left out: " + next(x["reason"] for x in report["left_out"] if x["song"] == dec["pick"])
+        dec.pop("_chosen", None)
+    report["limits_after"] = left
     if not dry_run:
         taken = {r.code for r in m.records} | {a["code"] for a in lib["add"]}
         for meta, d in chosen:
             code = meta["code"] if meta["code"] not in taken and re.fullmatch(r"[a-z][a-z0-9]{3}", meta["code"]) \
                 else library.make_code(meta["title"], taken, ws)
             taken.add(code)
-            entry = dict(code=code, kind="mix", source=os.path.abspath(d), mix=meta["mix"], mix_code=meta["code"])
+            entry = dict(code=code, kind="mix", source=os.path.abspath(d), mix=meta["mix"], mix_code=meta["code"],
+                         series=meta.get("_series"))
             try:
                 out = convert(ws, entry)
             except Exception as e:  # noqa: BLE001
@@ -412,6 +499,7 @@ def add_mix(ws, root, mixes=None, prefer="newest", include_stock=False, dry_run=
               ensure_ascii=False)
     with open(os.path.join(ws, "mix-import-report.txt"), "w", encoding="utf-8") as f:
         f.write(f"mixes: {', '.join(report['mixes'])}\n")
+        f.write(f"room before: {report['limits_before']}; after: {report['limits_after']}\n")
         f.write(f"{len(exports)} exported versions, {len(decisions)} distinct songs, "
                 f"{sum(1 for x in decisions if x['action'].startswith('add'))} to add\n\n")
         for x in decisions:
@@ -420,6 +508,10 @@ def add_mix(ws, root, mixes=None, prefer="newest", include_stock=False, dry_run=
                     + (f"   [near Extreme {x['near_extreme']}]" if x.get("near_extreme") else "") + "\n")
             for dline in x.get("chart_diff", []):
                 f.write(f"{'':62}chart {dline}\n")
+        if report["left_out"]:
+            f.write(f"\nLeft out ({len(report['left_out'])}; fill order: mainline newest first, Solo, spin-offs):\n")
+            for x in report["left_out"]:
+                f.write(f"  {x['song']:18} {x['title'][:40]:40} {x['reason']}\n")
         if report["added"]:
             f.write("\nImported songs and their warnings (sync, art, charts, audio, notes from the export):\n")
             for a in report["added"]:

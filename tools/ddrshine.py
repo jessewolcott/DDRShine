@@ -354,9 +354,11 @@ def cmd_build(args):
         dev, img, n = f["device"], imgs[f["device"]], pages(len(f["stored"]))
         sec = f["sector"]
         if sec is None or any(s in used[dev] for s in range(sec, sec + n)) or \
-                (sec + n) * SECTOR > len(img) or (dev == 0 and sec + n > ONBOARD_RESERVED_FROM):
+                (sec + n) * SECTOR > len(img) or (dev == 0 and sec + n > ONBOARD_RESERVED_FROM) or \
+                (dev == 1 and (sec + n) * SECTOR > (int(os.environ.get("DDRS_CARD_LIMIT", "0"), 0) or len(img))):
             lo = ONBOARD_RESERVED_BELOW if dev == 0 else 0
-            hi = ONBOARD_RESERVED_FROM if dev == 0 else len(img) // SECTOR
+            hi = ONBOARD_RESERVED_FROM if dev == 0 else \
+                min(len(img), int(os.environ.get("DDRS_CARD_LIMIT", "0"), 0) or len(img)) // SECTOR
             new_sec = _allocate(_free_runs(img, used[dev], lo, hi), n)
             if new_sec is None:
                 raise SystemExit(f"{f['path']}: no room for {len(f['stored'])} bytes on the "
@@ -569,14 +571,14 @@ def cmd_library(args):
     elif args.action == "add-mix":
         sys.path.insert(0, os.path.join(HERE, "mixes"))
         import mix_import
-        for root in args.items:
-            rep = mix_import.add_mix(ws, root, mixes=args.from_mix, prefer=args.prefer, include_stock=args.include_stock,
-                                     dry_run=args.dry_run, limit=args.limit, codes=args.only,
-                                     exclude=args.exclude_from_mix)
-            n_add = sum(1 for x in rep["decisions"] if x["action"].startswith("add"))
-            print(f"{rep['exports']} exported versions, {rep['songs']} distinct songs, {n_add} new"
-                  + (" (dry run)" if args.dry_run else f", {len(rep['added'])} imported")
-                  + f"; report: {os.path.join(ws, 'mix-import-report.txt')}")
+        rep = mix_import.add_mix(ws, args.items, mixes=args.from_mix, prefer=args.prefer,
+                                 include_stock=args.include_stock, dry_run=args.dry_run, limit=args.limit,
+                                 codes=args.only, exclude=args.exclude_from_mix, max_songs=args.max_songs)
+        n_add = sum(1 for x in rep["decisions"] if x["action"].startswith("add"))
+        print(f"{rep['exports']} exported versions, {rep['songs']} distinct songs, {n_add} to add, "
+              f"{len(rep['left_out'])} left out by the limits"
+              + (" (dry run)" if args.dry_run else f", {len(rep['added'])} imported")
+              + f"; report: {os.path.join(ws, 'mix-import-report.txt')}")
     elif args.action == "restore":
         library.restore(ws)
         print("library restored to the stock song list")
@@ -612,7 +614,9 @@ def main():
                     help="add-mix: only songs from these mixes (ids from tools/mixes/superdisc.py; repeatable). "
                          "Default: every mix except the spin-offs dr and dct")
     lb.add_argument("--exclude-from-mix", action="extend", nargs="+",
-                    help="add-mix: leave these mixes out (replaces the default exclusion of dr and dct)")
+                    help="add-mix: leave these mixes out")
+    lb.add_argument("--max-songs", type=int, default=505,
+                    help="add-mix: stop at this many songs in all (the build's --songcap; default 505)")
     lb.add_argument("--prefer", choices=("newest", "oldest"), default="newest",
                     help="add-mix: which mix's version of a song to keep")
     lb.add_argument("--include-stock", action="store_true", help="add-mix: also add songs Extreme already has")
