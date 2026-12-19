@@ -34,12 +34,12 @@ MIXES = {
     "max2":      dict(name="DDRMAX2 7thMIX", g="7G", c="7C", key=67, record=108, folder="7TH"),
     "max":       dict(name="DDRMAX 6thMIX", g="6G", c="6C", key=58, record=None, folder="6TH"),
     "5th":       dict(name="DDR 5thMIX", g="5G", c="5C", key=58, record=48, folder="5TH"),
-    "4thplus":   dict(name="DDR 4thMIX PLUS", g="4PG", c="4PC", key=None, record=88, folder="4PL"),  # mdb not encrypted
+    "4thplus":   dict(name="DDR 4thMIX PLUS", g="4PG", c="4PC", key=None, record=44, folder="4PL"),  # mdb not encrypted
     "euromix2":  dict(name="Dancing Stage EuroMIX 2", g="E2G", c="E2C", key=97, record=108, folder="E2"),
-    "3rdplus":   dict(name="DDR 3rdMIX PLUS", g="3PG", c="3PC", key=None, record=None, folder="3PL"),
-    "3rdkorea":  dict(name="DDR 3rdMIX Korea (3KG/3KC; check)", g="3KG", c="3KC", key=None, record=None, folder="3KV"),
-    "euromix1":  dict(name="Dancing Stage EuroMIX (check)", g="E1", c=None, key=None, record=None, folder="E1"),
-    "solo2000":  dict(name="DDR Solo 2000 (check)", g="S2K", c=None, key=None, record=None, folder="S2K"),
+    "3rdplus":   dict(name="DDR 3rdMIX PLUS", g="3PG", c="3PC", key=None, record=None, folder="3PL"),  # GCA22 JA; songs: tools/mixes/older.py
+    "3rdkorea":  dict(name="DDR 3rdMIX Ver.Korea", g="3KG", c="3KC", key=None, record=None, folder="3KV"),  # GN887 KA/KB, aa_mdb
+    "euromix1":  dict(name="Dancing Stage Euro Mix", g="E1", c=None, key=None, record=None, folder="E1"),  # GE936 EA, ea_mdb
+    "solo2000":  dict(name="DDR Solo 2000", g="S2K", c=None, key=None, record=None, folder="S2K"),  # GC905
     # No ddrfs file table: early spin-off engine with a plain-name flash filesystem
     # (tools/mixes/early_iffs.py, songs: tools/mixes/early.py, docs/mixes-early.md).
     "dr":        dict(name="Dancing Stage featuring Disney's Rave", g="DR", c=None, key=None, record=None, folder="DR"),
