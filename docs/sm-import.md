@@ -1,0 +1,103 @@
+# StepMania import
+
+`tools/disc/smimport.py` converts a StepMania song folder (`.sm`, or a simple `.ssc`) into a DDR
+Extreme song: `all.csq`, the four song images and an audio plan. `tools/disc/smcheck.py` checks the
+result on its own. It shares no conversion code with the importer: it re-reads the `.sm`, recomputes
+every note time, decodes the built bytes and compares them note by note. `tools/disc/csq2sm.py`
+exports shipped charts to `.sm` and runs the round-trip test.
+
+```sh
+python tools/disc/smimport.py "Song/Song.sm" --out Source/new/song --code newx   # all.csq, TIMs+PNGs, MP3s, import.json
+python tools/disc/smcheck.py  "Song/Song.sm" Source/new/song                     # PASS/FAIL report
+python tools/disc/csq2sm.py export radu Source/sm/radu                           # shipped chart -> .sm
+python tools/disc/csq2sm.py roundtrip                                            # all 241 songs
+```
+
+From Python, `smimport.convert(path, template=None, ...)` returns the `Csq`, its bytes, the
+images, `AudioPlan(pad, preview_start, ...)`, the video file name from `#BGCHANGES`, the foot
+ratings and display BPM for the mdb record, and the warnings. `write_song()` writes a folder
+shaped like the workspace.
+
+## Mapping
+
+| StepMania | DDR Extreme | Notes |
+|---|---|---|
+| beat *b* | position (*b* + 4K)·1024, snapped to 1/64 measure | K = `measure_shift` (below). All shipped positions are multiples of 64, and Konami's triplets sit at 320/384/640/704 within a beat. 12ths, 24ths, 48ths and 192nds move by up to 1/128 measure (about 8 ms at 150 BPM), with a warning. `grid=1` keeps full resolution, but that's untested in the game. |
+| `#OFFSET`, `#BPMS` | tempo points (position, tick); a tick is 1/150 s | There's a point at position 0 (tick 0, the first sample of the MP3), one at each BPM change and one at the end event. Ticks are rounded, so a note can be off by up to half a tick (3.3 ms). |
+| `#STOPS` | two tempo points at the same position (stop start, stop end) | 23 shipped songs do this. A note on the stop beat is hit before the pause, as in StepMania. |
+| `#DELAYS` | a stop one grid step (1/64 measure) earlier | Approximation, with a warning. |
+| `#WARPS`, negative BPM | refused | A zero-time segment never occurs in shipped data. |
+| `1` tap, `2`…`3` hold | step bit; freeze = head bit + a zero step at the tail with an arrows byte | Tail records go right after their head record, one per arrow, in arrow-bit order. Head records strictly increase in position. All 1,638 shipped charts follow these rules. |
+| `4` roll | freeze | Warning. |
+| `M` `L` `F` `K` | dropped | Warning with counts. |
+| dance-single columns L D U R | bits 1 2 4 8 | Checked: A, PARANOiA, TRIP MACHINE and MAKE IT BETTER from a real `.sm` give note data identical to the shipped `aaaa`, `para`, `trip` and `make`, for every chart. |
+| dance-double 8 columns | bits 1..0x80 (2P = 0x10..0x80) | |
+| Beginner / Easy / Medium / Hard / Challenge | beginner / basic / difficult / expert / challenge | Old names (Light, Standard, Heavy, Oni…) are accepted. Edit charts, double Beginner and other step types are ignored with a warning. |
+| `#TITLE` `#ARTIST` | `_nm.tim` 192×32 4bpp, rendered yellow-on-black in the shipped style | Uses Arial Bold, or Noto Sans CJK for non-Latin titles. |
+| `#BANNER` | `_th.tim` 256×80, `_ta.tim` 128×40 | Cover-cropped when the aspect is within 15 % of 3.2:1. Otherwise the whole banner is shown over a blurred copy of itself. With no banner, a text banner is generated. |
+| `#BACKGROUND` | `_bk.cmt` 320×240 | Cover-cropped. Falls back to the jacket or a blurred banner. |
+| `#MUSIC`, `#SAMPLESTART` | `AudioPlan`, then `full.mp3` / `preview.mp3` | Preview length is 8.65 s, the length of every shipped preview. |
+| `#BGCHANGES` video | `ImportResult.video` (name only) | Movies (`MOV/*.SBS`) aren't converted. |
+
+## Events and lead-in
+
+Every shipped song has six events: 0x0401 and 0x0102 at position 0, 0x0202 and 0x0502 at the
+start (measure 1 in 182 songs), 0x0302 one beat before the end (175 songs), and 0x0402 at the end.
+The importer writes these with the start at measure 1. The end goes 2 beats after the last note
+or freeze tail, rounded up to a beat (shipped songs leave 0 to 24 beats, usually 2 to 3). If that
+lands after the end of the audio, the end is pulled in.
+
+`measure_shift` K is the fewest whole measures that leave `lead_in_beats` (default 4) between the
+start event and the first note. Shipped charts leave at least 2, usually 8.
+
+**Audio sign convention:** StepMania puts beat 0 at −`#OFFSET` seconds in its audio file. Position
+0 must be the first sample, so the audio needs
+`pad = OFFSET + K · 240 / bpm0` seconds: prepend silence when it's positive, trim from the start
+when it's negative. `render_audio()` applies the pad with ffmpeg (44.1 kHz stereo, 160 kbps).
+
+## Template and background chunks
+
+Chunks 4 and 5 are background-animation timelines. Their layout is `u16 head, u16 n, u16 0, i32
+position[n]`, followed by a payload:
+- Chunk 4: one byte per entry, and the first position is −99999.
+- Chunk 5: a variable payload.
+
+Their positions are in measures, so they follow any tempo, and they end 0 to 24 beats before the
+song's end event. The importer copies them unchanged from a template song. By default that's the
+shortest shipped normal song at least as long as the new chart, so the animation runs to the end.
+Image TIM headers are the same for every shipped song apart from three 33-row title images.
+
+## Missing charts
+
+Normal shipped songs have all seven of single and double Basic/Difficult/Expert plus single
+Beginner, and some add Challenge. Challenge-only songs carry only those chunks and have rating 0
+for the rest in the mdb. With `fill_missing=True` (the default), a missing slot is filled with the
+nearest difficulty of the same style. If there are no double charts at all, a single chart goes on
+the 1P side. `ImportResult.ratings` gives the mdb feet (1–10, with 0 for no chart). Beginner has no
+rating field.
+
+## Size ceilings
+
+- The largest shipped `all.csq` is 22,212 bytes. Anything over that gets a warning.
+- Over 32 KiB the import is refused unless `allow_oversize=True`. This is a provisional ceiling:
+  the game's chart buffer size isn't known yet.
+- The most step records in a shipped chart is 618. Anything over that gets a warning.
+
+## Results
+
+- **Round trip** (`csq2sm.py roundtrip`, all 241 shipped songs: export to `.sm`, import, compare):
+  - 238 are byte-identical.
+  - 3 (`jamj`, `memo`, `stoi`) have their last tempo point before the end event, and the game
+    extrapolates past it. The import puts that point at the end event instead, so the timing is the
+    same but the points differ.
+  - `smcheck` passes 240. The exception is `memo`: by extrapolation its end event is 3.2 s past the
+    end of its audio. That's shipped data; see the open questions.
+- **Real `.sm` files** (13 DDR 1st–3rd mix songs from TreadmillGenerator): all pass `smcheck`. The
+  worst note error is 3.0 ms.
+
+## Open questions
+
+- Untested in MAME: an imported song in game, positions off the 64 grid, the 32 KiB ceiling, a
+  missing Beginner chart, and LAME's encoder delay (about 25 ms of leading silence that the
+  hardware decoder may not skip).
+- `memo`: what the game does past the last tempo point.

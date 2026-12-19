@@ -14,7 +14,14 @@ type 3  steps:  u16 mode, u16 n, u16 0, i32 position[n], u8 step[n], then (pad t
                 mode low byte 0x14 single / 0x18 double; high byte 1 Basic, 2 Difficult,
                 3 Expert, 4 Beginner, 6 Challenge.
                 step bits: single 1 Left, 2 Down, 4 Up, 8 Right; double adds 0x10-0x80 for 2P.
-type 4, 5       background animation data: kept as raw bytes.
+type 4, 5       background animation timelines (u16 head, u16 n, u16 0, i32 position[n], payload),
+                keyed by position, so they follow any tempo: kept as raw bytes.
+
+Conventions in every shipped chart (found by the StepMania importer; see docs/sm-import.md):
+- every position is a multiple of 64 (1/64 measure); triplets are snapped to that grid;
+- a stop is two tempo points at the same position with different ticks;
+- a freeze tail's zero-step record comes right after its head record (one per arrow, in arrow-bit
+  order), not in position order, so a tail can share a position with a later step.
 """
 import struct
 from dataclasses import dataclass, field
