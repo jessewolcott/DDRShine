@@ -49,8 +49,11 @@ DEFAULT_TEMPLATE = "radu"              # record fields copied for new songs (ico
 
 
 # ---------------------------------------------------------------- library file
+LIBRARY_FILE = None   # build --library: read this file instead of <workspace>/library.json
+
+
 def lib_path(ws):
-    return os.path.join(ws, "library.json")
+    return LIBRARY_FILE or os.path.join(ws, "library.json")
 
 
 def load(ws):
