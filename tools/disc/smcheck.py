@@ -365,7 +365,15 @@ def main(argv=None):
     ap.add_argument("--pad", type=float)
     ap.add_argument("--shift", type=int)
     ap.add_argument("--duration", type=float, help="audio length in seconds after padding")
+    ap.add_argument("--art", help="images to expect instead of EXTREME's, e.g. _ta.cmt=128x40x8,_bk.cmt=320x240x8 "
+                                  "(older mixes; tools/mixes/mixprofile.py)")
     a = ap.parse_args(argv)
+    if a.art:
+        ART.clear()
+        for item in a.art.split(","):
+            suffix, dims = item.split("=")
+            w, h, bpp = (int(v) for v in dims.split("x"))
+            ART[suffix] = ({4: 0, 8: 1}[bpp], w, h)
     meta, art_dir = {}, None
     if os.path.isdir(a.target):
         art_dir = a.target

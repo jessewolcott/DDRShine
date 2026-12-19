@@ -90,7 +90,7 @@ def make_code(title, taken, ws):
     for c in cands:
         if not c[0].isalpha() or c in taken or mdbmod.audio_key(c) in keys:
             continue
-        if any(khash(f"data/mdb/{c}/" + f.format(c=c)) in hashes for f in SONG_FILES):
+        if any(khash(f"data/mdb/{c}/" + f) in hashes for f in mixprofile.CURRENT.file_names(c)):
             continue
         return c
     raise ValueError("no free song code")
@@ -140,6 +140,8 @@ def _convert(ws, entry):
     # independent check, saved next to the output
     a = meta["audio"]
     cmd = [sys.executable, os.path.join(HERE, "disc", "smcheck.py"), sm, built]
+    if mixprofile.CURRENT.id != "extreme":
+        cmd += ["--art", mixprofile.CURRENT.art_spec()]
     r = subprocess.run(cmd, capture_output=True, text=True)
     open(os.path.join(built, "check.txt"), "w", encoding="utf-8").write(r.stdout + r.stderr)
     meta["check"] = "PASS" if "RESULT: PASS" in r.stdout else "FAIL"
@@ -214,10 +216,16 @@ def parse_mp3_tab(tab: bytes):
     return ents
 
 
-def build_mp3_tab(ents):
-    term = bytearray(MP3_ENTRY)
-    term[14] = 0xFF
+def build_mp3_tab(ents, term=None):
+    if term is None:
+        term = bytearray(MP3_ENTRY)
+        term[14] = 0xFF
     return b"".join(bytes(e) for e in ents) + bytes(term)
+
+
+def stock_terminator(tab: bytes):
+    """The entry after the last one (4thMIX PLUS ends with ff ff at bytes 14-15, the others ff)."""
+    return bytes(tab[len(parse_mp3_tab(tab)) * MP3_ENTRY:][:MP3_ENTRY])
 
 
 def _mp3_name(e):
@@ -273,7 +281,7 @@ def plan(ws, mp3_tab_bytes):
         rec = m.remove(code)
         key = mdbmod.audio_key(code)
         ents = [e for e in ents if not (_mp3_name(e)[0] in "SM" and _mp3_name(e)[3:] == key)]
-        p.remove_files += [f"data/mdb/{code}/" + f.format(c=code) for f in SONG_FILES]
+        p.remove_files += [f"data/mdb/{code}/" + f for f in P.file_names(code)]
         p.summary.append(f"- {code}  {rec.title}")
 
     tpl = m.find(P.template) or next(iter(m.songs()))
@@ -289,7 +297,7 @@ def plan(ws, mp3_tab_bytes):
         rec = mdbmod.Record(code=code, kind=tpl.kind, icon=tpl.icon, unk_0a=tpl.unk_0a,
                             flags=tpl.flags & 0xFF, save_index=-1,
                             bpm_min=meta["bpm_display"][0], bpm_max=meta["bpm_display"][1],
-                            title=meta["title"], title_alt=meta.get("title_alt") or meta["title"])
+                            title=meta["title"], title_alt=meta.get("title_alt") or meta["title"], raw=tpl.raw)
         if P.id == "extreme":
             rec.flags |= meta.get("series_flag", P.new_flags)   # version folder: origin bit (mix imports) or "new in EXTREME"
             if meta.get("long"):
@@ -307,22 +315,25 @@ def plan(ws, mp3_tab_bytes):
                 for k in range(5):
                     rec.radar[k][("single", "double").index(ch.style)][RADAR_SLOTS.index(ch.difficulty)] = vals[k]
         m.add(rec)
-        for f in SONG_FILES:
+        for f, _art, _size, flags in P.song_files:
             name = f.format(c=code)
-            suffix = name[len(code):] if name.startswith(code) else name
             data = open(os.path.join(built, name), "rb").read()
             if name == "all.csq" and P.id != "extreme":      # the import is in Extreme's form
                 data = mixprofile.adapt_chart(data, P)
                 if P.max_chart_size and len(data) > P.max_chart_size:
                     p.problems.append(f"{code}: all.csq is {len(data)} bytes, more than the largest stock "
                                       f"{P.name} chart ({P.max_chart_size})")
-            p.add_files[f"data/mdb/{code}/{name}"] = (data, FILE_FLAGS[suffix], NEW_FILE_DEVICE)
+            p.add_files[f"data/mdb/{code}/{name}"] = (data, flags, NEW_FILE_DEVICE)
         key = mdbmod.audio_key(code)
         mid = next(x for x in mids if x not in used_mids)
         for letter, fname, prio in (("S", "preview.mp3", meta.get("preview_priority", PREVIEW_PRIORITY)),
                                     ("M", "full.mp3", FULL_PRIORITY)):
             keys = _keys_for(code, letter)
             e = _new_entry(letter, mid, key, keys, prio)
+            if P.id != "extreme":           # bytes 13-23 as the mix's stock entries of this kind
+                like = next((x for x in ents if chr(x[5]) == letter and x is not e), None)
+                if like is not None:
+                    e[13:24] = like[13:24]
             ents.append(e)
             p.add_dats[f"{_mp3_name(e)}.DAT"] = (open(os.path.join(built, fname), "rb").read(), keys)
         p.summary.append(f"+ {code}  {meta['title']} / {meta.get('artist') or meta.get('mix_name', '')}  "
@@ -341,7 +352,7 @@ def plan(ws, mp3_tab_bytes):
         p.problems.append(f"mp3_tab has {len(ents)} entries; the program reads at most {mp3_cap - 1}"
                           + ("" if mdbmod.SONGCAP else " (build --songcap raises it)"))
     p.mdb = m.build()
-    p.mp3_tab = build_mp3_tab(ents)
+    p.mp3_tab = build_mp3_tab(ents, None if P.id == "extreme" else stock_terminator(mp3_tab_bytes))
     return p
 
 

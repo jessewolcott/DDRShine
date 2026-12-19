@@ -819,6 +819,18 @@ def text_banner(title, artist, size=(256, 80)):
     return img
 
 
+# Per-song image files the active mix stores: (art key, name pattern). tools/mixes/mixprofile.py
+# activate() sets this from the mix profile; the default is EXTREME's (and MAX2's) four.
+ART_FILES = (("th", "{c}_th.tim"), ("ta", "{c}_ta.tim"), ("nm", "{c}_nm.tim"), ("bk", "{c}_bk.cmt"))
+
+
+def _tim_dims(t: bytes):
+    flags = struct.unpack_from("<I", t, 4)[0]
+    o = 8 + (struct.unpack_from("<I", t, 8)[0] if flags & 8 else 0)
+    w, h = struct.unpack_from("<HH", t, o + 8)
+    return w * {0: 4, 1: 2, 2: 1}[flags & 3], h
+
+
 def _make_art(res: ImportResult, song: SmSong, tdir):
     from PIL import ImageFilter, ImageEnhance
     code = os.path.basename(tdir)
@@ -844,14 +856,21 @@ def _make_art(res: ImportResult, song: SmSong, tdir):
     else:
         bk = fit_cover(bg_src, (320, 240))
     from PIL import Image
+    if banner_src is None:
+        wh = fit_contain(th, (192, 55))
+    else:
+        wh = fit_cover(banner_src, (192, 55)) if abs(banner_src.width / banner_src.height / 3.49 - 1) < 0.15 \
+            else fit_contain(banner_src, (192, 55))
     res.art = {"th": th, "ta": th.resize((128, 40), Image.LANCZOS), "bk": bk,
-               "nm": render_title(res.title, res.artist)}
-    names = {"th": f"{code}_th.tim", "ta": f"{code}_ta.tim", "nm": f"{code}_nm.tim", "bk": f"{code}_bk.cmt"}
-    for k, n in names.items():
-        tpl = open(os.path.join(tdir, n), "rb").read()
+               "nm": render_title(res.title, res.artist), "wh": wh}
+    for k, pattern in ART_FILES:
+        tpl = open(os.path.join(tdir, pattern.format(c=code)), "rb").read()
         if k == "nm":
             tpl = _nm_template(tpl)
-        res.tims[k] = tim.png_to_tim(res.art[k], tpl)
+        img = res.art[k]
+        if img.size != _tim_dims(tpl):
+            img = fit_contain(img, _tim_dims(tpl))
+        res.tims[k] = tim.png_to_tim(img, tpl)
 
 
 def _nm_template(tpl):
@@ -896,7 +915,7 @@ def write_song(res: ImportResult, out_dir, code, audio=True):
     and (audio=True) full.mp3 / preview.mp3."""
     os.makedirs(out_dir, exist_ok=True)
     open(os.path.join(out_dir, "all.csq"), "wb").write(res.csq_bytes)
-    names = {"th": f"{code}_th.tim", "ta": f"{code}_ta.tim", "nm": f"{code}_nm.tim", "bk": f"{code}_bk.cmt"}
+    names = {k: pattern.format(c=code) for k, pattern in ART_FILES}
     for k, n in names.items():
         if k in res.tims:
             open(os.path.join(out_dir, n), "wb").write(res.tims[k])

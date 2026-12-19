@@ -1,0 +1,101 @@
+# DDR 5thMIX builder
+
+```
+python tools/ddrshine.py extract --mix 5th                 # SuperDisc DVD -> Source/workspace-5th
+python tools/ddrshine.py library remove teng               # (any library change; same commands as EXTREME)
+python tools/ddrshine.py library add "<StepMania folder>"
+python tools/ddrshine.py build --mix 5th                   # -> Source/build-5th (5G, 5C, ddrshine.chd)
+python tools/ddrshine.py test --mix 5th --song kung        # MAME: install 5thMIX, select and play
+python tools/synctest.py --build Source/build-5th --song kung --chart single/basic
+```
+
+The profile is `5th` in `tools/mixes/mixprofile.py`. The SuperDisc installs it with ten menu presses
+(`menu_presses`).
+
+## What is verified
+
+Evidence is under `Source/agents/oldbuilders/` (not in git).
+
+| Test | Result | Evidence |
+|---|---|---|
+| Extract | 703 files, 122 songs, 251 audio files; mdb.bin round-trips byte for byte | `ws-5th/` |
+| Stock rebuild | 5C identical; 5G differs only in the checksum block (3,890 bytes, 0xFE0010..0xFEFFFF) | `b-5th-stock/` |
+| Stock rebuild in MAME | installs, boots, Select Music opens at 126.8 s, DEAD END selected and played (arrow mashing, so the stage fails and the game goes to GAME OVER) | `b-5th-stock/small_sheet.png`, `mame_play.log` |
+| `.59` removed, KUNG FU FIGHTING added (StepMania import) | it takes id 1, shows on the wheel with its own banner and name strip, and autoplays (`synctest.py`) all PERFECT. The stage is CLEARED and reaches the Result screen with AA. The audio residual is 0 ms (calibrated start 3.820 s after highlight) | `b-5th-kung/late_sheet.png`, `synctest_kung.json`, `play.wav` |
+
+## Data
+
+| What | Where | Notes |
+|---|---|---|
+| Flash images | `IN/5G` (16 MB onboard), `IN/5C` (32 MB card) on the DVD | file table at 0xFE4000 like EXTREME; files with flag bits 0x5800 are XORed with key 58 |
+| Program | onboard 0x60000 (header) / 0x60800 (code), loads at 0x80010000 | EXTREME's sits at 0x80000 |
+| Song database | `data/mdb/mdb.bin`, 129 records of 48 bytes, 122 songs | `mdb.SHORT_LAYOUTS[48]`; round-trips byte for byte |
+| Charts | `data/mdb/<code>/all.csq` (LZ) | same CSQ format as EXTREME, 75 ticks/s; no beginner or challenge |
+| Title banner | `<code>_ta.cmt`, 128x40 8bpp TIM (LZ) | the small banner top left of Select Music |
+| Name strip | `<code>_nm.cmt`, 192x32 4bpp TIM (LZ) | the title in the song list |
+| Background | `<code>_bk.cmt`, 320x240 8bpp TIM (LZ) | |
+| Audio | CD folder `5TH/`, `M*`/`S*`/`E*.DAT`; `data/mp3/mp3_tab.bin` (251 entries + terminator) | EXTREME's cipher (k573mp3) with the keys in mp3_tab |
+| Movies | none on the disc | the dancers are 3D characters; added songs get no movie |
+
+### Record (48 bytes)
+
+| Offset | Field |
+|---|---|
+| 0x00 | code, 4 ASCII + 2 zero bytes |
+| 0x06 | kind (u8), 0x07 icon (u8) |
+| 0x08 | song id (u16), 0x0e always 0x63 |
+| 0x10 | single ratings, 0x14 double ratings: one nibble each for basic / difficult / expert |
+| 0x18 | flags (u32), 0x1c unknown (0, 1 or 6) |
+| 0x20 / 0x22 | BPM min / max |
+| 0x24 | series, 0x26 save slot |
+| 0x28 / 0x2c | title / alternate title: offsets into the string table that follows the records |
+
+No radar values (`radar_slots` 0), so `mdb.FIELDS` comes from `SHORT_LAYOUTS` and every byte the
+builder doesn't set is kept from the record it copies (`Record.raw`, the template song's record for
+added songs).
+
+### Charts
+
+83 songs hold single, couple and double per difficulty plus a battle chart; 39 hold single and double only.
+The importer writes single and double (`couple_battle` is off for 5thMIX). The largest stock all.csq is
+25,860 bytes (`max_chart_size`).
+
+### Broken stock banners
+
+`iwas_ta.cmt` and `seve_ta.cmt` don't decompress with `konami_lz` (it runs off the end). extract keeps
+their raw bytes and marks them not editable; the game shows them, so the decoder misses a case.
+build writes them back unchanged.
+
+## Menu flow
+
+Title -> style -> character -> Select Music. Select Music is one song wheel in title order. There are no
+categories or sort options, so an added song simply joins the wheel in its id's place.
+
+| RAM (u16) | Meaning |
+|---|---|
+| 0x800d8ca0 | highlighted song id; 0xffff outside Select Music (`DDRS_SELECTED_ADDR`) |
+| 0x80185de0 | `mdb.bin` as loaded (9,288 bytes); zeros follow up to 0x80188d80 |
+| 0x80188db4 | id -> record pointer table (122 entries) |
+
+With coin at 110 s and START every 3 s, Select Music opens at about 127 s with Remember You (97)
+highlighted; navigate.lua then presses right until the target id is highlighted.
+
+## Limits
+
+| Limit | Value | Source |
+|---|---|---|
+| songs (ids) | 122 | stock count; `max_song_id` |
+| records | 129 | stock count; `max_records` |
+| mdb.bin | 12,192 bytes (0x2FA0) | the gap after the loaded copy before the next data (0x80185de0..0x80188d80) |
+| mp3_tab entries | 252 | stock + terminator |
+| all.csq | 25,860 bytes | largest stock chart |
+
+The song cap is the stock count: a library change can swap songs (remove one, add one) but not grow the
+list. The id table at 0x80188db4 has room after its 122 entries, but nothing has shown how far the game
+walks it, so growing the list needs the loader traced first (as for MAX2: `docs/mix-max2.md`).
+
+## Preload
+
+5thMIX's own disc already exceeds the I/O-board preload budget measured on EXTREME (its previews don't all
+fit). build compares a library build with its stock disc and refuses only a build that preloads less than
+stock.

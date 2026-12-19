@@ -71,6 +71,10 @@ if play_file then
     if a then table.insert(notes, {tonumber(a), tonumber(b), tonumber(c)}) end
   end
 end
+-- DDRS_RIGHT_AT: comma list of times (s) for extra right presses before song select, e.g. to move a
+-- genre cursor (4thMIX PLUS: four presses take SELECT GENRE to ALL MUSIC; docs/mix-4thplus.md)
+local right_at = {}
+for v in (os.getenv("DDRS_RIGHT_AT") or ""):gmatch("[^,]+") do table.insert(right_at, tonumber(v)) end
 local dumps = 0
 emu.register_frame_done(function()
   local t = manager.machine.time:as_double()
@@ -113,6 +117,7 @@ emu.register_frame_done(function()
     print(string.format("ddrshine: option move %d %s at %.1f s", opt_i, k, t))
     opt_i = opt_i + 1; opt_t = t + opt_every; nextshot = math.min(nextshot, t + opt_every * 0.7)
   end
+  while #right_at > 0 and t >= right_at[1] do press(right, t, 0.12); table.remove(right_at, 1) end
   while #taps > 0 and t >= taps[1] do press(arrows[2], t, 0.06); table.remove(taps, 1) end
   if play_base then
     while ni <= #notes and t >= play_base + notes[ni][1] do

@@ -126,7 +126,11 @@ def main():
     a = ap.parse_args()
     build = os.path.abspath(a.build)
     style, diff = a.chart.split("/")
-    fs = FlashFS(os.path.join(build, "8GP"), os.path.join(build, "8C"))
+    sys.path.insert(0, os.path.join(HERE, "mixes"))
+    import mixprofile
+    rp = os.path.join(build, "build-report.json")
+    P = mixprofile.activate(mixprofile.get(json.load(open(rp)).get("mix") if os.path.exists(rp) else None))
+    fs = FlashFS(os.path.join(build, P.onboard), os.path.join(build, P.card))
     notes = chart_notes(fs.read(f"data/mdb/{a.song}/all.csq"), style, diff)
     track = track_path(a.workspace, a.song)
     report = {"song": a.song, "chart": a.chart, "notes": len(notes)}
