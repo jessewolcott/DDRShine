@@ -1,0 +1,90 @@
+# The early spin-offs on the SuperDisc DVD, and the disc's loose files
+
+`Source/clarity-with-stage2-dvd.iso` holds two Dancing Stage spin-offs that use an older engine
+than every other mix on the disc: no ddrfs hash table, a plain-name flash filesystem, and their own
+chart and timing files. `tools/mixes/early.py` extracts their songs into the shared export
+format (`docs/mix-export.md` on the newmix stream).
+
+```
+python tools/mixes/early.py list dr|dct
+python tools/mixes/early.py export dr|dct [--out DIR]     # default Source/agents/earlymix/export
+```
+
+## What everything on the disc is
+
+| Item | What it is | Evidence |
+|---|---|---|
+| `IN/DR`, folder `DR/` | **Dancing Stage featuring Disney's Rave**; 30 songs in its table (numbers 40-69) | song titles in the program (Mickey Mouse March, It's a Small World (Ducking Hardcore Mix), ...), `title_disney`, Disney character animation files; the program reads `/DR/D00-D57.DAT` |
+| `IN/DCT` | **Dancing Stage featuring DREAMS COME TRUE**, game code GC910 JCA (the image starts `GC910JCA`); 13 songs | titles (snow dance, LOVE LOVE LOVE, ...), artist "Dreams Come True", ranking id `dct` |
+| root `D0000-D0031.DAT` | DCT's audio: encrypted MP3, D0005-D0017 previews (~18 s), D0018-D0030 full tracks | DCT's audio table points at `/D00nn.DAT` |
+| root `DATA00JC-DATA32JC.BIN` | DCT's background images: Konami LZ, each a 77,344-byte TIM | decompress to TIM headers |
+| `PSX.EXE`, `QSY.DXD`, `SSW.BXF`, `TSV.AXG` | the SuperDisc installer, four identical copies under the boot file names different boot ROMs and mod boards look for | identical bytes; menu strings "SUPERDISC INSTALLER", "1P LEFT/RIGHT = SELECT MIX" |
+| `GAME.DAT`, `INST.STR`, `CARD.DAT`, `MOV/` | DDR EXTREME's own CD files (identical on the CD and DVD ISOs): GAME.DAT is an Extreme onboard image (8164 of 8192 sectors equal to IN/8G), INST.STR the instruction movie (PlayStation STR), CARD.DAT empty | MD5 against the CD ISO |
+| `3KV/` | data folder of `IN/3KG`/`3KC` (DDR 3rdMIX Ver.KOREA2 in the menu) | 3KG's program reads `/3KV/...` |
+| `S2K/` | data folder of `IN/S2K` (DDR Solo 2000) | S2K's program reads `/S2K/...` |
+
+The installer (PSX.EXE) lists 3rdMIX Ver.KOREA2, 3rdMIX PLUS, 4thMIX PLUS, 5thMIX, MAX, MAX 2,
+EXTREME, DS EuroMIX, DS EuroMIX 2, DS feat DISNEY'S RAVE, SOLO 2000 and (for DCT) a title
+drawn as an image. It only copies `/cdrom/IN/<mix>G` (and `C` where present; `8GP` for the Clarity
+Extreme) into flash; each game then reads its own CD folder by fixed paths.
+
+## Flash filesystem (IN/DR, IN/DCT): `tools/mixes/early_iffs.py`
+
+- 0x100-byte directory entries: byte 0 = 0x01, name from byte 1; location at the entry's end:
+  `+0xF6` bank (0-3), `+0xF8` u32 address in the 4 MB flash window (0x1F000000-0x1F3FFFFF),
+  `+0xFC` u32 size. Image offset = bank × 4 MB + (address − 0x1F000000).
+- Each 4 KB flash block holds 0xF00 bytes of file data and a 256-byte block header at 0xF00
+  (it starts with a flash address); file data skips the headers.
+- IN/DR also holds stale copies of the directory above 14 MB (a previous install); the live one
+  is below. IN/DCT has one copy (around 14 MB).
+- Checked: all 30 DR and 17 DCT chart files pass their own count checks; DCT's 447 `.lz` images
+  decode with Konami LZ. DR's `.lz0` images only partly decode (279 fail): another compressor,
+  not needed for songs.
+
+## Songs
+
+| | Disney's Rave (`dr`) | DREAMS COME TRUE (`dct`) |
+|---|---|---|
+| program | PS-X EXE at IN/DR + 0x60000, text at 0x80010000 | PS-X EXE at IN/DCT + 0x24 |
+| song table | 0x80014080, 0x40 bytes a song | same record layout, found by its artist pointer |
+| audio table | 0x800A2D58 | 0x800DDE34 |
+| audio files | `/DR/Dnn.DAT` | `/D00nn.DAT` (18-byte prefix before the first frame, stripped) |
+
+Song record: `+0` u16 display BPM (DCT shows 100 for most songs: not a tempo), u16 song number;
+`+4` title, `+8` artist, `+0xC` title image name; `+0x10` u8 preview, u8 full track: index into the
+audio table, file number = index − 2.
+
+Audio table entry (0x20 bytes): path pointer, u16 n, u16 key1; u16 key2, u8 key3 — the same
+three keys as Extreme's `mp3_tab.bin`, decrypted by `tools/disc/k573mp3.py`.
+
+Charts `seq<NNN>01.bin`: 10 × (u32 present, u32 count, u32 start), then 8-byte events from 0x78:
+u16 arrows (1 L, 2 D, 4 U, 8 R; second pad << 8), u8 measure, u8 fraction of the measure (/256),
+u32 type (4 = note, 256 = end of chart). Slots: 0-2 single Basic/Trick/Maniac, 3 single S.Maniac
+(DCT), 4-6 couple (dropped), 7-9 double Basic/Trick/Maniac (DR has no double Maniac).
+Mapped to Extreme Basic/Difficult/Expert/Challenge.
+
+Timing `ttb<NNN>02.bin`: u16 pairs, two header pairs, then (beats in the measure, start time in
+1/75 s) per measure, then (0, end time). Measures can have 2 beats. The times count from the start
+of the MP3: with no offset the notes sit +16 ms (median, 40 songs) before the music's onsets
+(`tools/disc/onsets.py`; stock Extreme +38 ms, StepMania imports about −14 ms).
+
+### Exported (Source/agents/earlymix/export)
+
+- **dr: 26 songs.** Skipped: Boom!Boom!Boom!Boom!, New York City Boy and Night Fever (placeholder
+  charts: these songs are disabled in this release and their audio slots serve How Gee,
+  Macarena and Surfin' U.S.A.), 5.6.7.8 (shares Twilight Zone's audio; its chart doesn't fit it).
+- **dct: 13 songs**, with single S.Maniac (exported as Challenge) and double Maniac.
+- Feet are estimated (the newmix stream's radar fit): the game's own ratings aren't decoded.
+- No banners: DR's art is in `.lz0` images not yet decoded, DCT's title art is untested; the
+  importer makes text banners.
+
+## Open points
+
+- **Full-track size (dr):** all 26 Disney's Rave tracks are 256 kbit/s, 2.9-3.8 MB, above the
+  ~2.43 MB that leaves Extreme's previews preloaded (docs/remaster.md). The export keeps them
+  as decrypted (the format's rule); they need re-encoding at ≤ 160 kbit/s in the import, or
+  the format needs an exception. DCT's are 1.5-1.8 MB.
+- **Sync of 10 songs not confirmed:** the onset check finds them 110-290 ms off (beat-level
+  ambiguity is likely; the other 29 cluster at +5..+25 ms). Listed in each meta.json's notes;
+  test them in MAME (`tools/synctest.py`) before release.
+- No MAME boot of DR/DCT was attempted: the strings and tables identify both games.

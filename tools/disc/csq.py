@@ -30,7 +30,7 @@ MEASURE = 4096
 TICK_RATE = 150
 DIFFICULTY = {1: "basic", 2: "difficult", 3: "expert", 4: "beginner", 6: "challenge"}
 DIFF_CODE = {v: k for k, v in DIFFICULTY.items()}
-STYLE = {0x14: "single", 0x18: "double"}
+STYLE = {0x14: "single", 0x18: "double", 0x16: "couple", 0x24: "battle"}   # couple/battle: older mixes
 STYLE_CODE = {v: k for k, v in STYLE.items()}
 
 
@@ -88,7 +88,9 @@ def parse(data: bytes) -> Csq:
                     ends.append(body[x])
                     assert body[x + 1] == 1, "unexpected freeze pair"
                     x += 2
-            charts.append(Chart(STYLE[mode & 0xFF], DIFFICULTY[mode >> 8], list(zip(pos, steps)), ends))
+            st, df = mode & 0xFF, mode >> 8          # unknown codes are kept as "0x.." and written back
+            charts.append(Chart(STYLE.get(st, f"0x{st:02x}"), DIFFICULTY.get(df, f"0x{df:02x}"),
+                                list(zip(pos, steps)), ends))
         else:
             raw.append((typ, body))
         order.append(typ)
@@ -115,7 +117,8 @@ def build(c: Csq) -> bytes:
         elif typ == 3:
             ch = next(charts)
             n = len(ch.notes)
-            mode = DIFF_CODE[ch.difficulty] << 8 | STYLE_CODE[ch.style]
+            code = lambda table, v: table[v] if v in table else int(v, 16)
+            mode = code(DIFF_CODE, ch.difficulty) << 8 | code(STYLE_CODE, ch.style)
             body = bytearray(struct.pack(f"<HHH{n}i", mode, n, 0, *[p for p, _ in ch.notes]))
             body += bytes(s for _, s in ch.notes)
             if len(body) & 1:

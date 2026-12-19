@@ -50,9 +50,12 @@ def key_from_string(s: str) -> int:
     return k
 
 
-def crypt(data: bytes, keystr: str = "EXTREME") -> bytes:
+DEFAULT_KEY = 153   # key_from_string("EXTREME"); each mix has its own (tools/mixes/profile.py)
+
+
+def crypt(data: bytes, keystr: str = None, key: int = None) -> bytes:
     """XOR stream cipher (symmetric: the same call encrypts and decrypts)."""
-    k = key_from_string(keystr)
+    k = key if key is not None else key_from_string(keystr) if keystr is not None else DEFAULT_KEY
     return bytes(((((k * 0x4E6D + i * 0x3039) & M32) >> 5) & 0xFF) ^ b for i, b in enumerate(data))
 
 

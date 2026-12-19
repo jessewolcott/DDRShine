@@ -15,9 +15,15 @@ disc dumps.
 - `make_digital_id.py`: writes a self-made serial ID for the I/O board to
   `roms/k573_dio/digital-id.bin`. MAME's "WRONG CHECKSUMS" warning for it is
   expected.
-- `lua/install.lua`: drives the SuperDisc installer. It selects EXTREME PRO with
-  **P1 Button 2**, presses Start, and takes screenshots. The installer menu reads
-  the cabinet's menu buttons, not the dance pad.
+- `lua/install.lua`: drives the SuperDisc installer. It presses **P1 Button 2**
+  `DDRS_MIX_PRESSES` times (default 1: EXTREME PRO on the CD), presses Start, and
+  takes screenshots. The installer menu reads the cabinet's menu buttons, not the
+  dance pad. On the DVD the cursor starts on the first of 13 mixes and each press
+  moves it up, wrapping round (MAX2 = 8; see `docs/mix-max2.md`).
+  `DDRS_MIX_PROBE=1` presses every 2 s with a snapshot after each.
+- `lua/navigate.lua`: coins, Start through the menus, scrolls to a song id and plays it.
+  The highlighted-song variable differs per mix (`DDRS_SELECTED_ADDR`/`_BITS`), and
+  `DDRS_WAIT_SELECT=1` waits for song select to open; `tools/mixes/mixprofile.py` has the values.
 - `lua/play.lua`: the play boot. It sets DIP switch 4 to "Flash ROM" (ON), can
   hold TEST during early boot, and takes screenshots.
 - `lua/probe.lua`: tries a list of candidate inputs on a screen and takes a

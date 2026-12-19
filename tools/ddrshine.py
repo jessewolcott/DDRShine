@@ -1,10 +1,12 @@
 """DDRShine build tool: unpack the SuperDisc into a working folder, rebuild it, test it in MAME.
 
-  python tools/ddrshine.py extract [--iso ISO] [--workspace DIR]
-  python tools/ddrshine.py build   [--workspace DIR] [--out DIR] [--no-chd]
-  python tools/ddrshine.py test    [--out DIR] [--seconds N]
+  python tools/ddrshine.py extract [--mix MIX] [--iso ISO] [--workspace DIR]
+  python tools/ddrshine.py build   [--mix MIX] [--workspace DIR] [--out DIR] [--no-chd]
+  python tools/ddrshine.py test    [--mix MIX] [--out DIR] [--seconds N]
 
-Defaults: ISO Source/clarity-with-stage2-cd.iso, workspace Source/workspace, out Source/build.
+MIX is extreme (default) or max2 (tools/mixes/mixprofile.py). Defaults: ISO
+Source/clarity-with-stage2-cd.iso (extreme) or Source/clarity-with-stage2-dvd.iso (other mixes),
+workspace Source/workspace[-MIX], out Source/build[-MIX]. A workspace remembers its mix.
 Edit files under <workspace>/files: replace a PNG (same size) to change an image, or replace
 the decoded binary for anything else. Song audio is under <workspace>/audio/songs/<code>/
 (preview.mp3, full.mp3): overwrite the MP3, or drop a .wav/.flac/.ogg/.m4a with the same
@@ -25,6 +27,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
 SOURCE = os.environ.get("DDRSHINE_SOURCE") or os.path.join(REPO, "Source")   # data folder (git-ignored)
 sys.path.insert(0, os.path.join(HERE, "disc"))
+sys.path.insert(0, os.path.join(HERE, "mixes"))
 
 from ddrfs import FlashFS, khash, crypt, TABLE_START  # noqa: E402
 from konami_lz import compress  # noqa: E402
@@ -32,6 +35,9 @@ from iso9660 import Iso  # noqa: E402
 import checksum  # noqa: E402
 from map_disc import SHARED_NAMES, SONG_FILES, song_codes, mp3_table, song_audio  # noqa: E402
 import k573mp3  # noqa: E402
+import mixprofile  # noqa: E402
+
+P = mixprofile.PROFILES["extreme"]   # the mix being worked on; main() sets it
 
 DEFAULT_ISO = os.path.join(SOURCE, "clarity-with-stage2-cd.iso")
 DEFAULT_WS = os.path.join(SOURCE, "workspace")
@@ -50,8 +56,8 @@ def sha1(data: bytes) -> str:
 
 
 def known_names(fs: FlashFS):
-    mdb = fs.read("data/mdb/mdb.bin")
-    records = song_codes(mdb)
+    import mdb as mdbmod
+    records = [(i, r.code, r.id) for i, r in enumerate(mdbmod.parse(fs.read("data/mdb/mdb.bin")).records)]
     songs = [r for r in records if fs.entry(f"data/mdb/{r[1]}/all.csq")]
     names = {khash(n): n for n in SHARED_NAMES}
     for _, code, _ in songs:
@@ -69,10 +75,10 @@ def cmd_extract(args):
         sys.exit(f"{ws} already has a workspace; use --force to overwrite it")
     os.makedirs(os.path.join(ws, "base"), exist_ok=True)
     iso = Iso(args.iso)
-    for name in ("8GP", "8C"):
+    for name in (P.onboard, P.card):
         open(os.path.join(ws, "base", name), "wb").write(iso.read_file(f"IN/{name}"))
     iso.close()
-    fs = FlashFS(os.path.join(ws, "base", "8GP"), os.path.join(ws, "base", "8C"))
+    fs = FlashFS(os.path.join(ws, "base", P.onboard), os.path.join(ws, "base", P.card))
     names, songs = known_names(fs)
 
     entries = []
@@ -102,6 +108,8 @@ def cmd_extract(args):
 
     manifest = {"iso": os.path.abspath(args.iso), "created": time.strftime("%Y-%m-%d %H:%M:%S"),
                 "files": entries}
+    if P.id != "extreme":
+        manifest["mix"] = P.id
     json.dump(manifest, open(os.path.join(ws, "manifest.json"), "w"), indent=1)
 
     mp3 = mp3_table(fs.read("data/mp3/mp3_tab.bin"))
@@ -142,7 +150,7 @@ def extract_audio(ws, iso_path, mp3, songs):
         if src != 0:
             continue  # stored in flash (data/mp3/enc/), not on the CD
         try:
-            enc = iso.read_file(f"DAT/{name}.DAT")
+            enc = iso.read_file(f"{P.audio_dir}/{name}.DAT")
         except FileNotFoundError:
             continue
         dec = k573mp3.decrypt_fast(enc, *k573mp3.keys_from_entry(key))
@@ -240,6 +248,10 @@ def cmd_build(args):
     import library
     from ddrfs import khash
     ws, out = args.workspace, args.out
+    if not P.clarity:
+        for opt, val in (("--songcap", args.songcap), ("--unlocks stock", args.unlocks == "stock")):
+            if val:
+                raise SystemExit(f"{opt} patches the EXTREME (Clarity) program; not available for {P.name}")
     if args.songcap is not None:
         sys.path.insert(0, os.path.join(REPO, "tools", "patch"))
         import idcap
@@ -248,8 +260,8 @@ def cmd_build(args):
         library.mdbmod.configure(args.songcap)
     manifest = json.load(open(os.path.join(ws, "manifest.json")))
     os.makedirs(out, exist_ok=True)
-    imgs = {0: bytearray(open(os.path.join(ws, "base", "8GP"), "rb").read()),
-            1: bytearray(open(os.path.join(ws, "base", "8C"), "rb").read())}
+    imgs = {0: bytearray(open(os.path.join(ws, "base", P.onboard), "rb").read()),
+            1: bytearray(open(os.path.join(ws, "base", P.card), "rb").read())}
     report = {"changed": [], "relocated": [], "added": [], "removed": []}
 
     # 0. remastered stock songs (workspace/remaster/; empty or missing = nothing changes)
@@ -258,6 +270,8 @@ def cmd_build(args):
                        removed=set(library.load(ws)["remove"]), root=args.remaster)
     if rp.report:
         print("remaster:\n" + "\n".join(rp.report))
+    if P.id != "extreme" and (rp.files or rp.movies or rp.audio):
+        raise SystemExit(f"remaster: only EXTREME is supported so far (not {P.name})")
     re_files = {khash(path): data for path, data in rp.files.items()}
     re_files.update({khash(path): data for path, data in rp.movies.items() if not path.startswith("MOV/")})
 
@@ -298,7 +312,7 @@ def cmd_build(args):
 
     # 2. the song library
     from ddrfs import FlashFS
-    base_fs = FlashFS(os.path.join(ws, "base", "8GP"), os.path.join(ws, "base", "8C"))
+    base_fs = FlashFS(os.path.join(ws, "base", P.onboard), os.path.join(ws, "base", P.card))
     p = library.plan(ws, base_fs.read("data/mp3/mp3_tab.bin"))
     if p.problems:
         raise SystemExit("library problems:\n  " + "\n  ".join(p.problems))
@@ -385,13 +399,13 @@ def cmd_build(args):
         if content is not None and fs.read(name) != content:
             raise SystemExit(f"verify failed: {name} doesn't read back")
 
-    open(os.path.join(out, "8GP"), "wb").write(imgs[0])
-    open(os.path.join(out, "8C"), "wb").write(imgs[1])
+    open(os.path.join(out, P.onboard), "wb").write(imgs[0])
+    open(os.path.join(out, P.card), "wb").write(imgs[1])
     iso_out = os.path.join(out, "ddrshine.iso")
     shutil.copyfile(manifest["iso"], iso_out)
     iso = Iso(iso_out)
-    iso.replace("IN/8GP", bytes(imgs[0]))
-    iso.replace("IN/8C", bytes(imgs[1]))
+    iso.replace(f"IN/{P.onboard}", bytes(imgs[0]))
+    iso.replace(f"IN/{P.card}", bytes(imgs[1]))
     removed_codes = set(library.load(ws)["remove"])
     for a in manifest.get("audio", []):
         if a["path"].startswith("songs/") and a["path"].split("/")[1] in removed_codes:
@@ -404,7 +418,7 @@ def cmd_build(args):
         if new is None:
             continue
         enc = k573mp3.encrypt(new, *k573mp3.keys_from_entry(bytes.fromhex(a["key"])))
-        iso.replace(f"DAT/{a['dat']}.DAT", enc)
+        iso.replace(f"{P.audio_dir}/{a['dat']}.DAT", enc)
         report["changed"].append("audio/" + a["path"])
     for name, clip in rp.movies.items():
         if not name.startswith("MOV/"):
@@ -418,19 +432,19 @@ def cmd_build(args):
         iso.replace(name, clip)
         report["changed"].append(name)
     for name, clip in p.movies.items():
-        iso.replace(f"MOV/{name}", clip)
-        report["changed"].append(f"MOV/{name}")
+        iso.replace(f"{P.movie_dir}/{name}", clip)
+        report["changed"].append(f"{P.movie_dir}/{name}")
     if p.add_dats:
         import iso9660
-        iso9660.add_files(iso, "DAT", {n: k573mp3.encrypt(d, *keys) for n, (d, keys) in p.add_dats.items()})
-        report["added"] += [f"DAT/{n}" for n in p.add_dats]
+        iso9660.add_files(iso, P.audio_dir, {n: k573mp3.encrypt(d, *keys) for n, (d, keys) in p.add_dats.items()})
+        report["added"] += [f"{P.audio_dir}/{n}" for n in p.add_dats]
     # the I/O board's preload cache (FUN_800b02a0): every preview must still fit
     tab = p.mp3_tab if p.mp3_tab is not None else base_fs.read("data/mp3/mp3_tab.bin")
     ents = library.parse_mp3_tab(tab)
     sized = []
     for e in ents:
         try:
-            r = iso.find(f"DAT/{library._mp3_name(e)}.DAT")
+            r = iso.find(f"{P.audio_dir}/{library._mp3_name(e)}.DAT")
         except FileNotFoundError:          # one stock entry has no file on the disc
             continue
         sized.append((e[14] if e[14] < 0x80 else -1, r[2]))
@@ -451,6 +465,8 @@ def cmd_build(args):
             os.remove(chd)
         subprocess.run([os.path.join(MAME_DIR, "chdman.exe"), "createcd", "-i", iso_out, "-o", chd],
                        check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if P.id != "extreme":
+        report["mix"] = P.id
     json.dump(report, open(os.path.join(out, "build-report.json"), "w"), indent=1)
     print(f"built {out}: {len(report['changed'])} changed, {len(report['added'])} added, "
           f"{len(report['removed'])} removed, {len(report['relocated'])} relocated; checksums regenerated")
@@ -471,8 +487,8 @@ def cmd_test(args):
     common = [mame, "ddrshine", "-cdrom", chd, "-nvram_directory", nv, "-snapshot_directory", snaps,
               "-video", "none", "-nothrottle", "-sound", "none", "-skip_gameinfo"]
     env = dict(os.environ)
-    print("installing EXTREME PRO from the build...")
-    env.update(DDRS_STOP="900")
+    print(f"installing {P.name} from the build...")
+    env.update(DDRS_STOP="900", DDRS_MIX_PRESSES=str(P.menu_presses))
     subprocess.run(common + ["-snapname", "inst_%i", "-autoboot_script", os.path.join(lua, "install.lua")],
                    cwd=MAME_DIR, env=env, check=True, capture_output=True, timeout=1200)
     print("power cycling (DIP 4 on, test held)...")
@@ -482,7 +498,7 @@ def cmd_test(args):
     if args.song or getattr(args, "song_id", None):
         import mdb as mdbmod
         from ddrfs import FlashFS
-        m = mdbmod.parse(FlashFS(os.path.join(out, "8GP"), os.path.join(out, "8C")).read("data/mdb/mdb.bin"))
+        m = mdbmod.parse(FlashFS(os.path.join(out, P.onboard), os.path.join(out, P.card)).read("data/mdb/mdb.bin"))
         if args.song:
             rec = m.find(args.song)
         else:
@@ -491,8 +507,7 @@ def cmd_test(args):
             raise SystemExit(f"{args.song or args.song_id} isn't in this build")
         env.update(DDRS_TARGET_ID=str(rec.id))
         script = os.path.join(lua, "navigate.lua") if not args.script else script
-        for k, v in (("DDRS_COIN_AT", "110"), ("DDRS_START_EVERY", "3"), ("DDRS_START_UNTIL", "138"),
-                     ("DDRS_RIGHT_FROM", "142"), ("DDRS_RIGHT_UNTIL", "400"), ("DDRS_RIGHT_EVERY", "1.0")):
+        for k, v in P.nav.items():
             env.setdefault(k, v)
     r = subprocess.run(common + extra + ["-snapname", "play_%i", "-autoboot_script", script],
                        cwd=MAME_DIR, env=env, check=True, capture_output=True, timeout=1200, text=True)
@@ -517,8 +532,11 @@ def cmd_library(args):
         lib = library.load(ws)
         m = library.stock_mdb(ws)
         stock = [r for r in m.songs() if r.code not in lib["remove"]]
+        extra = [r for r in stock if r.id in library.mdbmod.EXTRA_IDS]
+        stock = [r for r in stock if r.id not in library.mdbmod.EXTRA_IDS]
         print(f"{len(stock)} stock songs kept, {len(lib['remove'])} removed, {len(lib['add'])} added "
-              f"({len(stock) + len(lib['add'])} songs; the game allows {library.mdbmod.MAX_SONG_ID})")
+              f"({len(stock) + len(lib['add'])} songs; the game allows {library.mdbmod.MAX_SONG_ID})"
+              + (f"; plus {len(extra)} Nonstop/Oni-only records" if extra else ""))
         for code in lib["remove"]:
             r = m.find(code)
             print(f"  - {code:6} {r.title if r else ''}")
@@ -568,12 +586,12 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
     x = sub.add_parser("extract")
-    x.add_argument("--iso", default=DEFAULT_ISO)
-    x.add_argument("--workspace", default=DEFAULT_WS)
+    x.add_argument("--iso")
+    x.add_argument("--workspace")
     x.add_argument("--force", action="store_true")
     b = sub.add_parser("build")
-    b.add_argument("--workspace", default=DEFAULT_WS)
-    b.add_argument("--out", default=DEFAULT_OUT)
+    b.add_argument("--workspace")
+    b.add_argument("--out")
     b.add_argument("--no-chd", action="store_true")
     b.add_argument("--theme", help="theme folder (from tools/theme.py export) whose edited PNGs replace UI textures")
     b.add_argument("--remaster", help="remaster folder (default: <workspace>/remaster)")
@@ -586,7 +604,7 @@ def main():
     lb = sub.add_parser("library", help="list / add / remove / keep (undo a stock removal) / refresh / restore songs")
     lb.add_argument("action", choices=["list", "add", "add-mix", "remove", "keep", "refresh", "restore"])
     lb.add_argument("items", nargs="*", help="StepMania song folders (add) or song codes")
-    lb.add_argument("--workspace", default=DEFAULT_WS)
+    lb.add_argument("--workspace")
     lb.add_argument("--code", help="song code for a single added song (default: from the title)")
     lb.add_argument("--template", help="stock song whose background animation to reuse")
     lb.add_argument("--all", action="store_true", help="list every kept stock song too")
@@ -602,13 +620,35 @@ def main():
     lb.add_argument("--limit", type=int, help="add-mix: import at most N songs")
     lb.add_argument("--only", nargs="*", help="add-mix: only these songs (code or mix/code)")
     t = sub.add_parser("test")
-    t.add_argument("--out", default=DEFAULT_OUT)
+    t.add_argument("--out")
     t.add_argument("--seconds", type=int, default=240)
     t.add_argument("--song", help="select and play this song code (uses navigate.lua)")
     t.add_argument("--song-id", type=int, help="like --song, by song id (e.g. a duplicate record)")
     t.add_argument("--wav", action="store_true", help="record the play boot's audio to <out>/play.wav")
     t.add_argument("--script", help="Lua script for the play boot (default tools/mame/lua/play.lua)")
+    for sp in (x, b, lb, t):
+        sp.add_argument("--mix", choices=sorted(mixprofile.PROFILES),
+                        help="extract: the mix to unpack (default extreme); otherwise only picks the default "
+                             "workspace/out folder (a workspace remembers its mix)")
     a = p.parse_args()
+    global P
+    suffix = "" if a.mix in (None, "extreme") else f"-{a.mix}"
+    if getattr(a, "workspace", None) is None:
+        a.workspace = DEFAULT_WS + suffix
+    if getattr(a, "out", None) is None:
+        a.out = DEFAULT_OUT + suffix
+    if a.cmd == "extract":
+        P = mixprofile.get(a.mix)
+        if a.iso is None:
+            a.iso = P.disc
+    elif a.cmd == "test":
+        rp = os.path.join(a.out, "build-report.json")
+        P = mixprofile.get(json.load(open(rp)).get("mix") if os.path.exists(rp) else a.mix)
+    else:
+        P = mixprofile.for_workspace(a.workspace)
+        if a.mix and a.mix != P.id:
+            raise SystemExit(f"{a.workspace} is a {P.id} workspace, not {a.mix}")
+    mixprofile.activate(P)
     {"extract": cmd_extract, "build": cmd_build, "test": cmd_test, "library": cmd_library}[a.cmd](a)
 
 

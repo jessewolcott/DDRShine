@@ -40,12 +40,20 @@ MIXES = {
     "3rdkorea":  dict(name="DDR 3rdMIX Korea (3KG/3KC; check)", g="3KG", c="3KC", key=None, record=None, folder="3KV"),
     "euromix1":  dict(name="Dancing Stage EuroMIX (check)", g="E1", c=None, key=None, record=None, folder="E1"),
     "solo2000":  dict(name="DDR Solo 2000 (check)", g="S2K", c=None, key=None, record=None, folder="S2K"),
-    # No ddrfs file table in these onboard images: older engine, not identified yet.
-    "dr":        dict(name="unknown (IN/DR, folder DR, string 'Ducking Hardcore Mix')", g="DR", c=None, key=None, record=None, folder="DR"),
-    "dct":       dict(name="unknown (IN/DCT)", g="DCT", c=None, key=None, record=None, folder=None),
+    # No ddrfs file table: early spin-off engine with a plain-name flash filesystem
+    # (tools/mixes/early_iffs.py, songs: tools/mixes/early.py, docs/mixes-early.md).
+    "dr":        dict(name="Dancing Stage featuring Disney's Rave", g="DR", c=None, key=None, record=None, folder="DR"),
+    "dct":       dict(name="Dancing Stage featuring DREAMS COME TRUE (GC910 JCA)", g="DCT", c=None, key=None, record=None,
+                      folder="/ (D0000-D0031.DAT, DATA00JC-DATA32JC.BIN)"),
 }
-# Also on the disc, not yet attributed: root D0000-D0031.DAT, DATA00JC-32JC.BIN, GAME.DAT (16 MB),
-# PSX.EXE (the SuperDisc menu?), INST.STR, CARD.DAT, QSY.DXD, SSW.BXF, TSV.AXG, MOV/ (Extreme movies).
+# Other root files (docs/mixes-early.md):
+# - D0000-D0031.DAT: DCT's audio (encrypted MP3; keys in the DCT program); DATA00JC-DATA32JC.BIN:
+#   DCT's Konami-LZ background images (TIM);
+# - PSX.EXE = QSY.DXD = SSW.BXF = TSV.AXG: the SuperDisc installer menu, one copy under each boot
+#   file name a boot ROM or mod board looks for; it copies IN/<mix>G/C into flash and nothing else;
+# - GAME.DAT, INST.STR (installer/instruction movie), CARD.DAT (empty), MOV/: from the DDR EXTREME
+#   CD (identical on the CD and DVD ISOs); GAME.DAT matches IN/8G in 8164 of 8192 sectors.
+# - 3KV, 3PL, 4PL, 5TH, 6TH, 7TH, DAT, E1, E2, S2K: CD data folders of the mixes in MIXES.
 
 
 def crypt(data: bytes, key: int) -> bytes:
