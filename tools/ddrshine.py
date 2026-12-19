@@ -249,11 +249,13 @@ def cmd_build(args):
     from ddrfs import khash
     ws, out = args.workspace, args.out
     if not P.clarity:
-        for opt, val in (("--songcap", args.songcap), ("--unlocks stock", args.unlocks == "stock")):
+        for opt, val in (("--songcap", args.songcap), ("--unlocks stock", args.unlocks == "stock"),
+                         ("--filetable", args.filetable)):
             if val:
                 raise SystemExit(f"{opt} patches the EXTREME (Clarity) program; not available for {P.name}")
+    sys.path.insert(0, os.path.join(REPO, "tools", "patch"))
+    import filetable
     if args.songcap is not None:
-        sys.path.insert(0, os.path.join(REPO, "tools", "patch"))
         import idcap
         nid = idcap.songs_to_nid(args.songcap)
         idcap.Layout(nid)                                   # fails early if it doesn't fit
@@ -334,8 +336,16 @@ def cmd_build(args):
         files[h] = {"hash": f"{h:08x}", "name": name, "path": name, "device": dev, "sector": None,
                     "flags": flags, "size": 0, "stored": _store(data, flags)}
         report["added"].append(name)
-    if len(files) >= 0x800:
-        raise SystemExit(f"{len(files)} flash files; the file table holds 2047")
+    # The stock program reads 2,047 entries; tools/patch/filetable.py raises that to 3,071
+    # (applied automatically for EXTREME when the library needs it, or with --filetable).
+    big_table = args.filetable or len(files) >= 0x800
+    if big_table and not P.clarity:
+        raise SystemExit(f"{len(files)} flash files; {P.name}'s file table holds 2047 "
+                         "(the file-table patch exists only for EXTREME)")
+    limit = filetable.MAX_FILES if big_table else 0x7FF
+    if len(files) > limit:
+        raise SystemExit(f"{len(files)} flash files; the file table holds {limit}"
+                         + (" even with the file-table patch (docs/file-table.md)" if big_table else ""))
 
     # 3. layout: unchanged files stay put; changed/new files go in place if they fit, else to free space
     pages = lambda n: (n + SECTOR - 1) // SECTOR
@@ -372,6 +382,7 @@ def cmd_build(args):
     table = b"".join(struct.pack("<IHHII", h, f["sector"], f["device"], f["flags"], f["size"])
                      for h, f in sorted(files.items()))
     old_end = TABLE_START + 16 * (len(manifest["files"]) + 1)
+    assert TABLE_START + len(table) + 16 <= filetable.TABLE_LIMIT
     imgs[0][TABLE_START:TABLE_START + len(table) + 16] = table + b"\0" * 16
     if TABLE_START + len(table) + 16 < old_end:
         imgs[0][TABLE_START + len(table) + 16:old_end] = b"\0" * (old_end - TABLE_START - len(table) - 16)
@@ -383,12 +394,18 @@ def cmd_build(args):
     if args.unlocks == "stock":
         library.patch_unlocks(imgs[0])
         report["changed"].append("program: Clarity's unlock-all disabled (Extreme's unlock progression)")
+    if big_table:
+        n = filetable.apply(imgs[0])
+        report["changed"].append(f"program: file table raised to {filetable.MAX_FILES} entries "
+                                 f"({len(files)} used; filetable {n} words)")
     if args.songcap is not None:
         n, m = idcap.apply(imgs[0], nid)
         report["changed"].append(f"program: song cap {idcap.nid_to_songs(nid)} (idcap {n} words, mp3 table {m})")
     ck_off = ck_entry["sector"] * SECTOR
     old_ck = bytes(imgs[0][ck_off:ck_off + ck_entry["size"]])
-    checksum.regenerate(imgs[0], bytes(imgs[1]), old_ck, ck_off)
+    table_end = TABLE_START + len(table) + 16
+    comp = filetable.COMP_MOVED if table_end > checksum.BLOCK127_COMP.start else checksum.BLOCK127_COMP
+    checksum.regenerate(imgs[0], bytes(imgs[1]), old_ck, ck_off, comp)
 
     # 6. verify: every file in the new table decodes to what we meant to store
     fs = FlashFS(bytes(imgs[0]), bytes(imgs[1]))
@@ -588,6 +605,9 @@ def main():
                    help="build even if the previews no longer fit the preload cache (for measurements)")
     b.add_argument("--unlocks", choices=("all", "stock"), default="all",
                    help="all: Clarity's everything-unlocked (default); stock: Extreme's play-count unlocks")
+    b.add_argument("--filetable", action="store_true",
+                   help="patch the program for up to 3,071 flash files (EXTREME; applied automatically "
+                        "when the library needs more than 2,047; tools/patch/filetable.py)")
     b.add_argument("--songcap", type=int, metavar="N",
                    help="patch the program for up to N songs (248..505; tools/patch/idcap.py)")
     lb = sub.add_parser("library", help="list / add / remove / keep (undo a stock removal) / refresh / restore songs")
