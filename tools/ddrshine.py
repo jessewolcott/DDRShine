@@ -224,11 +224,21 @@ def _free_runs(img: bytes, used: set, lo: int, hi: int):
     return [s for s in range(lo, hi) if s not in used and img[s * SECTOR:(s + 1) * SECTOR] == ff]
 
 
+WINDOW_SECTORS = 0x400000 // SECTOR   # the program reads flash through a 4 MB window (FUN_8002ae58)
+
+
+def _crosses_window(sec, count):
+    """True if sectors [sec, sec+count) span two 4 MB windows. The reader decrypts and
+    decompresses a file straight out of one window, so a compressed or encrypted file that
+    crosses a window boundary reads garbage past it (no stock file crosses one)."""
+    return 0 < count <= WINDOW_SECTORS and sec // WINDOW_SECTORS != (sec + count - 1) // WINDOW_SECTORS
+
+
 def _allocate(free_sorted, count):
     run_start, run_len = None, 0
     prev = None
     for s in free_sorted:
-        if prev is not None and s == prev + 1:
+        if prev is not None and s == prev + 1 and (s % WINDOW_SECTORS != 0 or count > WINDOW_SECTORS):
             run_len += 1
         else:
             run_start, run_len = s, 1
@@ -408,6 +418,7 @@ def cmd_build(args):
         dev, img, n = f["device"], imgs[f["device"]], pages(len(f["stored"]))
         sec = f["sector"]
         if sec is None or f["path"] in os.environ.get("DDRS_FORCE_RELOCATE", "").split(",") or \
+                _crosses_window(sec, n) or \
                 any(s in used[dev] for s in range(sec, sec + n)) or \
                 (sec + n) * SECTOR > len(img) or (dev == 0 and sec + n > ONBOARD_RESERVED_FROM) or \
                 (dev == 1 and (sec + n) * SECTOR > (int(os.environ.get("DDRS_CARD_LIMIT", "0"), 0) or len(img))):
