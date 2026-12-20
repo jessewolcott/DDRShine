@@ -40,7 +40,7 @@ cabinet's menu.
   - Select Music opens in the version sort;
   - x0.25 is added to the speed menu, and the mods hidden in courses are exposed ([docs/mods.md](docs/mods.md)).
 - **MARVELOUS timing on MAX2, MAX and 5thMIX:** the tightest timing window gets its own MARVELOUS judgment sprite. It's display only; scoring is unchanged.
-- **Course ports:** MAX2 and EuroMIX2 Nonstop and Oni courses can be ported into EXTREME ([docs/courses.md](docs/courses.md)).
+- **Course ports (groundwork):** tools to port MAX2 and EuroMIX2 Nonstop and Oni courses into EXTREME. Stock courses are never replaced, and no slot past the stock count is verified safe yet, so no course can be added today ([docs/courses.md](docs/courses.md)).
 - **Remaster:** better audio, art and movies for stock songs, with charts and timing unchanged.
 - **Saved builds and installer discs:**
   - save a build by name;
