@@ -149,7 +149,7 @@ def export_workspace(ws, out_root=SONGS, log=print):
                 "mix_order": ENGINE_ORDER.get(P.id), "title": rec.title, "title_alt": rec.title_alt or rec.title,
                 "artist": "", "bpm_min": rec.bpm_min, "bpm_max": rec.bpm_max, "ratings": ratings,
                 "charts": charts, "dropped_charts": dropped, "movie_clips": clips,
-                "long": bool(rec.flags & mdbmod.F_LONG), "series_flags": rec.flags & mdbmod.F_SERIES_MASK,
+                "long": bool(rec.flags & P.long_flag), "series_flags": rec.flags & mdbmod.F_SERIES_MASK,
                 "notes": [f"exported from the {P.name} workspace's stock list"],
                 "source": {"workspace": os.path.abspath(ws), "files": {
                     "all.csq": f"data/mdb/{rec.code}/all.csq", "full.mp3": f"audio/songs/{rec.code}/full.mp3",

@@ -50,6 +50,13 @@ Evidence is under `Source/agents/oldbuilders/` (not in git).
 | 0x24 | series, 0x26 save slot |
 | 0x28 / 0x2c | title / alternate title: offsets into the string table that follows the records |
 
+Flag `0x1000` marks a **long version**, which costs two stages outside event mode (stage check at
+`0x800242f4`; the wheel greys it out on the last stage at `0x8009ad74`). Four stock songs carry it:
+HOT LIMIT (`hotl`), B4U glorious style (`lbfo`), DYNAMITE RAVE(Long ver.) (`ldyn`) and OOPS!... I DID
+IT AGAIN(Fired Up Mix) (`oops`), flags `0x3018` against the usual `0x2018`. The export writes
+`"long": true` for them, and an import sets the target's own bit: EXTREME `0x10`, MAX2 and MAX `0x20`.
+4thMIX PLUS has no such bit, so there they cost one stage. Table and addresses: docs/mdb.md "Long versions".
+
 No radar values (`radar_slots` 0), so `mdb.FIELDS` comes from `SHORT_LAYOUTS` and every byte the
 builder doesn't set is kept from the record it copies (`Record.raw`, the template song's record for
 added songs).

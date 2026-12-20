@@ -91,6 +91,7 @@ What doesn't work, or hasn't been checked. Details in the linked docs.
   - A 31st Oni course blanked the Challenge course screen in MAME, and Nonstop slots 26–31 are untested. Adding past the stock count is a hard limit for now: the builder refuses every port, with a reason, until a slot is verified safe ([docs/courses.md](docs/courses.md)).
   - Ported course names and banners aren't done: EXTREME draws them from textures tied to the course number.
   - MAX, 5th and 4th Plus have no course file the builder can read.
+- **Long versions** (5thMIX's HOT LIMIT, B4U glorious style, DYNAMITE RAVE Long ver., OOPS!... Fired Up Mix) cost two stages on EXTREME, MAX2, MAX and 5thMIX. 4thMIX PLUS has no long-version flag, so there they cost one stage ([docs/mdb.md](docs/mdb.md)).
 - **MARVELOUS on MAX2, MAX and 5thMIX** is display only: a sprite for the tightest window. Scoring, the result screen and rankings are unchanged ([docs/mods.md](docs/mods.md)).
 - **Themes:**
   - On 5th and 4th Plus engines a theme only partly applies ([docs/builder.md](docs/builder.md)).

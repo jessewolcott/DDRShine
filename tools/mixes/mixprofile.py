@@ -53,6 +53,9 @@ class Profile:
                          ("{c}_bk.cmt", "bk", (320, 240, 8), 1))
     couple_battle: bool = False    # every stock chart file has couple + battle charts: synthesize them
     program: int = 0x80000         # onboard offset of the program image (loads at 0x80010000)
+    # record flag bit for a long version (costs two stages outside event mode); 0 = the engine
+    # has no such bit. Found at each engine's stage-cost check, docs/mdb.md "Long versions".
+    long_flag: int = 0
 
     @property
     def title_off(self):           # title, title_alt pointers follow the radar block
@@ -69,7 +72,7 @@ class Profile:
 
 PROFILES = {
     "extreme": Profile(
-        id="extreme", name="DDR EXTREME (Clarity)", disc=CD, onboard="8GP", card="8C", key=153,
+        id="extreme", long_flag=0x10, name="DDR EXTREME (Clarity)", disc=CD, onboard="8GP", card="8C", key=153,
         record=128, radar_slots=4, rating_slots=("basic", "difficult", "expert", "challenge"),
         tick_rate=150, chart_slots=("beginner", "basic", "difficult", "expert", "challenge"),
         audio_dir="DAT", movie_dir="MOV", menu_presses=1, clarity=True, template="radu",
@@ -79,7 +82,7 @@ PROFILES = {
                  DDRS_START_EVERY="3", DDRS_START_UNTIL="138", DDRS_RIGHT_FROM="142",
                  DDRS_RIGHT_UNTIL="400", DDRS_RIGHT_EVERY="1.0")),
     "max2": Profile(
-        id="max2", name="DDRMAX2 7thMIX", disc=DVD, onboard="7G", card="7C", key=67,
+        id="max2", long_flag=0x20, name="DDRMAX2 7thMIX", disc=DVD, onboard="7G", card="7C", key=67,
         record=108, radar_slots=3, rating_slots=("basic", "difficult", "expert"),
         tick_rate=75, chart_slots=("basic", "difficult", "expert"),
         audio_dir="7TH/D", movie_dir="7TH", menu_presses=8, clarity=False, template="amin",
@@ -93,7 +96,7 @@ PROFILES = {
     # foot ratings (mdb.SHORT_LAYOUTS[100]). Song ids 1..119: the program bounds ids at 0x78 like MAX2;
     # save slots 0..119 too (the card loops at 0x80070e88.. bound at 0x78, as MAX2). docs/mix-max.md.
     "max": Profile(
-        id="max", name="DDRMAX 6thMIX", disc=DVD, onboard="6G", card="6C", key=58,
+        id="max", long_flag=0x20, name="DDRMAX 6thMIX", disc=DVD, onboard="6G", card="6C", key=58,
         record=100, radar_slots=3, rating_slots=("basic", "difficult", "expert"),
         tick_rate=75, chart_slots=("basic", "difficult", "expert"),
         audio_dir="6TH/D", movie_dir="6TH", menu_presses=9, clarity=False, template="lovi",
@@ -105,7 +108,7 @@ PROFILES = {
     # 5thMIX and 4thMIX PLUS: short records without radar (mdb.SHORT_LAYOUTS), program at 0x60000,
     # per-song art as LZ-compressed TIMs (.cmt). See docs/mix-5th.md and docs/mix-4thplus.md.
     "5th": Profile(
-        id="5th", name="DDR 5thMIX", disc=DVD, onboard="5G", card="5C", key=58,
+        id="5th", long_flag=0x1000, name="DDR 5thMIX", disc=DVD, onboard="5G", card="5C", key=58,
         record=48, radar_slots=0, rating_slots=("basic", "difficult", "expert"),
         tick_rate=75, chart_slots=("basic", "difficult", "expert"),
         audio_dir="5TH", movie_dir="5TH", menu_presses=10, clarity=False, template="abso",

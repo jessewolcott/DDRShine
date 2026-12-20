@@ -36,6 +36,9 @@ MIX_ORDER = {"4thplus": 4, "5th": 5, "max": 6, "max2": 7, "euromix2": 7.5, "extr
 AUDIO_DIR = {"4thplus": "4PL", "5th": "5TH", "max": "6TH/D", "max2": "7TH/D", "euromix2": "E2"}
 SLOTS = ("basic", "difficult", "expert", "challenge")        # rating nibbles 0..3, as in Extreme
 KIND_SONG = 5
+# record flag bit of a long version (costs two stages), per engine: mixprofile.Profile.long_flag.
+# EuroMIX 2's program hasn't been checked; none of its songs carries 0x20 either way.
+LONG_FLAG = {"extreme": 0x10, "max2": 0x20, "max": 0x20, "5th": 0x1000}
 
 # Record layouts: offsets of the fields Extreme's Record also has (None = the mix lacks it).
 # Worked out from songs present in several mixes (AFRONOVA, .59, CANDY): see docs/mixes-newer.md.
@@ -355,7 +358,7 @@ def export_song(m, code, recs, out_dir, audio=True, entries=None):
         bpm_min=bpm[0], bpm_max=bpm[1], ratings={k: v for k, v in ratings.items() if v},
         ratings_estimated=estimated,
         charts=[f"{ch.style}/{ch.difficulty}" for ch in c.charts], dropped_charts=dropped,
-        movie_clips=clips, notes=notes,
+        movie_clips=clips, long=bool(main["flags"] & LONG_FLAG.get(m.id, 0)), notes=notes,
         source=dict(disc=os.path.basename(nd.dvd_path()), onboard="IN/" + m.info["g"],
                     card=("IN/" + m.info["c"]) if m.info["c"] else None, files=files),
         mix_record=dict(id=main["id"], icon=main["icon"], flags=main["flags"], series=main["series"], unlock=main["unlock"],

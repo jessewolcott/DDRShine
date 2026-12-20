@@ -99,7 +99,7 @@ importer cuts one.
 | `charts`, `dropped_charts` | yes | `style/slot` of charts written / dropped |
 | `preview_start`, `preview_length` | when no preview.mp3 | seconds into full.mp3 |
 | `movie_clips` | no | clip names the mix's movie script uses |
-| `long` | no | long version (costs 2 stages) |
+| `long` | no | long version (costs 2 stages), from the source engine's own flag bit (docs/mdb.md "Long versions") |
 | `notes` | no | free text |
 | `source` | yes | where each file came from |
 

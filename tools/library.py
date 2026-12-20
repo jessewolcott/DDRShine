@@ -318,12 +318,16 @@ def plan(ws, mp3_tab_bytes):
                             title=meta["title"], title_alt=meta.get("title_alt") or meta["title"], raw=tpl.raw)
         if P.id == "extreme":
             rec.flags |= meta.get("series_flag", P.new_flags)   # version folder: origin bit (mix imports) or "new in EXTREME"
-            if meta.get("long"):
-                rec.flags |= mdbmod.F_LONG
             if meta.get("licensed"):
                 rec.icon = 26                              # licensed: RANDOM DANCEMANIA's pool (docs/mods.md)
         else:
             rec.flags |= P.new_flags                            # the mix profile's flags
+        if meta.get("long"):                                    # long version: costs two stages
+            if P.long_flag:
+                rec.flags |= P.long_flag
+            else:
+                p.summary.append(f"- {code}: long version, but {P.name} has no long-version flag; "
+                                 "it costs one stage here")
         for style in ("single", "double"):
             for slot, feet in meta["ratings"].get(style, {}).items():
                 if slot in P.rating_slots:

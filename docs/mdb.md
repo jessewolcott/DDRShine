@@ -82,7 +82,7 @@ of off-beat notes per minute (median error 13%). `library` fills these in for im
 | 0x00000002 | `F_NO_RANDOM` | Excluded from random picks, course building and the attract list (`FUN_800a8008`, `FUN_800a8334`, `FUN_800697a8`) | RANDOM |
 | 0x00000004 | `F_BIT2` | No test found | all 241 |
 | 0x00000008 | `F_BIT3` | No test found | all but RANDOM |
-| 0x00000010 | `F_LONG` | Long version: costs two stages outside event mode (`FUN_800243c0`, `FUN_800a7d6c`) | none |
+| 0x00000010 | `F_LONG` | Long version: costs two stages outside event mode (`FUN_800243c0`, `FUN_800a7d6c`). EXTREME only; other engines use other bits (see Long versions below) | none |
 | 0x00000020 | `F_EXTRA` | Forced song on Extra Stage 1 (first match by id, `FUN_8008bef4`). Outside extra stages it needs unlock bit 27 unless 0x80 is set. | The legend of MAX |
 | 0x00000040 | `F_ENCORE` | Forced song on the Encore Extra Stage (`FUN_8008bef4`). Same unlock-bit-27 rule. | Dance Dance Revolution |
 | 0x00000080 | `F_EXTRA_OPEN` | An 0x20/0x40 song is selectable in normal stages without unlock bit 27 (`FUN_800a7d6c`, `FUN_800697a8`) | The legend of MAX |
@@ -93,6 +93,27 @@ of off-beat notes per minute (median error 13%). `library` fills these in for im
 
 Every random or course list also requires `(flags & 0x60)==0 || unlock bit 27` and
 `(flags & 0xe0000000)==0 || unlock bit 28`.
+
+### Long versions (costs two stages), per engine
+
+A long version uses two stages of the credit outside event mode. Each engine tests one record flag bit
+in the same stage-count routine (`stages left = played - ...`; if the bit is set and event mode,
+byte `+0x13` of the game state, is off, the cost is doubled with `sll x, x, 1`). The bit differs:
+
+| Engine | Flags at | Long bit | Stage-cost check | Stock long songs |
+|---|---|---|---|---|
+| EXTREME | `+0x24` | `0x10` (`F_LONG`) | `0x800244dc` | none |
+| MAX2 | `+0x24` | `0x20` | `0x800241e8` | none |
+| MAX | `+0x1c` | `0x20` | `0x800278fc` | none |
+| 5thMIX | `+0x18` | `0x1000` | `0x800242f4`; also `0x80023bec`, `0x80023e6c`, `0x80023ff8`, `0x8008032c` double a per-stage value, and `0x8009ad74` marks the song unselectable when only one stage is left | `hotl` HOT LIMIT, `lbfo` B4U glorious style, `ldyn` DYNAMITE RAVE(Long ver.), `oops` OOPS!... I DID IT AGAIN(Fired Up Mix): flags `0x3018` against `0x2018` |
+| 4thMIX PLUS | `+0x1c` | none found | no flag test followed by a doubling | none |
+
+So `0x10` in a MAX2 or 5th record means something else (every stock song there has it), and `0x20` in
+an EXTREME record is `F_EXTRA`. `mixprofile.Profile.long_flag` holds the bit per engine. The exporters
+write `long` into `meta.json` from the source engine's bit (`newer.py` `LONG_FLAG`, `songs.py`);
+`mix_import` copies it into `import.json`; `library.plan` sets the target engine's bit. Into
+4thMIX PLUS a long song goes in as a normal one-stage song, and the build summary says so.
+Found by scanning each program for `lw x, flags(rec)` / `andi x, x, bit` followed by `sll y, y, 1`.
 
 ## String table
 
