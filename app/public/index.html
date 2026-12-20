@@ -15,6 +15,8 @@
     <button data-tab="build">Build</button>
     <button data-tab="play">Play test</button>
   </nav>
+  <label class="engine" title="Which game program the workspace builds (its own workspace each)">Engine
+    <select id="engine"></select></label>
   <div class="cap" id="cap" title="Songs in the next build / the game's limit"></div>
 </header>
 
@@ -29,6 +31,8 @@
       </div>
       <span class="grow"></span>
       <button id="btn-add" class="primary">Add StepMania songs</button>
+      <select id="restore-from" title="Version selector: start from this mix's song list">
+        <option value="">this engine's own</option></select>
       <button id="btn-restore" class="ghost danger">Restore stock list</button>
     </div>
     <div class="split">
@@ -56,7 +60,12 @@
       <label>Unlocks
         <select id="b-unlocks"><option value="all">Everything unlocked (Clarity)</option>
         <option value="stock">EXTREME's play-count unlocks</option></select></label>
-      <label class="check"><input type="checkbox" id="b-theme"> Apply the theme folder</label>
+      <label>Theme
+        <select id="b-theme"><option value="">None (the engine's own)</option>
+        <option value="edited">My edited theme folder (Theme tab)</option></select></label>
+      <label>Song cap (--songcap) <input id="b-songcap" type="number" min="0" placeholder="stock"
+        title="Extreme 248-505, MAX2 120-179: patch the program for more songs"></label>
+      <label class="check"><input type="checkbox" id="b-speed"> Add x0.25 to the speed menu (EXTREME)</label>
       <label class="check"><input type="checkbox" id="b-nochd"> Skip the CHD (faster; can't test in MAME)</label>
       <button id="btn-build" class="primary">Build</button>
       <p class="hint">Uses the library, remaster folder and (if ticked) theme edits from the workspace.</p>

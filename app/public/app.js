@@ -192,8 +192,10 @@ $("#btn-import").onclick = (e) => {
   runJob({ kind: "library", action: "add", items });
 };
 $("#btn-restore").onclick = () => {
-  if (confirm("Put every stock song back and drop every added song (their converted files are deleted)?"))
-    runJob({ kind: "library", action: "restore" });
+  const from = $("#restore-from").value;
+  const what = from ? `the song list of ${$("#restore-from").selectedOptions[0].textContent}` : "this engine's own stock list";
+  if (confirm(`Replace the library with ${what}? Added songs are dropped (their converted files are deleted).`))
+    runJob({ kind: "library", action: "restore", from: from ? [from] : [] });
 };
 
 // ------------------------------------------------------------------ theme
@@ -249,7 +251,8 @@ async function loadBuilds() {
   renderRun();
 }
 $("#btn-build").onclick = () => runJob({ kind: "build", name: $("#b-name").value, unlocks: $("#b-unlocks").value,
-  theme: $("#b-theme").checked, noChd: $("#b-nochd").checked });
+  theme: $("#b-theme").value, songcap: Number($("#b-songcap").value) || 0, speedMenu: $("#b-speed").checked,
+  noChd: $("#b-nochd").checked });
 
 // ------------------------------------------------------------------ play
 function fillSongSelect() {
@@ -304,7 +307,7 @@ es.onmessage = (ev) => {
     showJob(m.job); lastJob = m.job;
     if (m.job.state !== "running") {
       toast(`${m.job.title}: ${m.job.state}`, m.job.state !== "done");
-      if (m.job.kind === "library") loadSongs();
+      if (m.job.kind === "library") { refreshStatus(); loadSongs(); }
       if (["build", "test", "synctest"].includes(m.job.kind)) loadBuilds();
       if (m.job.kind === "theme") { refreshStatus(); loadTheme(); }
     }
@@ -315,7 +318,28 @@ es.onmessage = (ev) => {
 function lightbox(src) { const lb = $("#lightbox"); $("img", lb).src = src; lb.hidden = false; }
 $("#lightbox").onclick = () => $("#lightbox").hidden = true;
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") $("#lightbox").hidden = true; });
-async function refreshStatus() { S.status = await api("/api/status"); }
+const ENGINE_NAMES = { extreme: "DDR EXTREME", max2: "DDRMAX2", "5th": "DDR 5thMIX", "4thplus": "DDR 4thMIX PLUS" };
+async function refreshStatus() {
+  S.status = await api("/api/status");
+  const st = S.status;
+  $("#engine").innerHTML = st.engines.map(e => `<option value="${e.id}" ${e.id === st.engine ? "selected" : ""}>`
+    + `${ENGINE_NAMES[e.id] || e.id}${e.exists ? "" : " (not extracted)"}</option>`).join("");
+  $("#restore-from").innerHTML = `<option value="">this engine's own</option>` + st.mixes
+    .filter(m => m.mix !== st.engine)
+    .map(m => `<option value="${m.mix}">${esc(m.mix_name)} (${m.count})</option>`).join("");
+  $("#b-theme").innerHTML = `<option value="">None (the engine's own)</option>`
+    + `<option value="edited">My edited theme folder (Theme tab)</option>`
+    + st.themeMixes.filter(m => m !== st.engine).map(m => `<option value="${m}">${m}'s theme</option>`).join("");
+  $("#b-speed").disabled = st.engine !== "extreme";
+}
+$("#engine").onchange = async (e) => {
+  try { await post("/api/engine", { engine: e.target.value }); } catch (err) { toast(err.message, true); }
+  await refreshStatus(); S.sel = null;
+  if (!S.status.workspaceExists) {
+    if (confirm(`No ${e.target.value} workspace yet. Extract it from the disc now?`)) runJob({ kind: "extract" });
+  } else loadSongs();
+  loadBuilds();
+};
 
 await refreshStatus();
 if (!S.status.workspaceExists) toast("No workspace yet: run  python tools/ddrshine.py extract  first", true);

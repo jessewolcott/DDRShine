@@ -169,7 +169,8 @@ def main():
     e.add_argument("--out", default=SONGS)
     c = sub.add_parser("catalogue")
     c.add_argument("--out", default=os.path.join(SONGS, "catalogue.json"))
-    sub.add_parser("mixes")
+    mx = sub.add_parser("mixes")
+    mx.add_argument("--json", action="store_true")
     a = ap.parse_args()
     if a.cmd == "export-workspace":
         export_workspace(a.workspace, a.out)
@@ -178,6 +179,8 @@ def main():
         os.makedirs(os.path.dirname(a.out), exist_ok=True)
         json.dump(cat, open(a.out, "w", encoding="utf-8"), indent=1, ensure_ascii=False)
         print(f"{sum(m['count'] for m in cat['mixes'])} songs in {len(cat['mixes'])} mixes -> {a.out}")
+    elif a.json:
+        print(json.dumps([{k: m[k] for k in ("mix", "mix_name", "mix_order", "count")} for m in catalogue()["mixes"]]))
     else:
         for m in catalogue()["mixes"]:
             print(f"{m['mix']:10} {m['count']:4}  {m['mix_name']}")

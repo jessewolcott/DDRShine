@@ -3,6 +3,9 @@
 A local browser front end for the build tools. It runs on your machine only (127.0.0.1) and
 has no dependencies beyond Node 18+ and the Python tools.
 
+Pick the engine in the header, restore any mix's stock list ("Restore stock list from…"), and pick a
+theme in Build. The whole model is in [docs/builder.md](../docs/builder.md).
+
 ```
 node app/server.mjs
 ```

@@ -650,7 +650,9 @@ def cmd_library(args):
     elif args.action == "add-mix":
         sys.path.insert(0, os.path.join(HERE, "mixes"))
         import mix_import
-        rep = mix_import.add_mix(ws, args.items, mixes=args.from_mix, prefer=args.prefer,
+        import songs
+        roots = args.items or songs.roots()  # no roots given: every known export folder
+        rep = mix_import.add_mix(ws, roots, mixes=args.from_mix, prefer=args.prefer,
                                  include_stock=args.include_stock, dry_run=args.dry_run, limit=args.limit,
                                  codes=args.only, exclude=args.exclude_from_mix,
                                  max_songs=args.max_songs if args.max_songs is not None else 505)
