@@ -184,7 +184,7 @@ Remaining:
 ## Theme swap gallery
 
 Every theme swap checked in MAME, one screen per column, from current-code battery runs
-(`Source/agents/greenbar`, `themefit`, `uicheck`). All shots are 640×480: 320×240 frames are
+(`Source/agents/greenbar`, `themefit`, `uicheck`; those run folders were cleaned up on 2026-12-20, and the images here are what was kept). All shots are 640×480: 320×240 frames are
 doubled nearest-neighbour. A dash means the battery's path doesn't reach that screen on that engine.
 
 | Engine | Theme | Title | Select Difficulty / Character / Genre | Select Music | Gameplay | Result / Ranking |

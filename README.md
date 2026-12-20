@@ -72,7 +72,7 @@ All of these screenshots are from MAME runs of real builds. The test battery is 
 
 <img src="docs/images/marvelous-max2-1.png" width="32%"> <img src="docs/images/marvelous-max-1.png" width="32%"> <img src="docs/images/marvelous-5th-1.png" width="32%">
 
-**Your own SuperDisc.** This test disc has an EXTREME omnimix in MAX2's theme, stock EXTREME PRO, and DDRMAX300: DDRMAX with only MAX 300 on it.
+**Your own SuperDisc.** This test disc has an EXTREME omnimix in MAX2's theme, stock EXTREME PRO, and DDRMAX300: DDRMAX with only MAX 300 on it. Both custom entries have memory cards forced off ([docs/memcard.md](docs/memcard.md)), and every song carries a cabinet light pattern ([docs/lights.md](docs/lights.md)).
 
 <img src="docs/images/superdisc-menu-omni.png" width="32%"> <img src="docs/images/superdisc-menu-max300.png" width="32%"> <img src="docs/images/superdisc-confirm.png" width="32%">
 <img src="docs/images/superdisc-installing.png" width="32%"> <img src="docs/images/superdisc-complete.png" width="32%"> <img src="docs/images/superdisc-max300-play.png" width="32%">

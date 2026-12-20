@@ -145,3 +145,7 @@ data) sit behind it.
 - **2026-12-20:**
   - theme swap fit fixes (atlas shapes, cropping, groove radar, binary alpha) and EXTREME's lime Select Music stripe blanked on themed builds;
   - theme swap gallery and refreshed screenshots ([theme.md](theme.md#theme-swap-gallery)).
+  - memory cards forced off on changed-library builds ([memcard.md](memcard.md));
+  - cabinet light patterns kept for every song, converted from 3rd-era `.lmp` files and generated for spin-offs and StepMania imports ([lights.md](lights.md));
+  - stock courses never replaced by ports ([courses.md](courses.md)); README Limitations section;
+  - test SuperDisc rebuilt with both fixes; old MAME run folders under `Source/agents` cleaned up.
