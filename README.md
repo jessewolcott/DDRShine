@@ -15,8 +15,8 @@ cabinet's menu.
 
 | | |
 |---|---|
-| ![Select Music opening in the version sort on an omnimix build](docs/images/game-select-version-sort.png) | ![The installer menu on a DDRShine disc, with two saved builds and stock MAX2](docs/images/installer-menu.png) |
-| *An omnimix build: Select Music opens in the version sort, and every mix has its folder.* | *A multi-build installer disc: two saved builds and stock DDRMAX2.* |
+| ![Select Music opening in the version sort on an omnimix build](docs/images/game-select-version-sort.png) | ![The graphical installer menu on a DDRShine disc, with two saved builds and two stock mixes](docs/images/installer-menu.png) |
+| *An omnimix build: Select Music opens in the version sort, and every mix has its folder.* | *A multi-build installer disc: banners from each mix's title screen over a looping video.* |
 | ![DDRMAX 6thMIX's engine wearing EXTREME's title screen](docs/images/max-engine-extreme-theme-title.png) | ![Rankings showing the OMNI default name](docs/images/game-omni-ranking.png) |
 | *DDRMAX's engine wearing EXTREME's theme.* | *Default rankings read OMNI on omnimix builds.* |
 
@@ -39,6 +39,7 @@ cabinet's menu.
 - **Saved builds and installer discs:**
   - save a build by name;
   - bundle saved builds and stock mixes into a SuperDisc-style DVD with up to 16 menu entries;
+  - a graphical installer menu: a banner per entry, an info panel, a confirm screen and a looping background video (your own video or picture if you like);
   - test a disc in MAME by installing any menu entry ([docs/superdisc.md](docs/superdisc.md)).
 - **A local web app** for all of it.
 

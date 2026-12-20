@@ -17,3 +17,6 @@
 __pycache__/
 *.pyc
 node_modules/
+
+# ...except the graphical installer menu program, which is ours
+!tools/disc/fancymenu/menu.bin
