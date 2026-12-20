@@ -302,6 +302,7 @@ def cmd_build(args):
                 raise SystemExit(f"{opt} patches the EXTREME (Clarity) program; not available for {P.name}")
     sys.path.insert(0, os.path.join(REPO, "tools", "patch"))
     import filetable
+    import artcd
     if args.songcap is not None:
         sys.path.insert(0, os.path.join(REPO, "tools", "patch"))
         if P.id == "max2":
@@ -393,6 +394,24 @@ def cmd_build(args):
         files[h] = {"hash": f"{h:08x}", "name": name, "path": name, "device": dev, "sector": None,
                     "flags": flags, "size": 0, "stored": _store(data, flags)}
         report["added"].append(name)
+    # Song backgrounds on the CD (tools/patch/artcd.py, docs/art-from-cd.md): the chosen songs'
+    # data/mdb/<code>/<code>_bk.cmt leave flash and go to /MOV/<CODE>_BK.CMT as decoded TIMs.
+    cd_art = {}
+    if args.art_cd != "off":
+        if not P.clarity:
+            raise SystemExit("--art-cd: only EXTREME's program has the CD art patch")
+        added = {n.split("/")[2] for n in p.add_files if n.startswith("data/mdb/")}
+        for h, f in list(files.items()):
+            n = f.get("path") or f.get("name") or ""
+            if not (n.startswith("data/mdb/") and n.endswith("_bk.cmt")):
+                continue
+            if args.art_cd == "added" and n.split("/")[2] not in added:
+                continue
+            data = p.add_files[n][0] if n in p.add_files else base_fs.read(n)
+            cd_art[artcd.cd_name(n)] = data
+            del files[h]
+        report["changed"].append(f"art: {len(cd_art)} song backgrounds moved from flash to "
+                                 f"{P.movie_dir}/ ({sum(map(len, cd_art.values())) // 1024} KB on the CD)")
     # The stock program reads 2,047 entries; tools/patch/filetable.py raises that to 3,071
     # (applied automatically for EXTREME when the library needs it, or with --filetable).
     big_table = args.filetable or len(files) >= 0x800
@@ -470,6 +489,9 @@ def cmd_build(args):
     elif args.songcap is not None:
         n, m = idcap.apply(imgs[0], nid)
         report["changed"].append(f"program: song cap {idcap.nid_to_songs(nid)} (idcap {n} words, mp3 table {m})")
+    if cd_art:
+        n = artcd.apply(imgs[0])
+        report["changed"].append(f"program: song art from the CD when not in flash (artcd {n} words)")
     if args.speed_menu:
         sys.path.insert(0, os.path.join(REPO, "tools", "patch"))
         import speed
@@ -484,6 +506,8 @@ def cmd_build(args):
     # 6. verify: every file in the new table decodes to what we meant to store
     fs = FlashFS(bytes(imgs[0]), bytes(imgs[1]))
     for name, (data, flags, dev) in p.add_files.items():
+        if artcd.cd_name(name) in cd_art and name.endswith("_bk.cmt"):
+            continue
         if fs.read(name) != data:
             raise SystemExit(f"verify failed: {name} doesn't read back")
     for name, content in (("data/mdb/mdb.bin", p.mdb), ("data/mp3/mp3_tab.bin", p.mp3_tab)):
@@ -528,6 +552,8 @@ def cmd_build(args):
     if p.add_dats:
         iso9660.add_files(iso, P.audio_dir, {n: k573mp3.encrypt(d, *keys) for n, (d, keys) in p.add_dats.items()})
         report["added"] += [f"{P.audio_dir}/{n}" for n in p.add_dats]
+    if cd_art:
+        iso9660.add_files(iso, P.movie_dir, cd_art)
     # CD directories: the stock program reads only 12 sectors of each one, so a bigger directory
     # needs the big-library patch, which reads 32 (tools/patch/filetable.py, docs/file-table.md)
     # (EXTREME's reader only; other mixes have their own disc and program)
@@ -703,6 +729,7 @@ def cmd_library(args):
         sys.path.insert(0, os.path.join(HERE, "mixes"))
         import mix_import
         import songs
+        mix_import.ART_CD = args.art_cd
         roots = args.items or songs.roots()  # no roots given: every known export folder
         rep = mix_import.add_mix(ws, roots, mixes=args.from_mix, prefer=args.prefer,
                                  include_stock=args.include_stock, dry_run=args.dry_run, limit=args.limit,
@@ -747,6 +774,9 @@ def main():
                    help="add x0.25 (the TRICK course's speed) to Select Option's speed row (tools/patch/speed.py)")
     b.add_argument("--library", metavar="FILE",
                    help="build from this library file instead of <workspace>/library.json (read only)")
+    b.add_argument("--art-cd", choices=["off", "added", "all"], default="off",
+                   help="EXTREME: load song backgrounds (_bk) from the CD instead of flash, for added "
+                        "songs or every song; frees about 37 KB of flash per song (tools/patch/artcd.py)")
     b.add_argument("--filetable", action="store_true",
                    help="patch the program for up to 3,071 flash files (EXTREME; applied automatically "
                         "when the library needs more than 2,047; tools/patch/filetable.py)")
@@ -772,6 +802,8 @@ def main():
                     help="add-mix: which mix's version of a song to keep")
     lb.add_argument("--include-stock", action="store_true", help="add-mix: also add songs Extreme already has")
     lb.add_argument("--dry-run", action="store_true", help="add-mix: only write the report")
+    lb.add_argument("--art-cd", choices=["off", "added", "all"], default="off",
+                    help="add-mix: count space as build --art-cd will (song backgrounds on the CD, not the card)")
     lb.add_argument("--limit", type=int, help="add-mix: import at most N songs")
     lb.add_argument("--only", nargs="*", help="add-mix: only these songs (code or mix/code)")
     lb.add_argument("--from", dest="from_list", action="extend", nargs="+", metavar="MIX",

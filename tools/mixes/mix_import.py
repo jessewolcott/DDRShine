@@ -427,6 +427,16 @@ def _sectors(n):
 
 
 EST_SONG_BYTES = 76 * 1024          # average stored cost of an imported song (measured over 134: 74.6 KB)
+ART_CD = "off"                      # build --art-cd: off, added or all (backgrounds on the CD, not the card)
+EST_BK_BYTES = 38 * 1024            # the average stored _bk.cmt, which --art-cd leaves off the card
+
+
+def est_song_bytes():
+    return EST_SONG_BYTES - (EST_BK_BYTES if ART_CD != "off" else 0)
+
+
+def files_per_song():
+    return FILES_PER_SONG - (1 if ART_CD != "off" else 0)
 
 
 def song_flash_parts(built, code=None):
@@ -438,7 +448,7 @@ def song_flash_parts(built, code=None):
     for f, _art, _size, flags in mixprofile.CURRENT.song_files:
         name = f.format(c=code)
         path = os.path.join(built, name)
-        if not os.path.isfile(path):
+        if not os.path.isfile(path) or (ART_CD != "off" and name.endswith("_bk.cmt")):
             continue
         data = open(path, "rb").read()
         if flags & 0xFF == 1:
@@ -468,6 +478,10 @@ def card_free(ws, lib):
     gone = {f"data/mdb/{c}/" for c in lib["remove"]}
     freed = sum(_sectors(e["size"]) for e in man["files"]
                 if e["device"] == 1 and any((e.get("path") or "").startswith(g) for g in gone))
+    if ART_CD == "all":   # every kept stock background moves to the CD too
+        freed += sum(_sectors(e["size"]) for e in man["files"]
+                     if e["device"] == 1 and (e.get("path") or "").startswith("data/mdb/")
+                     and e["path"].endswith("_bk.cmt") and not any(e["path"].startswith(g) for g in gone))
     return free + freed
 
 
@@ -479,11 +493,12 @@ def limits(ws, lib, max_songs=MAX_SONGS):
     used = 0
     for a in lib["add"]:
         b = os.path.join(ws, "library", a["code"], "built")
-        used += song_flash_bytes(b, a["code"]) if os.path.isdir(b) else EST_SONG_BYTES
-    n_removed_files = FILES_PER_SONG * sum(1 for c in lib["remove"] if library.stock_mdb(ws).find(c))   # build drops them
+        used += song_flash_bytes(b, a["code"]) if os.path.isdir(b) else est_song_bytes()
+    n_removed_files = (files_per_song() if ART_CD == "all" else FILES_PER_SONG) * sum(1 for c in lib["remove"] if library.stock_mdb(ws).find(c))   # build drops them
     return dict(songs=max_songs - n_songs,
                 files=min(FILE_LIMIT, FILE_TABLE_MAX - 1) - len(man["files"]) + n_removed_files
-                - FILES_PER_SONG * len(lib["add"]),
+                - files_per_song() * len(lib["add"])
+                + (sum(1 for e in man["files"] if (e.get("path") or "").endswith("_bk.cmt")) if ART_CD == "all" else 0),
                 card=card_free(ws, lib) - used)
 
 
@@ -521,14 +536,14 @@ def add_mix(ws, root, mixes=None, prefer="newest", include_stock=False, dry_run=
     # the limits, checked in fill order; the card estimate for a song not yet built is the export's size
     full = None
     for i, (meta, d) in enumerate(chosen):
-        need = EST_SONG_BYTES                       # refined after convert, from the built files
-        full = full or ("song cap" if left["songs"] < 1 else "flash file table" if left["files"] < FILES_PER_SONG
+        need = est_song_bytes()                     # refined after convert, from the built files
+        full = full or ("song cap" if left["songs"] < 1 else "flash file table" if left["files"] < files_per_song()
                         else "PC card space" if left["card"] < need else None)
         if full:
             report["left_out"].append(dict(song=f"{meta['mix']}/{meta['code']}", title=meta["title"], reason=full))
             continue
         left["songs"] -= 1
-        left["files"] -= FILES_PER_SONG
+        left["files"] -= files_per_song()
         left["card"] -= need
     keep = len(chosen) - len(report["left_out"])
     chosen = chosen[:keep]
