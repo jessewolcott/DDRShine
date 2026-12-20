@@ -57,7 +57,7 @@ def _hi(a):
     return ((a + 0x8000) >> 16) & 0xFFFF
 
 
-def assemble(base=CAVE):
+def assemble(base=CAVE, cd_dir=CD_DIR):
     """Two-pass assembler for the routine; returns the words."""
     prog = []          # (kind, args) or ("label", name)
 
@@ -75,9 +75,9 @@ def assemble(base=CAVE):
     I("beq", "v0", "zero", "FLASH"); I("nop")
     # CD name: "/MOV/" + upper(basename)
     I("lui", "t0", _hi(NAME)); I("addiu", "t0", "t0", NAME & 0xFFFF)
-    for k, ch in enumerate(CD_DIR):
+    for k, ch in enumerate(cd_dir):
         I("addiu", "t1", "zero", ord(ch)); I("sb", "t1", k, "t0")
-    I("addiu", "t0", "t0", len(CD_DIR))
+    I("addiu", "t0", "t0", len(cd_dir))
     I("move", "t2", "s0"); I("move", "t3", "s0")
     L("SCAN")
     I("lbu", "t4", 0, "t3"); I("nop")
@@ -171,14 +171,38 @@ def _word(img, a):
     return struct.unpack_from("<I", img, off(a))[0]
 
 
+def _dir_slots():
+    """Word indices of the routine that hold the CD folder's three letters (in order)."""
+    a, b = assemble(cd_dir="/AAA/"), assemble(cd_dir="/BBB/")
+    return [i for i, (x, y) in enumerate(zip(a, b)) if x != y]
+
+
+def cd_dir_of(img) -> str:
+    """The CD folder a patched program reads art from ("/MOV/" unless renamed for a multi-build disc)."""
+    return "/" + "".join(chr(_word(img, CAVE + 4 * i) & 0xFF) for i in _dir_slots()) + "/"
+
+
 def state(img):
     h = _word(img, HOOK)
     if h == HOOK_STOCK:
         return "stock"
-    if h == (3 << 26) | (CAVE >> 2 & 0x3FFFFFF) and \
-            all(_word(img, CAVE + 4 * i) == w for i, w in enumerate(assemble())):
-        return "patched"
+    if h == (3 << 26) | (CAVE >> 2 & 0x3FFFFFF):
+        d = cd_dir_of(img)
+        if all(_word(img, CAVE + 4 * i) == w for i, w in enumerate(assemble(cd_dir=d))):
+            return "patched" if d == CD_DIR else "patched" + d
     return "unknown"
+
+
+def set_dir(img, cd_dir: str) -> int:
+    """Point a patched program's CD art at another 3-letter folder (tools/patch/cdfolders.py)."""
+    if not state(img).startswith("patched"):
+        raise ValueError("artcd: the program isn't patched")
+    if len(cd_dir) != 5 or cd_dir[0] != "/" or cd_dir[4] != "/":
+        raise ValueError("artcd: the folder must look like /ABC/")
+    code = assemble(cd_dir=cd_dir)
+    for i in _dir_slots():
+        struct.pack_into("<I", img, off(CAVE + 4 * i), code[i])
+    return len(_dir_slots())
 
 
 def apply(img):

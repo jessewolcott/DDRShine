@@ -154,3 +154,23 @@ dialog::backdrop { background: #000a; }
   border-radius: 8px; z-index: 30; max-width: 420px; }
 .toast.err { border-color: var(--red); color: #ffb3b3; }
 @media (max-width: 1100px) { .split { grid-template-columns: 1fr; } .detail { position: static; max-height: none; } }
+
+/* saved builds and discs */
+.disc-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.mini { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 12px 0 6px; }
+.pick { display: grid; gap: 6px; }
+.pick button { text-align: left; background: var(--panel2); border: 1px solid var(--line); border-radius: 8px;
+  padding: 7px 10px; color: var(--text); cursor: pointer; display: flex; justify-content: space-between; gap: 8px; }
+.pick button:hover:not(:disabled) { border-color: var(--accent, #6cf); }
+.pick button:disabled { opacity: .45; cursor: default; }
+.pick small, .menu-list small { color: var(--muted); }
+.menu-list { margin: 8px 0 14px; padding-left: 26px; min-height: 40px; }
+.menu-list li { padding: 6px 4px; border-bottom: 1px solid var(--line); }
+.menu-list li .row { justify-content: space-between; }
+.menu-list button { padding: 2px 8px; }
+.menu-list .t { font-family: ui-monospace, Consolas, monospace; }
+@media (max-width: 900px) { .disc-cols { grid-template-columns: 1fr; } }
+a.btn { display: inline-block; text-decoration: none; border-radius: 8px; padding: 3px 10px; font-size: 12.5px;
+  background: var(--panel2); border: 1px solid var(--line); color: var(--text); }
+a.btn:hover { border-color: var(--muted); }
+.pick button:hover:not(:disabled) { border-color: var(--pink); }

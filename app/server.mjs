@@ -21,6 +21,10 @@ const ws = (e = ENGINE) => path.join(SOURCE, "workspace" + (e === "extreme" ? ""
 // mixes whose UI theme build --theme can map onto an engine (tools/mixes/themes.py)
 const THEME_MIXES = ["extreme", "max2", "max", "euromix2", "5th", "4thplus", "3rdplus", "3rdkorea", "euromix1", "solo2000"];
 const BUILDS = path.join(SOURCE, "build");
+const SAVED = path.join(SOURCE, "builds");        // saved builds (tools/builds.py)
+const DISCS = path.join(SOURCE, "discs");         // bundled SuperDiscs: discs/<name>/<name>.iso + .chd + .json
+const STOCK_MIXES = ["3rdkorea", "3rdplus", "4thplus", "5th", "max", "max2", "extreme0", "extreme", "euromix1",
+  "euromix2", "dr", "dct", "solo2000"];
 const themeDir = () => path.join(SOURCE, "theme" + sfx());
 const SONGS_DIR = process.env.DDRSHINE_SONGS || path.resolve(REPO, "..", "TreadmillGenerator", "Source");
 const PUBLIC = path.join(APP, "public");
@@ -149,7 +153,32 @@ function jobFromRequest(b) {
       if (b.speedMenu) args.push("--speed-menu");
       if (b.noChd) args.push("--no-chd");
       if (b.allowStreamedPreviews) args.push("--allow-streamed-previews");
-      return startJob("build", `build ${path.basename(out)}`, args, { out: path.basename(out) });
+      if (b.save) args.push("--save", safeName(b.save, "build"));
+      if (b.save && b.title) args.push("--title", String(b.title).slice(0, 28));
+      return startJob("build", `build ${path.basename(out)}${b.save ? " and save as " + b.save : ""}`, args,
+        { out: path.basename(out) });
+    }
+    case "save": {          // keep an existing build folder as a saved build
+      const out = path.join(BUILDS, safeName(b.from, "app"));
+      const args = ddr("builds", "save", safeName(b.name, "build"), "--out", out);
+      if (b.title) args.splice(4, 0, String(b.title).slice(0, 28));
+      return startJob("saved", `save ${path.basename(out)} as ${b.name}`, args);
+    }
+    case "saved-remove":
+      return startJob("saved", `remove saved build ${b.name}`, ddr("builds", "remove", safeName(b.name, "")));
+    case "saved-title":
+      return startJob("saved", `retitle ${b.name}`, ddr("builds", "title", safeName(b.name, ""), String(b.title || "").slice(0, 28)));
+    case "rebuild":
+      return startJob("saved", `rebuild ${b.name}`, ddr("builds", "rebuild", safeName(b.name, ""),
+        "--out", path.join(BUILDS, "rebuild-" + safeName(b.name, ""))));
+    case "disc": {
+      const name = safeName(b.name, "superdisc");
+      const items = (b.items || []).map(String).filter(x => /^(build:[A-Za-z0-9_. -]{1,40}|stock:[a-z0-9]+)$/.test(x));
+      if (!items.length) throw new Error("pick at least one build or stock mix");
+      const out = path.join(DISCS, name, name + ".iso");
+      const args = ddr("disc", "--out", out, "--order", ...items);
+      if (b.noChd) args.push("--no-chd");
+      return startJob("disc", `disc ${name} (${items.length} entries)`, args, { disc: name });
     }
     case "test": {
       const out = path.join(BUILDS, safeName(b.name, "app"));
@@ -245,6 +274,26 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === "/api/songs") return send(res, 200, await pyJson(["songs", "--workspace", ws()]));
     if (url.pathname === "/api/song") return send(res, 200, await pyJson(["song", safeName(q.get("code"), ""), "--workspace", ws()]));
     if (url.pathname === "/api/builds") return send(res, 200, await pyJson(["builds", "--root", BUILDS]));
+    if (url.pathname === "/api/saved") {
+      const out = await new Promise((ok, bad) => execFile(PY, ddr("builds", "list", "--json"),
+        { env: ENV, maxBuffer: 1 << 26, windowsHide: true }, (e, so, se) => (e ? bad(new Error(se || e.message)) : ok(so))));
+      return send(res, 200, { saved: JSON.parse(out), stock: STOCK_MIXES });
+    }
+    if (url.pathname === "/api/discs") {
+      const discs = [];
+      if (fs.existsSync(DISCS)) for (const d of fs.readdirSync(DISCS)) {
+        const meta = path.join(DISCS, d, d + ".json");
+        if (fs.existsSync(meta)) try { discs.push({ name: d, ...JSON.parse(fs.readFileSync(meta, "utf8")) }); } catch {}
+      }
+      return send(res, 200, { discs });
+    }
+    if (url.pathname === "/download") {      // a disc's ISO or CHD as an attachment
+      const name = safeName(q.get("disc"), ""), ext = q.get("type") === "chd" ? ".chd" : ".iso";
+      const p = path.join(DISCS, name, name + ext);
+      if (!name || !fs.existsSync(p)) return send(res, 404, { error: "no such disc" });
+      res.setHeader("Content-Disposition", `attachment; filename="${name}${ext}"`);
+      return serveFile(req, res, p);
+    }
     if (url.pathname === "/api/sources") {
       const dir = q.get("dir") || SONGS_DIR;
       return send(res, 200, { dir, folders: songFolders(dir) });
