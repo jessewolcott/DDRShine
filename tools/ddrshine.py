@@ -475,6 +475,20 @@ def cmd_build(args):
         import speed
         speed.apply(imgs[0])
         report["changed"].append("program: Select Option speed x0.25 (TRICK course's code 0; tools/patch/speed.py)")
+    name = args.default_name
+    if name is None:
+        lib_now = library.load(ws)
+        if lib_now["add"] or lib_now["remove"]:
+            name = "OMNI"                                   # changed libraries get OMNI, stock stays DDR
+    if name is not None:
+        sys.path.insert(0, os.path.join(REPO, "tools", "patch"))
+        import defname
+        if defname.find(imgs[0]) >= 0:
+            defname.apply(imgs[0], name)
+            report["changed"].append(f"program: default score name {defname.normalise(name).decode().rstrip()!r} "
+                                     "(tools/patch/defname.py)")
+        elif args.default_name is not None:
+            raise SystemExit(f"--default-name: {P.name} keeps its default name elsewhere (tools/patch/defname.py)")
     ck_off = ck_entry["sector"] * SECTOR
     old_ck = bytes(imgs[0][ck_off:ck_off + ck_entry["size"]])
     table_end = TABLE_START + len(table) + 16
@@ -743,6 +757,9 @@ def main():
                    help="build even if the previews no longer fit the preload cache (for measurements)")
     b.add_argument("--unlocks", choices=("all", "stock"), default="all",
                    help="all: Clarity's everything-unlocked (default); stock: Extreme's play-count unlocks")
+    b.add_argument("--default-name", metavar="NAME",
+                   help="score name given to players who enter none (1-4 characters; EXTREME, MAX, MAX2). "
+                        "Default: OMNI when the library differs from stock, otherwise the game's DDR")
     b.add_argument("--speed-menu", action="store_true",
                    help="add x0.25 (the TRICK course's speed) to Select Option's speed row (tools/patch/speed.py)")
     b.add_argument("--library", metavar="FILE",
