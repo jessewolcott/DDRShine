@@ -294,8 +294,16 @@ def plan(ws, mp3_tab_bytes):
         p.remove_files += [f"data/mdb/{code}/" + f for f in P.file_names(code)]
         p.summary.append(f"- {code}  {rec.title}")
 
+    if P.id == "max":
+        # MAX's hidden songs stay off the wheel until unlocked: CANDY 0x40098, MAX 300 0x40258 and
+        # true... Trance Sunrise Mix 0x40318 against every other song's 0x40018 (docs/mix-max.md).
+        # A changed library opens them, as the Clarity program does for EXTREME; otherwise a
+        # library of only hidden songs shows an all-ROULETTE wheel.
+        for r in m.songs():
+            r.flags &= ~0x3C0
+
     tpl = m.find(P.template) or next(iter(m.songs()))
-    alnum = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+    alnum ="0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
     mids = iter(f"{a}{b}" for a in reversed(alnum) for b in alnum)   # Z0..ZZ, Y0..YZ, ...
     used_mids = {_mp3_name(e)[1:3] for e in ents}
     for a in lib["add"]:
