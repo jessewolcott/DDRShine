@@ -164,3 +164,34 @@ def _fix_path_tables(iso: "Iso", old_lba: int, new_lba: int):
             p += 8 + nl + (nl & 1)
         iso.f.seek(table_lba * SECTOR)
         iso.f.write(data)
+
+
+def directories(iso: "Iso"):
+    """Every directory as (path, extent_lba, size), the root first."""
+    lba, size = struct.unpack_from("<I", iso.root, 2)[0], struct.unpack_from("<I", iso.root, 10)[0]
+    out, todo = [], [("", lba, size)]
+    while todo:
+        path, lba, size = todo.pop(0)
+        out.append((path or "/", lba, size))
+        for _, rec in iso._records(lba, size):
+            n = rec[33:33 + rec[32]]
+            if n in (b"\0", b"\1") or not rec[25] & 2:
+                continue
+            todo.append((f"{path}/{n.decode('ascii', 'replace')}",
+                         struct.unpack_from("<I", rec, 2)[0], struct.unpack_from("<I", rec, 10)[0]))
+    return out
+
+
+def pad_for_directory_reads(iso: "Iso", sectors: int) -> int:
+    """The EXTREME program reads a fixed number of sectors of every directory (12 stock, 32 with
+    tools/patch/filetable.py). Extend the image with zeros so that every such read stays inside
+    it. Returns the number of sectors added."""
+    need = max(lba + sectors for _, lba, _ in directories(iso))
+    iso.f.seek(0, 2)
+    end = (iso.f.tell() + SECTOR - 1) // SECTOR
+    if need <= end:
+        return 0
+    iso.f.seek(end * SECTOR)
+    iso.f.write(b"\0" * ((need - end) * SECTOR))
+    iso._set_volume_size(need)
+    return need - end

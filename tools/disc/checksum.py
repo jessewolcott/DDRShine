@@ -83,7 +83,7 @@ def self_check(ck) -> bool:
     return fold(sum(ck[0::2])) == 1 and fold(sum(ck[1::2])) == 1
 
 
-def regenerate(onboard: bytearray, card: bytes, ck_old: bytes, ck_offset: int) -> bytes:
+def regenerate(onboard: bytearray, card: bytes, ck_old: bytes, ck_offset: int, comp=BLOCK127_COMP) -> bytes:
     """Rebuild checksum.dat for the given images, write it into `onboard` at ck_offset
     (the file must be stored uncompressed there), and balance block 0x7f. Returns the file."""
     ck = bytearray(ck_old)
@@ -107,7 +107,7 @@ def regenerate(onboard: bytearray, card: bytes, ck_old: bytes, ck_offset: int) -
     onboard[ck_offset:ck_offset + len(ck)] = ck
     for lane in (0, 1):
         base = last * BLOCK
-        pos = [p for p in BLOCK127_COMP if (p - base) % 2 == lane]
+        pos = [p for p in comp if (p - base) % 2 == lane]
         others = sum(onboard[p] for p in range(base + lane, base + BLOCK, 2) if p not in set(pos))
         _balance(onboard, pos, targets[lane], others)
     assert not verify(onboard, card, ck), "checksum regeneration did not verify"
