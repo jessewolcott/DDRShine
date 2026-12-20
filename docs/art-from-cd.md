@@ -76,8 +76,8 @@ Under `Source/agents/bgcd/`:
     sectors on the disc.
   - Play went on with no hitch.
 - `b-big`: stock + 134 omnimix songs, `--songcap 505 --art-cd all`, with 375 backgrounds on the CD.
-  - It installs and boots. The attract demo loads `/MOV/IDOI_BK.CMT` from the CD (RAM dump
-    `ram_0011`, first run) and shows its background.
+  - It installs and boots. The attract demo loads `/MOV/IDOI_BK.CMT` from the CD (seen in a RAM dump
+    from an earlier run, which the reruns overwrote) and shows its background.
   - Select Music opens with the big list and plays two stages to the result screen, then game
     over, with no hang (`sheet.png`; those were BEGINNER stages, which don't use `_bk`).
   - The harness needs `DDRS_COIN_AT=260 DDRS_WAIT_SELECT=1 DDRS_START_UNTIL=1e9`, because
