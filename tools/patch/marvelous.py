@@ -70,18 +70,140 @@ def lo(a): return a & 0xffff
 
 
 MARV_TYPE = 10
-MARV_ROW = (MARV_TYPE - 1) * 16      # 144, EXTREME's MARVELOUS row in gmob_25
+
+
+class Asm:
+    """A few words of MIPS with forward labels (branches and `la`-style loads resolved at the end)."""
+
+    def __init__(self, base):
+        self.base, self.words, self.labels, self.fix = base, [], {}, []
+
+    def at(self):
+        return self.base + 4 * len(self.words)
+
+    def label(self, name):
+        self.labels[name] = self.at()
+
+    def __call__(self, *ws):
+        self.words += ws
+
+    def br(self, op, rs, rt, name):
+        self.fix.append((len(self.words), "br", op, rs, rt, name))
+        self.words.append(0)
+
+    def la_hi(self, rt, name):
+        self.fix.append((len(self.words), "hi", rt, name))
+        self.words.append(0)
+
+    def lw_lo(self, rt, rs, name):
+        self.fix.append((len(self.words), "lw", rt, rs, name))
+        self.words.append(0)
+
+    def done(self):
+        for f in self.fix:
+            i, kind = f[0], f[1]
+            here = self.base + 4 * i
+            if kind == "br":
+                _, _, op, rs, rt, name = f
+                self.words[i] = (beq if op == "beq" else bne)(rs, rt, here, self.labels[name])
+            elif kind == "hi":
+                self.words[i] = lui(f[2], hi(self.labels[f[3]]))
+            else:
+                self.words[i] = lw(f[2], lo(self.labels[f[4]]), f[3])
+        return self.words
+
+
+def judge_stub(a, e):
+    """v1 = index + 1; MARVELOUS (type 10) if PERFECT (index 0) and |hit - note| <= 2 ticks."""
+    a.label("judge")
+    a(addu("v1", e["type_reg"], "zero") if e["type_reg"] else addiu("v1", "s0", 1), lw("a0", e["best_note_sp"], "sp"), NOP)
+    a.br("bne", "s0", "zero", "store")
+    a(NOP, lh("v0", 8, "a0"), lh("a0", 0xa, "a0"), NOP, subu("v0", "a0", "v0"), addiu("v0", "v0", 2),
+      sltiu("v0", "v0", 5))
+    a.br("beq", "v0", "zero", "store")
+    a(NOP, addiu("v1", "zero", MARV_TYPE))
+    a.label("store")
+    a(sh("v1", e["type_off"], "s2"), j(e["judge_back"]), NOP)
+
+
+def stubs_max2(a, e):
+    """MAX2's drawer: type s1, width s5, height s3; its later width read is widths + t9."""
+    judge_stub(a, e)
+    a.label("draw")
+    a(sll("a0", "s1", 2), addiu("v0", "zero", MARV_TYPE))
+    a.br("bne", "s1", "v0", "dnorm")
+    a(addiu("s3", "zero", 0xf))
+    a.la_hi("v1", "width")
+    a.lw_lo("s5", "v1", "width")
+    a(lui("t9", 0), NOP, j(e["draw_back"]), NOP)
+    a.label("dnorm")
+    a(lui("v0", hi(e["widths"])), addiu("v1", "v0", lo(e["widths"])), addu("v1", "a0", "v1"),
+      lw("s5", 0, "v1"), addu("t9", "a0", "zero"), j(e["draw_back"]), NOP)
+    a.label("width")
+    a(0)
+    # t9 = width word - widths (fixed up in code(): it needs the label address)
+    return [("draw_hook", "draw", NOP)]
+
+
+def stubs_max(a, e):
+    """MAX's drawer: type s5, width s7, height s4; the sprite's U/V/width are set again at submit
+    (0x8004fb2c), where the MARVELOUS sprite gets its own spot (U, V) in gmob_25."""
+    judge_stub(a, e)
+    u, v, _ = e["sprite"]
+    a.label("draw")
+    a(sll("v0", "s5", 2), addiu("s4", "zero", 0xf), addiu("v1", "zero", MARV_TYPE))
+    a.br("bne", "s5", "v1", "dnorm")
+    a(NOP)
+    a.la_hi("v1", "width")
+    a.lw_lo("s7", "v1", "width")
+    a(j(e["draw_back"]), NOP)
+    a.label("dnorm")
+    a(lui("v1", hi(e["widths"])), addiu("v1", "v1", lo(e["widths"])), addu("v0", "v0", "v1"),
+      lw("s7", 0, "v0"), j(e["draw_back"]), NOP)
+    # submit: replaces sll v0,s5,2 .. addiu a3,a3,-16 (v1 = widths, a2 = U, a3 = V of the texture)
+    a.label("submit")
+    a(lw("a0", 0x50, "sp"), addu("a1", "s6", "zero"), addiu("v0", "zero", MARV_TYPE))
+    a.br("bne", "s5", "v0", "snorm")
+    a(NOP)
+    a.la_hi("v0", "width")
+    a.lw_lo("v0", "v0", "width")
+    a(addiu("a2", "a2", u), addiu("a3", "a3", v), sw("v0", 0x10, "sp"), j(e["submit_back"]), NOP)
+    a.label("snorm")
+    a(sll("v0", "s5", 2), addu("v0", "v0", "v1"), lw("v0", 0, "v0"), NOP, sw("v0", 0x10, "sp"),
+      sll("v0", "s5", 4), addu("a3", "a3", "v0"), addiu("a3", "a3", -0x10), j(e["submit_back"]), NOP)
+    a.label("width")
+    a(0)
+    return [("draw_hook", "draw", NOP), ("submit_hook", "submit", NOP)]
+
+
+def sw(rt, o, rs): return _i(43, rs, rt, o)
+
 
 # Per engine: hook addresses and the stock words there. Only engines listed here are supported.
 ENGINES = {
     "max2": {
         "judge_hook": 0x800748fc, "judge_stock": (0xa64200d8, 0xa65400da),   # sh v0,0xd8(s2); sh s4,0xda(s2)
-        "judge_back": 0x80074904,
+        "judge_keep": 0xa64200d8, "judge_back": 0x80074904, "type_off": 0xda, "type_reg": "s4",
         "draw_hook": 0x8004fab4, "draw_stock": (0x3c028001, 0x24433d1c),     # lui v0,0x8001; addiu v1,v0,0x3d1c
         "draw_back": 0x8004fad0,
         "widths": 0x80013d1c,
         "best_note_sp": 0xb8,                                                 # the judged note record (sp)
         "cave": 0x8001e494, "cave_size": 592,
+        "sprite": (0, (MARV_TYPE - 1) * 16, 128),     # U, V, max width: EXTREME's own row 144 (empty in MAX2)
+        "stubs": stubs_max2,
+    },
+    "max": {
+        "judge_hook": 0x8007124c, "judge_stock": (0xa64200cc, 0x26020001),   # sh v0,0xcc(s2); addiu v0,s0,1
+        "judge_keep": 0xa64200cc, "judge_back": 0x80071258, "type_off": 0xce, "type_reg": None,   # stock: addiu v0,s0,1
+        "draw_hook": 0x8004f834, "draw_stock": (0x3c038001, 0x24633c8c),     # lui v1,0x8001; addiu v1,v1,0x3c8c
+        "draw_back": 0x8004f84c,
+        "submit_hook": 0x8004fb2c, "submit_stock": (0x00151080, 0x00431021),  # sll v0,s5,2; addu v0,v0,v1
+        "submit_back": 0x8004fb50,
+        "widths": 0x80013c8c,
+        "best_note_sp": 0xac,
+        "cave": 0x80021e88, "cave_size": 592,
+        "sprite": (36, 50, 70),       # rows 144-239 hold the difficulty badges: the free 70x16 at (36,50)
+        "stubs": stubs_max,
     },
 }
 
@@ -89,87 +211,36 @@ ENGINES = {
 def _cave_stock_ok(img, e):
     """The cave must still be the stock routine (not ours, not someone else's patch)."""
     w = struct.unpack_from("<4I", img, off(e["cave"]))
-    return w[0] >> 16 == 0x27bd          # addiu sp,sp,-N: the routine's prologue
+    return w[0] == 0x27bdfd78            # addiu sp,sp,-0x288: the recolour routine's prologue
 
 
 def code(e, width):
-    """The two stubs and the MARVELOUS width word, placed at the cave."""
-    c = e["cave"]
-    words = []
-    at = lambda: c + 4 * len(words)        # noqa: E731
-
-    # --- judge stub: v1 = s4 (index + 1); MARVELOUS if PERFECT and |hit - note| <= 2
-    judge = at()
-    store = judge + 4 * 14
-    words += [
-        addu("v1", "s4", "zero"),
-        lw("a0", e["best_note_sp"], "sp"),
-        NOP,
-    ]
-    words += [bne("s0", "zero", at(), store), NOP]
-    words += [
-        lh("v0", 8, "a0"),                 # note time
-        lh("a0", 0xa, "a0"),               # hit time (stored by the judge just before)
-        NOP,
-        subu("v0", "a0", "v0"),
-        addiu("v0", "v0", 2),
-        sltiu("v0", "v0", 5),              # -2..+2
-    ]
-    words += [beq("v0", "zero", at(), store), NOP]
-    assert at() == store - 4
-    words += [addiu("v1", "zero", MARV_TYPE)]
-    assert at() == store
-    words += [sh("v1", 0xda, "s2"), j(e["judge_back"]), NOP]
-
-    # --- draw stub (replaces the default path's width lookup): s5 = width, s3 = 15, t9 = offset
-    draw = at()
-    wword = None
-    norm = draw + 4 * 11
-    words += [
-        sll("a0", "s1", 2),
-        addiu("v0", "zero", MARV_TYPE),
-    ]
-    words += [bne("s1", "v0", at(), norm), addiu("s3", "zero", 0xf)]
-    # marvelous: width from our word; t9 = (our word - width table) so the later width read
-    # (width table + t9) finds the same word
-    wpos = len(words) + 14
-    waddr = c + 4 * wpos
-    words += [
-        lui("v1", hi(waddr)),
-        addiu("v1", "v1", lo(waddr)),
-        lw("s5", 0, "v1"),
-        lui("t9", hi(waddr - e["widths"])),
-        addiu("t9", "t9", lo(waddr - e["widths"])),
-        j(e["draw_back"]),
-        NOP,
-    ]
-    assert at() == norm
-    words += [
-        lui("v0", hi(e["widths"])),
-        addiu("v1", "v0", lo(e["widths"])),
-        addu("v1", "a0", "v1"),
-        lw("s5", 0, "v1"),
-        addu("t9", "a0", "zero"),
-        j(e["draw_back"]),
-        NOP,
-    ]
-    # width word: placed after the norm block
-    wpos_real = len(words)
-    if wpos_real != wpos:
-        # rebuild with the right offset (the layout is fixed; keep it simple)
-        raise AssertionError(f"width word at {wpos_real}, expected {wpos}")
-    words.append(width)
+    """(hooks [(hook key, stub address)], words at the cave)."""
+    a = Asm(e["cave"])
+    hooks = e["stubs"](a, e)
+    words = a.done()
+    words[-1] = width
+    if e["stubs"] is stubs_max2:          # t9 = width word - widths, so `widths + t9` reads it
+        i = (a.labels["draw"] - a.base) // 4 + 6
+        assert words[i] == lui("t9", 0)
+        d = a.labels["width"] - e["widths"]
+        words[i], words[i + 1] = lui("t9", hi(d)), addiu("t9", "t9", lo(d))
     assert 4 * len(words) <= e["cave_size"]
-    return judge, draw, words
+    return [(k, a.labels[lab], d) for k, lab, d in hooks], a.labels["judge"], words
+
+
+def _hooks(e):
+    return [k[:-5] for k in e if k.endswith("_hook")]
 
 
 def find_engine(img):
     for mix, e in ENGINES.items():
-        jw = struct.unpack_from("<2I", img, off(e["judge_hook"]))
-        dw = struct.unpack_from("<2I", img, off(e["draw_hook"]))
-        if jw == e["judge_stock"] and dw == e["draw_stock"] and _cave_stock_ok(img, e):
+        names = _hooks(e)
+        cur = {n: struct.unpack_from("<2I", img, off(e[n + "_hook"])) for n in names}
+        if all(cur[n] == e[n + "_stock"] for n in names) and _cave_stock_ok(img, e):
             return mix, "stock"
-        if jw[0] == j(e["cave"]) and dw[0] >> 26 == 2:
+        if all(cur[n][0] >> 26 == 2 and (((cur[n][0] & 0x3ffffff) << 2) | 0x80000000) - e["cave"] in
+               range(e["cave_size"]) for n in names):
             return mix, "patched"
     return None, "unknown"
 
@@ -179,10 +250,11 @@ def apply(img, width):
     if st != "stock":
         raise ValueError(f"marvelous: no supported stock engine found ({st})")
     e = ENGINES[mix]
-    judge, draw, words = code(e, width)
+    hooks, judge, words = code(e, width)
     struct.pack_into(f"<{len(words)}I", img, off(e["cave"]), *words)
-    struct.pack_into("<2I", img, off(e["judge_hook"]), j(judge), sh("v0", 0xd8, "s2"))
-    struct.pack_into("<2I", img, off(e["draw_hook"]), j(draw), NOP)
+    struct.pack_into("<2I", img, off(e["judge_hook"]), j(judge), e["judge_keep"])
+    for key, addr, delay in hooks:
+        struct.pack_into("<2I", img, off(e[key]), j(addr), delay)
     return mix
 
 
@@ -214,20 +286,28 @@ def _rgba(tim):
     return im
 
 
-def atlas(ws, current=None):
+def atlas(ws, mix, current=None):
     """(flash path, new TIM bytes, sprite width): the engine's gmob_25 with EXTREME's MARVELOUS!!
-    row copied into row 144. `current` is the engine's gmob_25 TIM if a theme already changed it."""
+    sprite at the engine's spot (ENGINES[mix]["sprite"]), narrowed if the spot is smaller.
+    `current` is the engine's gmob_25 TIM if a theme already changed it."""
     import tempfile
     import theme
+    from PIL import Image
+    u, v, maxw = ENGINES[mix]["sprite"]
     path, stock = _gmob(ws)
     _, ext = _gmob(_extreme_ws())
     eng = _rgba(current or stock)
-    marv = _rgba(ext).crop((0, MARV_ROW, 128, MARV_ROW + 16))
-    if any(p[3] for p in eng.crop((0, MARV_ROW, 128, MARV_ROW + 16)).getdata()):
-        raise SystemExit("--marvelous: row 144 of this engine's gmob_25 isn't empty")
+    row = (MARV_TYPE - 1) * 16                       # EXTREME's MARVELOUS row
+    marv = _rgba(ext).crop((0, row, 128, row + 16))
     xs = [x for x in range(128) for y in range(16) if marv.getpixel((x, y))[3]]
     width = (max(xs) + 2) & ~1
-    eng.paste(marv, (0, MARV_ROW))
+    marv = marv.crop((0, 0, width, 16))
+    if width > maxw:
+        marv = marv.resize((maxw, 16), Image.BOX)
+        width = maxw
+    if any(p[3] for p in eng.crop((u, v, u + width, v + 16)).getdata()):
+        raise SystemExit(f"--marvelous: the MARVELOUS spot ({u},{v}) of this engine's gmob_25 isn't empty")
+    eng.paste(marv, (u, v))
     fd, png = tempfile.mkstemp(suffix=".png")
     os.close(fd)
     try:

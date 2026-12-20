@@ -92,7 +92,7 @@ A 3rd-era look on a newer engine would need hand-made mappings between texture n
 | Option | Engines | Meaning |
 |---|---|---|
 | `--songcap N` | extreme (248..505), max2 (120..179) | Patch the program for up to N songs |
-| `--marvelous` | max2 | Shows steps within EXTREME's MARVELOUS window (±2 ticks) as MARVELOUS!! (display only; scored as PERFECT). See [mods.md](mods.md#marvelous-on-older-engines-build---marvelous) |
+| `--marvelous` | max2, max | Shows steps within EXTREME's MARVELOUS window (±2 ticks) as MARVELOUS!! (display only; scored as PERFECT). See [mods.md](mods.md#marvelous-on-older-engines-build---marvelous) |
 | `--speed-menu` | extreme | Adds the TRICK course's speed (x0.25 in `tools/patch/speed.py`) to Select Option's speed row |
 | `--unlocks all\|stock` | extreme | `all`: everything unlocked (Clarity's default); `stock`: Extreme's play-count unlocks ([unlocks.md](unlocks.md)) |
 | `--theme MIX\|FOLDER` | all | See above |

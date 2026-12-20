@@ -214,13 +214,13 @@ small patch gives it. EXTREME (or EXTREME PRO) is the engine that has it.
 
 ## Marvelous on older engines (`build --marvelous`)
 
-`tools/patch/marvelous.py` adds MARVELOUS as a **display** judgment to MAX2 (verified in MAME:
-the attract demo shows MARVELOUS!! next to PERFECT and GREAT, below).
+`tools/patch/marvelous.py` adds MARVELOUS as a **display** judgment to MAX2 and MAX (both
+verified in MAME: the attract demo shows MARVELOUS!! next to PERFECT and GREAT, below).
 
 | | EXTREME | MAX2 | MAX | 5th |
 |---|---|---|---|---|
 | Window tables (early, late; 1/120 s ticks) | `0x800155b8` / `0x800155d4`: -2/+2, -4/+4, -13/+11, -19/+17, -23/+27 | `0x800155dc` / `0x800155f4`: the same without the first tier | `0x800154b4` / `0x800154cc`: same as MAX2 | `0x800e53cc`: PERFECT -5/+5, then as MAX2 |
-| Judgment shown | player +0xe2 = index + 1 (1 MARVELOUS) | player +0xda = index + 1 (1 PERFECT); judge `0x800748fc` | player +0xce; judge `0x8007124c` | not traced |
+| Judgment shown | player +0xe2 = index + 1 (1 MARVELOUS) | player +0xda = index + 1 (1 PERFECT); judge `0x800748fc` | player +0xce; judge `0x8007124c` | not traced (see below) |
 | Judgment sprite | row `(type-1)*16` of `gpct/dance/gmob_25`, width table | same; widths `0x80013d1c`, drawer `0x8004f928` | same; widths `0x80013c8c`, drawer `0x8004f6b0` | |
 
 What the patch does on MAX2:
@@ -238,17 +238,30 @@ What the patch does on MAX2:
 
 ![MAX2 MARVELOUS 1](images/marvelous-max2-1.png) ![MAX2 MARVELOUS 2](images/marvelous-max2-3.png)
 
+What differs on MAX (`0x80021e88`, the same unused recolour routine; three hooks):
+
+* MAX's `gmob_25` has no empty row (rows 144-239 hold the LIGHT / STANDARD / HEAVY badges).
+  The largest free area is 70x16 at (36, 50), so the sprite goes there, **narrowed from 96 to
+  70 pixels** (box-filtered). A full-width sprite would need a different atlas, and so a
+  texture-page change in the drawer.
+* A third hook at the sprite submit (`0x8004fb2c`) adds (36, 50) to the texture's U/V for type 10
+  and passes that width; the stock code there (width read and V = type × 16 − 16) runs for every
+  other type.
+
+![MAX MARVELOUS](images/marvelous-max-1.png)
+
 Not done:
 
 * **Results screen and score:** MAX2 counts MARVELOUS steps as PERFECT. A MARVELOUS results row
   needs a new counter (the per-player struct has no room), a row in `rslob_25`/`orsob_25` and the
   row code: the full port in "What a Marvelous port to MAX2 would take" above.
-* **MAX:** the judge and drawer are the same design (addresses in the table; the recolour routine
-  is at `0x80021e88`), but MAX's `gmob_25` has no empty row: rows 144-239 hold the LIGHT /
-  STANDARD / HEAVY badges. It needs either the MARVELOUS sprite drawn from another U position
-  (a third hook where the drawer loads the texture's U) or a smaller sprite in a free corner.
-* **5th:** its windows are a different table (PERFECT -5..+5) in data addressed another way, and
-  the judge wasn't traced.
+* **5th:** blocked on finding its program. `5G` is not laid out like MAX/MAX2 (`PS-X EXE` at
+  `0x80000`, loaded at `0x80010000`): its only EXE header is at offset `0x24`, a `0x5c000`-byte
+  loader for `0x80300000`. The game program is loaded from somewhere else (another flash file
+  or the CD), so the "window table" above is only a byte pattern at flash offset `0x155bcc`
+  (int32 -5,-13,-19,-23 / 5,11,17,27). Nothing in the bytes at `0x80800` refers to it,
+  directly, by `lui` pair or `gp` (`0x800dee10`). Next step: find the loader's target file, then
+  the judge, as for MAX.
 
 ## Select Music sorts (`build --default-sort`)
 
