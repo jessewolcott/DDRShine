@@ -102,7 +102,14 @@ SHORT_LAYOUTS = {
     44: {"kind": (6, "B"), "icon": (7, "B"), "id": (8, "H"), "rating_single": (0x10, "I"),
          "rating_double": (0x14, "I"), "rating_couple": (0x18, "I"), "flags": (0x1c, "I"),
          "unk_1c": (0x20, "I"), "title": (0x24, "S"), "title_alt": (0x28, "S")},
+    # DDRMAX 6thMIX: no foot ratings at all (the game shows only the groove radar); radar 5 x 2 x 3
+    # u16 at 0x20 ("R": radar block), titles at 0x5c (docs/mix-max.md).
+    100: {"kind": (6, "B"), "icon": (7, "B"), "id": (8, "H"), "unk_0a": (0x0a, "H"),
+          "bpm_min": (0x10, "H"), "bpm_max": (0x12, "H"), "series_id": (0x14, "H"),
+          "save_index": (0x16, "H"), "unlock_stage": (0x18, "H"), "flags": (0x1c, "I"),
+          "radar": (0x20, "R"), "title": (0x5c, "S"), "title_alt": (0x60, "S")},
 }
+RADAR_N_SHORT = 3                      # radar slots per style in a short layout's "R" block
 _STOCK_EXTRA_IDS = range(0)
 
 
@@ -112,7 +119,7 @@ def set_layout(record=0x80, radar_slots=4, rating_slots=None, limits=None, extra
     global RECORD, RADAR_SLOTS_N, TITLE_OFF, RATING_SLOTS, _STOCK_LIMITS, CARD_SAVE_INDEX, EXTRA_IDS, FIELDS
     global _STOCK_EXTRA_IDS, CAP_STYLE
     RECORD, RADAR_SLOTS_N, EXTRA_IDS, _STOCK_EXTRA_IDS = record, radar_slots, extra_ids, extra_ids
-    FIELDS = SHORT_LAYOUTS.get(record) if radar_slots == 0 else None
+    FIELDS = SHORT_LAYOUTS.get(record)          # 48/44 (no radar) and 100 (MAX); None for 108/128
     CAP_STYLE = cap_style
     TITLE_OFF = 0x28 + 5 * 2 * 2 * radar_slots
     if FIELDS is None and TITLE_OFF + 8 != record:
@@ -220,6 +227,11 @@ def _cstr(table: bytes, off: int) -> str:
 def _parse_short(r: bytes, table: bytes) -> Record:
     x = Record(r[:6].split(b"\0")[0].decode("ascii"), raw=bytes(r))
     for name, (off, fmt) in FIELDS.items():
+        if fmt == "R":
+            n = RADAR_N_SHORT
+            x.radar = [[list(struct.unpack_from(f"<{n}H", r, off + 4 * n * k + 2 * n * s)) + [0] * (4 - n)
+                        for s in range(2)] for k in range(5)]
+            continue
         v = struct.unpack_from("<I" if fmt == "S" else "<" + fmt, r, off)[0]
         setattr(x, name, _cstr(table, v) if fmt == "S" else v)
     return x
@@ -231,6 +243,12 @@ def _build_short(x: Record, offsets: dict) -> bytes:
     code = x.code.encode("ascii")
     out[:len(code)] = code
     for name, (off, fmt) in FIELDS.items():
+        if fmt == "R":
+            n = RADAR_N_SHORT
+            for k in range(5):
+                for s in range(2):
+                    struct.pack_into(f"<{n}H", out, off + 4 * n * k + 2 * n * s, *x.radar[k][s][:n])
+            continue
         v = getattr(x, name)
         struct.pack_into("<I" if fmt == "S" else "<" + fmt, out, off, offsets[v] if fmt == "S" else v)
     return bytes(out)

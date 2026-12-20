@@ -429,6 +429,15 @@ def cmd_build(args):
             hi = ONBOARD_RESERVED_FROM if dev == 0 else \
                 min(len(img), int(os.environ.get("DDRS_CARD_LIMIT", "0"), 0) or len(img)) // SECTOR
             new_sec = _allocate(_free_runs(img, used[dev], lo, hi), n)
+            if new_sec is None and dev == 0:
+                # onboard full (e.g. a mapped theme's textures compress worse than stock): every
+                # file-table entry names its device, so the file can live on the PC card instead
+                dev, img = 1, imgs[1]
+                hi = min(len(img), int(os.environ.get("DDRS_CARD_LIMIT", "0"), 0) or len(img)) // SECTOR
+                new_sec = _allocate(_free_runs(img, used[1], 0, hi), n)
+                if new_sec is not None:
+                    report.setdefault("to_card", []).append(f["path"])
+                    f["device"] = 1
             if new_sec is None:
                 raise SystemExit(f"{f['path']}: no room for {len(f['stored'])} bytes on the "
                                  f"{'onboard flash' if dev == 0 else 'PC card'}")
