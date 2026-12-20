@@ -15,7 +15,7 @@ also as PNG), and optionally the songs as MP3.
 | Path | What it is |
 |---|---|
 | `PSX.EXE`, `QSY.DXD`, `SSW.BXF`, `TSV.AXG` | The SuperDisc installer. All four are byte-identical PS-X EXEs (observed). Different boot ROMs look for different names (inferred). |
-| `INST.STR` | The installer's background video, standard PlayStation STR (observed). |
+| `INST.STR` | Extreme's instruction movie, standard PlayStation STR, 176 x 240, 117 frames (observed). The installer doesn't play it: PSX.EXE has no reference to it (docs/superdisc.md). |
 | `DATA00JC–32JC.BIN`, `D0000–D0031.DAT` | 1999-dated leftovers from the disc the SuperDisc was built on. They aren't in the game's file tables (unknown use). |
 | `IN/8G`, `IN/8GP` | 16 MB onboard flash images: plain EXTREME and EXTREME PRO + Clarity (observed). |
 | `IN/8C` | 32 MB PC-card flash image, shared by both mixes (observed). |

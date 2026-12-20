@@ -271,14 +271,28 @@ async function loadSaved() {
       <small>${esc(r.engine_name)} · ${r.added_songs} added, ${r.removed_songs} removed · ${mb(r.size)} · saved ${esc(r.saved)}</small></div>
       <div class="row"><span class="t">Menu title: <b>${esc(r.title)}</b></span><span class="grow"></span>
       <button class="ghost small" data-retitle="${esc(r.name)}">Retitle</button>
+      <button class="ghost small" data-banner="${esc(r.name)}" title="The picture the installer menu shows for it">Banner…</button>
       <button class="ghost small" data-rebuild="${esc(r.name)}" title="Build again from its recipe (current workspace files)">Rebuild</button>
       <button class="ghost small danger" data-del="${esc(r.name)}">Delete</button></div>
+      <div class="banner-box" id="bn-${esc(r.name)}" hidden><img alt="menu banner" width="288" height="128">
+        <div class="row"><label class="btn ghost small">Use my picture<input type="file" accept="image/*" hidden data-bnup="${esc(r.name)}"></label>
+        <button class="ghost small" data-bnreset="${esc(r.name)}">Back to its title screen</button></div></div>
       <small class="hint">${Object.entries(r.options || {}).filter(([, v]) => v !== null && v !== false)
         .map(([k, v]) => esc(k + "=" + v)).join(" · ") || "default options"}</small></div>`).join("")
     || `<p class="hint">Nothing saved yet. Build, then save it here (or tick "Save it" on the Build tab).</p>`;
   $$("[data-del]").forEach(b => b.onclick = () => confirm(`Delete saved build ${b.dataset.del}?`) &&
     runJob({ kind: "saved-remove", name: b.dataset.del }));
   $$("[data-rebuild]").forEach(b => b.onclick = () => runJob({ kind: "rebuild", name: b.dataset.rebuild }));
+  const showBanner = (n) => { const box = $("#bn-" + CSS.escape(n)); box.hidden = false;
+    box.querySelector("img").src = `/api/banner?name=${encodeURIComponent(n)}&t=${Date.now()}`; };
+  $$("[data-banner]").forEach(b => b.onclick = () => showBanner(b.dataset.banner));
+  $$("[data-bnup]").forEach(i => i.onchange = async () => {
+    if (!i.files[0]) return;
+    try { await fetch(`/api/banner?name=${encodeURIComponent(i.dataset.bnup)}`, { method: "POST", body: i.files[0] });
+      showBanner(i.dataset.bnup); toast("Banner saved"); } catch (e) { toast(e.message, true); } });
+  $$("[data-bnreset]").forEach(b => b.onclick = async () => {
+    await fetch(`/api/banner?name=${encodeURIComponent(b.dataset.bnreset)}`, { method: "POST", body: "" });
+    showBanner(b.dataset.bnreset); });
   $$("[data-retitle]").forEach(b => b.onclick = () => {
     const t = prompt("Installer menu title (up to 28 characters)", S.saved.find(r => r.name === b.dataset.retitle)?.title || "");
     if (t) runJob({ kind: "saved-title", name: b.dataset.retitle, title: t });
@@ -328,9 +342,15 @@ async function loadDiscs() {
     S.menu = [...d.items]; $("#d-name").value = d.name; renderPick();
   });
 }
+$("#d-style").onchange = $("#d-video").onchange = () => {
+  $("#d-video-row").hidden = $("#d-style").value === "text";
+  $("#d-video-file").hidden = $("#d-video").value !== "file";
+};
 $("#btn-disc").onclick = () => {
   if (!S.menu.length) return toast("Add at least one entry to the menu", true);
-  runJob({ kind: "disc", name: $("#d-name").value, items: S.menu, noChd: $("#d-nochd").checked });
+  const v = $("#d-video").value;
+  runJob({ kind: "disc", name: $("#d-name").value, items: S.menu, noChd: $("#d-nochd").checked,
+    menuStyle: $("#d-style").value, video: v === "file" ? $("#d-video-file").value : v });
 };
 
 // ------------------------------------------------------------------ play

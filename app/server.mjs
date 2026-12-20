@@ -1,3 +1,4 @@
+import os from "node:os";
 // DDRShine local app: a browser front end for tools/ddrshine.py and friends.
 //   node app/server.mjs            then open http://127.0.0.1:5730
 // No dependencies. Listens on localhost only. Runs one tool job at a time and streams its log.
@@ -178,6 +179,11 @@ function jobFromRequest(b) {
       const out = path.join(DISCS, name, name + ".iso");
       const args = ddr("disc", "--out", out, "--order", ...items);
       if (b.noChd) args.push("--no-chd");
+      if (b.menuStyle === "text") args.push("--text-menu");
+      else if (b.video && b.video !== "default") {
+        if (b.video !== "none" && !fs.existsSync(String(b.video))) throw new Error(`no video file ${b.video}`);
+        args.push("--video", String(b.video));
+      }
       return startJob("disc", `disc ${name} (${items.length} entries)`, args, { disc: name });
     }
     case "test": {
@@ -278,6 +284,23 @@ const server = http.createServer(async (req, res) => {
       const out = await new Promise((ok, bad) => execFile(PY, ddr("builds", "list", "--json"),
         { env: ENV, maxBuffer: 1 << 26, windowsHide: true }, (e, so, se) => (e ? bad(new Error(se || e.message)) : ok(so))));
       return send(res, 200, { saved: JSON.parse(out), stock: STOCK_MIXES });
+    }
+    if (url.pathname === "/api/banner" && req.method === "GET") {     // a saved build's menu banner (PNG)
+      const name = safeName(q.get("name"), "");
+      const out = path.join(os.tmpdir(), `ddrs-banner-${name}.png`);
+      await new Promise((ok, bad) => execFile(PY, ddr("builds", "banner", name, "--out", out),
+        { env: ENV, windowsHide: true }, (e, so, se) => (e ? bad(new Error(se || e.message)) : ok(so))));
+      res.setHeader("Cache-Control", "no-store");
+      return serveFile(req, res, out);
+    }
+    if (url.pathname === "/api/banner" && req.method === "POST") {    // body: a picture, or empty to reset
+      const name = safeName(q.get("name"), "");
+      const body = await readBody(req, 16 << 20);
+      const tmp = path.join(os.tmpdir(), `ddrs-banner-up-${name}.img`);
+      if (body.length) fs.writeFileSync(tmp, body);
+      await new Promise((ok, bad) => execFile(PY, ddr("builds", "banner", name, body.length ? tmp : "none"),
+        { env: ENV, windowsHide: true }, (e, so, se) => (e ? bad(new Error(se || e.message)) : ok(so))));
+      return send(res, 200, { ok: true });
     }
     if (url.pathname === "/api/discs") {
       const discs = [];

@@ -174,3 +174,6 @@ a.btn { display: inline-block; text-decoration: none; border-radius: 8px; paddin
   background: var(--panel2); border: 1px solid var(--line); color: var(--text); }
 a.btn:hover { border-color: var(--muted); }
 .pick button:hover:not(:disabled) { border-color: var(--pink); }
+
+.banner-box { margin: 8px 0; }
+.banner-box img { image-rendering: pixelated; border: 1px solid #fff3; display: block; margin-bottom: 6px; }

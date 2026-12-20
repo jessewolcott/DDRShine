@@ -290,12 +290,93 @@ def plan(items):
     return menu, files, notes
 
 
-def make_disc(items, out_iso, chd=True, mame_dir=None, progress=None):
+def banner_path(name):
+    return os.path.join(_path(name), "banner.png")
+
+
+def set_banner(name, image):
+    """A saved build's own menu banner (any picture; cropped and scaled at disc time).
+    image None removes it (the banner then comes from the build's title screen)."""
+    load(name)
+    if image is None:
+        if os.path.exists(banner_path(name)):
+            os.remove(banner_path(name))
+        return None
+    from PIL import Image
+    Image.open(image).convert("RGB").save(banner_path(name))
+    return banner_path(name)
+
+
+def menu_entries(items, menu):
+    """The graphical menu's entries for a plan: title, banner picture, info lines."""
+    import fancymenu
+    import superdisc
+    from PIL import Image
+    out = []
+    for item, (title, _, _) in zip(items, menu):
+        kind, _, key = item.partition(":")
+        info, reader, own = [], None, None
+        try:
+            if kind == "stock":
+                reader = superdisc.Mix(key) if key in superdisc.MIXES else None
+                info = [("from", "SuperDisc"), ("game", superdisc.MIXES.get(key, {}).get("name", title))]
+            else:
+                r = load(key)
+                bdir = _path(key)
+                reader = superdisc.Mix.__new__(superdisc.Mix)
+                reader.id, reader.info = r["engine"], superdisc.MIXES[r["engine"]]
+                reader.onboard = open(os.path.join(bdir, r["onboard"]), "rb").read()
+                reader.card = open(os.path.join(bdir, r["card"]), "rb").read()
+                reader.fs = superdisc.ddrfs.FlashFS(reader.onboard, reader.card)
+                theme = (r.get("options") or {}).get("theme") or "own"
+                info = [("engine", r.get("engine_name", r["engine"])), ("theme", os.path.basename(str(theme)))]
+                if os.path.exists(banner_path(key)):
+                    own = Image.open(banner_path(key))
+            if reader is not None and reader.info.get("record"):
+                info.append(("songs", len(reader.song_codes())))
+        except Exception as e:  # noqa: BLE001 - a banner is never worth failing a disc for
+            info.append(("note", type(e).__name__))
+        pic = own
+        if pic is None and reader is not None:
+            try:
+                pic = fancymenu.title_screen(reader)
+            except Exception:  # noqa: BLE001
+                pic = None
+        banner = fancymenu.banner_from(pic, title) if pic is not None else fancymenu.plain_banner(title)
+        out.append({"title": title, "banner": banner, "info": info})
+    return out
+
+
+def menu_video(spec, budget):
+    """spec: None/"default" (the generated OMNI background), "none", or a video file / PNG folder."""
+    import mdecvid
+    if spec == "none":
+        return None
+    if spec in (None, "default"):
+        cache = os.path.join(SOURCE, "cache", f"menu-video-default-{budget}.bin")
+        if os.path.exists(cache):
+            return open(cache, "rb").read()
+        blob = mdecvid.encode_frames(mdecvid.default_frames(32), budget)
+        os.makedirs(os.path.dirname(cache), exist_ok=True)
+        open(cache, "wb").write(blob)
+        return blob
+    return mdecvid.encode_frames(mdecvid.frames_from(spec), budget)
+
+
+def make_disc(items, out_iso, chd=True, mame_dir=None, progress=None, menu_style="graphical", video=None):
     menu, files, notes = plan(items)
     from iso9660 import Iso
     iso = Iso(DVD)
     exe = installer.write_menu(bytearray(iso.read_file("PSX.EXE")), menu)
     iso.close()
+    if menu_style == "graphical":
+        import fancymenu
+        ents = menu_entries(items, menu)
+        table = fancymenu.table_address(exe)
+        room = fancymenu.DATA_MAX - len(fancymenu.data_block(table, ents)) - 4096
+        vid = menu_video(video, min(room, 600 * 1024))
+        exe = bytearray(fancymenu.install(bytes(exe), fancymenu.data_block(table, ents, vid)))
+        notes.append("graphical menu, " + (f"background video {len(vid) // 1024} KB" if vid else "no video"))
     for n in BOOT_NAMES:
         files[n] = ("bytes", bytes(exe))
     for path, src in list(files.items()):
@@ -317,7 +398,7 @@ def make_disc(items, out_iso, chd=True, mame_dir=None, progress=None):
     os.replace(tmp, out_iso)
     result = {"iso": os.path.abspath(out_iso), "sectors": sectors, "bytes": sectors * 2048,
               "menu": [{"title": t, "onboard": g, "card": c} for t, g, c in menu], "notes": notes,
-              "items": items, "made": time.strftime("%Y-%m-%d %H:%M:%S")}
+              "items": items, "menu_style": menu_style, "made": time.strftime("%Y-%m-%d %H:%M:%S")}
     if chd:
         mame_dir = mame_dir or os.environ.get("DDRSHINE_MAME", r"H:\Github\mame")
         out_chd = os.path.splitext(out_iso)[0] + ".chd"

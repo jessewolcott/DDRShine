@@ -60,11 +60,27 @@ python tools/ddrshine.py disc --out Source/discs/mine/mine.iso --order build:omn
 Each saved build gets its own CD folders, so any number of builds of one engine share the
 disc with the stock mixes (docs/superdisc.md).
 
+**The installer menu** is graphical by default:
+- **Background:** a looping video;
+- **Banners:** each entry's banner, from its title screen, so a reskinned build shows its theme;
+- **Info panel:** engine, theme, song count;
+- **Confirm:** a confirm screen before installing.
+
+On the **Disc tab**, pick the menu style and the background video (the default arrows, none,
+or a video file on this computer).
+
+On the **Saved builds tab**, **Banner…** shows a build's banner, and you can replace it with
+your own picture. Or from the CLI:
+```
+python tools/ddrshine.py builds banner omni my-banner.png      # none = back to the title screen
+python tools/ddrshine.py disc --out ... --video intro.mp4      # or --video none, or --text-menu
+```
+
 ## 6. Check it in MAME
 
 `python tools/ddrshine.py test --out Source/discs/mine/run1 --chd Source/discs/mine/mine.chd --entry N`
 installs menu entry N (0 = first) on a fresh MAME machine, power-cycles it and boots the
-game. `--entry` reads the menu from `mine.json`. Snapshots of the menu and the install land
+game. On a graphical-menu disc it also presses Start on the confirm screen. `--entry` reads the menu from `mine.json`. Snapshots of the menu and the install land
 in `run1/snap/inst_*`, the boot in `run1/boot_sheet.png`.
 
 ## 7. Install on the cabinet

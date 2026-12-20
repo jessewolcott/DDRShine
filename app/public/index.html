@@ -105,6 +105,11 @@
         <h2>Installer menu <small id="d-count" class="hint"></small></h2>
         <ol id="d-menu" class="menu-list"></ol>
         <label>Disc name <input id="d-name" value="superdisc"></label>
+        <label>Installer menu <select id="d-style"><option value="graphical">Graphical: banners, video background</option>
+          <option value="text">Plain text (the original)</option></select></label>
+        <div id="d-video-row"><label>Background video <select id="d-video"><option value="default">DDRShine arrows (default)</option>
+          <option value="none">None (plain colour)</option><option value="file">A video file on this computer…</option></select></label>
+          <input id="d-video-file" placeholder="path to a video file, or a folder of PNG frames" hidden></div>
         <label class="check"><input type="checkbox" id="d-nochd"> Skip the CHD (can't test in MAME)</label>
         <div class="row"><button id="btn-disc" class="primary">Build disc</button></div>
         <p class="hint">Up to 16 entries. Each saved build gets its own CD folders, so several builds of one

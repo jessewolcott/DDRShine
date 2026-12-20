@@ -125,6 +125,95 @@ an existing disc in place). It holds:
 It also writes a CHD for MAME and a `.json` with the menu. Order on the disc: root files,
 the builds' folders, the stock folders, the images.
 
+## The graphical menu: `tools/disc/fancymenu.py`
+
+Discs get a graphical installer menu unless `disc --text-menu` is given:
+
+- **Background:** a looping video, the DDRShine arrows by default.
+- **Entries:**
+  - the menu entries on the left, with an animated highlight and arrow;
+  - the selected entry's banner and an info panel (engine, theme, song count) on the right.
+- **Confirm screen:** "INSTALL THIS MIX?", START = yes, LEFT/RIGHT = back.
+
+The controls are the stock menu's: P1 button 2 steps back, the other direction forward, Start.
+Evidence: `Source/agents/fancymenu/menu_sheet.png` and `t-entry1/proof_sheet.png`.
+
+**INST.STR isn't the installer's video.** PSX.EXE has no reference to it, and its menu is
+text on black. INST.STR (176 x 240, 117 frames, 5 sectors a frame) is Extreme's own
+instruction movie, kept on the disc for Extreme. The menu's background is ours, and the disc
+keeps INST.STR as it is.
+
+### How it goes into PSX.EXE
+
+The installer loads at `0x80300000` and never touches RAM `0x80220000-0x802fffff`. In MAME
+that range is zero when the menu shows and unchanged through a whole install
+(`Source/agents/fancymenu/ram_menu.bin`, `ram_end.bin`). The install itself uses
+`0x80340000-0x803b0000`.
+
+`fancymenu.install` prepends `0xE0000` bytes to the EXE's load image and moves the load
+address in the header to `0x80220000`:
+
+| Address | What |
+|---|---|
+| `0x80220000` | `menu.bin`, the menu program (`tools/disc/fancymenu/menu.c`, about 4 KB plus a 20 KB buffer) |
+| `0x80230000` | the data block, 832 KB at most: pictures, the background video, the MDEC tables |
+| `0x80300000` | the original EXE, unchanged except one word |
+
+That one word is the call to the text menu at `0x8030baec`: `jal 0x80317c08` becomes
+`jal 0x80220000`. The old word is checked first.
+
+The menu does exactly what the text menu does at the end:
+1. call `0x80302010` (it copies title, onboard path and card path) with the chosen 12-byte
+   table entry;
+2. kick the watchdog (`0x80315898`);
+3. return.
+
+Everything after that is Konami's unchanged code: the install screen, flashing, verifying.
+The table is still the one `installer.write_menu` writes, so the paths and the 16-entry limit
+are the same.
+
+The menu also borrows the installer's VSync(0) (`0x80319254`) and pad reader (`0x80323210`).
+It uses only VRAM x 320-639 for its pictures; the installer draws in x 0-319, y 0-479. It
+draws with GPU commands, and with DMA 2 for uploads and DMA 0/1 for the MDEC. The installer's
+own frame routine sets both display buffers again on the install screen.
+
+If the data block has no entries, the menu calls the original text menu instead.
+
+### Pictures and video
+
+- **Pictures:** 16-bit, with 0x0000 transparent; text strips are stored run-length coded.
+  - **Banners (144 x 64):** cut from the middle of each mix's title screen, the bound texture
+    `title_25` and similar, read from the build's own flash images, so a theme shows up.
+    They're stored as MDEC data.
+  - **Text:** the title and info pictures are rendered with Arial Bold when the disc is made.
+- **Your own banner:** `builds banner NAME picture.png` sets a saved build's banner; `none`
+  goes back to the title screen. Stock mixes always use their own title screens.
+- **Video:** `tools/disc/mdecvid.py` stores MDEC run-length frames, as the MDEC takes them
+  after an STR's VLC decode, so the menu needs no VLC decoder:
+  - 320 x 240, column by column;
+  - shown at 15 frames a second (every 4th VSync), looping;
+  - the default is 32 generated frames (about 570 KB, cached in `Source/cache/`);
+  - `disc --video FILE` takes any video through ffmpeg (4 seconds, 15 fps) or a folder of
+    PNGs;
+  - the quant scale is chosen per frame to fit the room left after the pictures;
+  - `--video none` gives a plain background.
+- **Decoder check:** `mdecvid.decode_frame` mirrors the hardware and MAME's psxmdec.
+  `python tools/disc/mdecvid.py demo out.png` shows a frame next to its round trip.
+
+### Toolchain
+
+The menu program is committed prebuilt (`tools/disc/fancymenu/menu.bin`), so making discs
+needs no compiler. To change `menu.c`:
+
+1. Unpack PSn00bSDK's prebuilt GCC
+   (https://github.com/Lameguy64/PSn00bSDK/releases, `gcc-mipsel-none-elf-12.3.0-windows.zip`)
+   into `Source/toolchain/gcc/`, or point `DDRSHINE_MIPS_GCC` at a `mipsel-none-elf-gcc`.
+2. Run `python tools/disc/fancymenu.py compile`. It compiles with `-march=r3000 -G0 -O2`
+   against `menu.ld`, writes `menu.bin`, and checks that the program ends before the data
+   block.
+
+`python tools/disc/fancymenu.py preview out.png TITLE...` renders the pictures without a disc.
+
 ## MAME evidence (`Source/agents/superdisc/`)
 
 - `disc1/sd.iso`: saved builds `max2-skin` (EXTREME with MAX2's theme, stock songs) and
@@ -144,4 +233,10 @@ the builds' folders, the stock folders, the images.
   folders to keep them low.
 - **Security cassette:** each engine still needs the cabinet's security cassette to accept
   it. The installer doesn't check, and the MAME target has none (unknown on hardware).
+- **Graphical menu on hardware:** it runs only before the install, and the flashing code is
+  untouched. Still, it's been seen in MAME only. MAME's MDEC takes data by DMA without real
+  timing. On hardware the menu starts the MDEC's input DMA, then reads the output column by
+  column, as PsyQ does, so the FIFOs shouldn't stall (inferred). The EXE is 1 MB bigger, so
+  the boot ROM loads it from 0x80220000; MAME's 573 BIOS accepts that. If a cabinet ever
+  shows a black or frozen menu, make the disc with `--text-menu`.
 - **Real drive speed:** untested; each build reads its folders like the stock disc does.

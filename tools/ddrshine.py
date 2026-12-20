@@ -3,7 +3,7 @@
   python tools/ddrshine.py extract [--mix MIX] [--iso ISO] [--workspace DIR]
   python tools/ddrshine.py build   [--mix MIX] [--workspace DIR] [--out DIR] [--no-chd]
   python tools/ddrshine.py test    [--mix MIX] [--out DIR] [--seconds N] [--chd DISC.chd --entry N]
-  python tools/ddrshine.py builds  list | save | show | title | rebuild | remove   (saved builds)
+  python tools/ddrshine.py builds  list | save | show | title | banner | rebuild | remove   (saved builds)
   python tools/ddrshine.py disc    --out X.iso --build NAME ... --stock MIX ...    (a SuperDisc of them)
 
 MIX is extreme (default), max2, 5th or 4thplus (tools/mixes/mixprofile.py; docs/mix-*.md). Defaults: ISO
@@ -708,6 +708,13 @@ def cmd_builds(args):
     elif args.action == "title":
         builds.set_title(args.name, args.title)
         print(f"{args.name}: menu title {args.title!r}")
+    elif args.action == "banner" and args.out:   # a preview of the banner the disc would show
+        e = builds.menu_entries([f"build:{args.name}"], [(builds.load(args.name).get("title") or args.name, 0, 0)])[0]
+        e["banner"].convert("RGB").save(args.out)
+        print(args.out)
+    elif args.action == "banner":
+        p = builds.set_banner(args.name, None if args.title in (None, "none") else args.title)
+        print(f"{args.name}: menu banner " + (p or "from its title screen"))
     elif args.action == "rebuild":
         out = args.out or os.path.join(SOURCE, "build-rebuild")
         argv = builds.rebuild_argv(args.name, out)
@@ -729,7 +736,8 @@ def cmd_disc(args):
         if pct >= last[0] + 5:
             last[0] = pct
             print(f"progress {pct}%", flush=True)
-    r = builds.make_disc(items, args.out, chd=not args.no_chd, mame_dir=MAME_DIR, progress=progress)
+    r = builds.make_disc(items, args.out, chd=not args.no_chd, mame_dir=MAME_DIR, progress=progress,
+                         menu_style="text" if args.text_menu else "graphical", video=args.video)
     print("menu:")
     for i, m in enumerate(r["menu"]):
         print(f"  {i:2} {m['title']:28} {m['onboard']} {m['card'] or '-'}")
@@ -760,7 +768,10 @@ def cmd_test(args):
         if not os.path.exists(meta):
             raise SystemExit(f"--entry needs {meta} (written by the disc command)")
         import installer
-        presses = installer.presses_for(args.entry, len(json.load(open(meta))["menu"]))
+        disc_meta = json.load(open(meta))
+        presses = installer.presses_for(args.entry, len(disc_meta["menu"]))
+        if disc_meta.get("menu_style", "text") == "graphical":
+            env["DDRS_CONFIRM"] = "1"
     env.update(DDRS_STOP="900", DDRS_MIX_PRESSES=str(presses))
     subprocess.run(common + ["-snapname", "inst_%i", "-autoboot_script", os.path.join(lua, "install.lua")],
                    cwd=MAME_DIR, env=env, check=True, capture_output=True, timeout=1200)
@@ -908,11 +919,12 @@ def main():
                    help="keep this build as Source/builds/NAME for discs (tools/builds.py, docs/workflow.md)")
     b.add_argument("--title", help="with --save: its SuperDisc menu title (default: NAME in capitals)")
     bs = sub.add_parser("builds", help="saved builds: list / save / show / remove / title / rebuild")
-    bs.add_argument("action", choices=["list", "save", "show", "remove", "title", "rebuild"])
+    bs.add_argument("action", choices=["list", "save", "show", "remove", "title", "banner", "rebuild"])
     bs.add_argument("name", nargs="?")
-    bs.add_argument("title", nargs="?")
+    bs.add_argument("title", nargs="?", help="title: the menu title; banner: a picture, or none")
     bs.add_argument("--json", action="store_true")
-    bs.add_argument("--out", help="save: the build folder to keep; rebuild: where to build (default Source/build-rebuild)")
+    bs.add_argument("--out", help="save: the build folder to keep; rebuild: where to build (default Source/build-rebuild); "
+                         "banner: write a preview PNG of the menu banner here")
     dc = sub.add_parser("disc", help="bundle saved builds and stock mixes into one SuperDisc")
     dc.add_argument("--out", required=True, help="the .iso to write (a .chd and a .json are written next to it)")
     dc.add_argument("--build", action="append", help="a saved build (repeatable; menu order)")
@@ -922,6 +934,9 @@ def main():
     dc.add_argument("--order", nargs="+", metavar="ITEM",
                     help="the whole menu in order instead: build:NAME and stock:ID items")
     dc.add_argument("--no-chd", action="store_true")
+    dc.add_argument("--text-menu", action="store_true", help="the installer's plain text menu instead of the graphical one")
+    dc.add_argument("--video", help="the graphical menu's background: a video file (ffmpeg) or a folder of PNGs, "
+                                    "'none', or 'default' (the generated one)")
     lb = sub.add_parser("library", help="list / add / remove / keep (undo a stock removal) / refresh / restore songs")
     lb.add_argument("action", choices=["list", "add", "add-mix", "remove", "keep", "refresh", "restore"])
     lb.add_argument("items", nargs="*", help="StepMania song folders (add) or song codes")
