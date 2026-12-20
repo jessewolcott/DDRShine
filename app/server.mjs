@@ -14,9 +14,14 @@ const SOURCE = path.resolve(process.env.DDRSHINE_SOURCE || path.join(REPO, "Sour
 const PY = process.env.PYTHON || "python";
 const PORT = Number(process.env.PORT || 5730);
 const TOOLS = path.join(REPO, "tools");
-const WS = path.join(SOURCE, "workspace");
+const ENGINES = ["extreme", "max2", "5th", "4thplus"];
+let ENGINE = ENGINES.includes(process.env.DDRSHINE_ENGINE) ? process.env.DDRSHINE_ENGINE : "extreme";
+const sfx = () => (ENGINE === "extreme" ? "" : "-" + ENGINE);
+const ws = (e = ENGINE) => path.join(SOURCE, "workspace" + (e === "extreme" ? "" : "-" + e));
+// mixes whose UI theme build --theme can map onto an engine (tools/mixes/themes.py)
+const THEME_MIXES = ["extreme", "max2", "max", "euromix2", "5th", "4thplus", "3rdplus", "3rdkorea", "euromix1", "solo2000"];
 const BUILDS = path.join(SOURCE, "build");
-const THEME_DIR = path.join(SOURCE, "theme");
+const themeDir = () => path.join(SOURCE, "theme" + sfx());
 const SONGS_DIR = process.env.DDRSHINE_SONGS || path.resolve(REPO, "..", "TreadmillGenerator", "Source");
 const PUBLIC = path.join(APP, "public");
 const ENV = { ...process.env, DDRSHINE_SOURCE: SOURCE, PYTHONIOENCODING: "utf-8", PYTHONUNBUFFERED: "1" };
@@ -107,6 +112,17 @@ function stopJob() {
   else job.proc.kill("SIGTERM");
 }
 
+let mixCache = null;
+async function songMixes() {        // mixes with exported songs (tools/mixes/songs.py), for the version selector
+  if (mixCache) return mixCache;
+  try {
+    const out = await new Promise((res, rej) => execFile(PY, [path.join(TOOLS, "mixes", "songs.py"), "mixes", "--json"],
+      { env: ENV, maxBuffer: 1 << 24 }, (err, so) => (err ? rej(err) : res(so))));
+    mixCache = JSON.parse(out);
+  } catch { mixCache = []; }
+  return mixCache;
+}
+
 const ddr = (...a) => [path.join(TOOLS, "ddrshine.py"), ...a];
 const safeName = (s, d) => (String(s || d).replace(/[^A-Za-z0-9_.-]/g, "_").slice(0, 60) || d);
 
@@ -116,15 +132,21 @@ function jobFromRequest(b) {
       const action = String(b.action);
       if (!["add", "remove", "keep", "refresh", "restore"].includes(action)) throw new Error("bad action");
       const items = (b.items || []).map(String);
-      const args = ddr("library", action, ...items, "--workspace", WS);
+      const args = ddr("library", action, ...items, "--workspace", ws());
       if (b.code && action === "add") args.push("--code", String(b.code));
+      const from = (b.from || []).map(x => safeName(x, "")).filter(Boolean);
+      if (action === "restore" && from.length) args.push("--from", ...from);
+      if (action === "restore" && b.maxSongs) args.push("--max-songs", String(Number(b.maxSongs) | 0));
       return startJob("library", `library ${action} ${items.map(i => path.basename(i)).join(", ")}`.trim(), args);
     }
     case "build": {
       const out = path.join(BUILDS, safeName(b.name, "app"));
-      const args = ddr("build", "--workspace", WS, "--out", out);
+      const args = ddr("build", "--workspace", ws(), "--out", out);
       if (b.unlocks === "stock") args.push("--unlocks", "stock");
-      if (b.theme) args.push("--theme", THEME_DIR);
+      if (b.theme === "edited") args.push("--theme", themeDir());
+      else if (b.theme && THEME_MIXES.includes(b.theme)) args.push("--theme", b.theme);
+      if (Number(b.songcap) > 0) args.push("--songcap", String(Number(b.songcap) | 0));
+      if (b.speedMenu) args.push("--speed-menu");
       if (b.noChd) args.push("--no-chd");
       if (b.allowStreamedPreviews) args.push("--allow-streamed-previews");
       return startJob("build", `build ${path.basename(out)}`, args, { out: path.basename(out) });
@@ -142,14 +164,16 @@ function jobFromRequest(b) {
       return startJob("test", `MAME ${b.song ? "play " + b.song : "boot"} on ${path.basename(out)}`, args,
         { out: path.basename(out) }, env);
     }
+    case "extract":
+      return startJob("library", `extract ${ENGINE}`, ddr("extract", "--mix", ENGINE, "--workspace", ws()));
     case "theme-export":
-      return startJob("theme", "theme export", [path.join(TOOLS, "theme.py"), "export", THEME_DIR, "--workspace", WS]);
+      return startJob("theme", "theme export", [path.join(TOOLS, "theme.py"), "export", themeDir(), "--workspace", ws()]);
     case "theme-check":
-      return startJob("theme", "theme check", [path.join(TOOLS, "theme.py"), "check", THEME_DIR, "--workspace", WS]);
+      return startJob("theme", "theme check", [path.join(TOOLS, "theme.py"), "check", themeDir(), "--workspace", ws()]);
     case "synctest": {
       const out = path.join(BUILDS, safeName(b.name, "app"));
       return startJob("synctest", `sync test ${b.song} on ${path.basename(out)}`,
-        [path.join(TOOLS, "synctest.py"), "--build", out, "--song", safeName(b.song, ""), "--workspace", WS], { out: path.basename(out) });
+        [path.join(TOOLS, "synctest.py"), "--build", out, "--song", safeName(b.song, ""), "--workspace", ws()], { out: path.basename(out) });
     }
     default: throw new Error("unknown job kind");
   }
@@ -205,21 +229,31 @@ const server = http.createServer(async (req, res) => {
       return;
     }
     if (url.pathname === "/api/status") {
-      return send(res, 200, { source: SOURCE, workspace: WS, workspaceExists: fs.existsSync(path.join(WS, "manifest.json")),
-        theme: THEME_DIR, themeExists: fs.existsSync(THEME_DIR), songsDir: SONGS_DIR, job: jobInfo() });
+      return send(res, 200, { source: SOURCE, engine: ENGINE,
+        engines: ENGINES.map(e => ({ id: e, exists: fs.existsSync(path.join(ws(e), "manifest.json")) })),
+        themeMixes: THEME_MIXES, mixes: await songMixes(),
+        workspace: ws(), workspaceExists: fs.existsSync(path.join(ws(), "manifest.json")),
+        theme: themeDir(), themeExists: fs.existsSync(themeDir()), songsDir: SONGS_DIR, job: jobInfo() });
     }
-    if (url.pathname === "/api/songs") return send(res, 200, await pyJson(["songs", "--workspace", WS]));
-    if (url.pathname === "/api/song") return send(res, 200, await pyJson(["song", safeName(q.get("code"), ""), "--workspace", WS]));
+    if (url.pathname === "/api/engine" && req.method === "POST") {
+      if (job && job.state === "running") return send(res, 409, { error: "a job is running" });
+      const e = JSON.parse((await readBody(req)).toString() || "{}").engine;
+      if (!ENGINES.includes(e)) return send(res, 400, { error: "unknown engine" });
+      ENGINE = e; mixCache = null;
+      return send(res, 200, { engine: ENGINE });
+    }
+    if (url.pathname === "/api/songs") return send(res, 200, await pyJson(["songs", "--workspace", ws()]));
+    if (url.pathname === "/api/song") return send(res, 200, await pyJson(["song", safeName(q.get("code"), ""), "--workspace", ws()]));
     if (url.pathname === "/api/builds") return send(res, 200, await pyJson(["builds", "--root", BUILDS]));
     if (url.pathname === "/api/sources") {
       const dir = q.get("dir") || SONGS_DIR;
       return send(res, 200, { dir, folders: songFolders(dir) });
     }
-    if (url.pathname === "/api/theme") return send(res, 200, { dir: THEME_DIR, files: walkPngs(THEME_DIR) });
+    if (url.pathname === "/api/theme") return send(res, 200, { dir: themeDir(), files: walkPngs(themeDir()) });
     if (url.pathname === "/api/theme/upload" && req.method === "POST") {
       const rel = q.get("rel") || "";
-      const target = path.resolve(THEME_DIR, rel);
-      if (!inside(target, THEME_DIR) || !target.toLowerCase().endsWith(".png") || !fs.existsSync(target))
+      const target = path.resolve(themeDir(), rel);
+      if (!inside(target, themeDir()) || !target.toLowerCase().endsWith(".png") || !fs.existsSync(target))
         return send(res, 400, { error: "upload must replace an exported PNG" });
       const body = await readBody(req);
       if (body.subarray(0, 8).toString("hex") !== "89504e470d0a1a0a") return send(res, 400, { error: "not a PNG" });
@@ -229,8 +263,8 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, { ok: true });
     }
     if (url.pathname === "/api/theme/revert" && req.method === "POST") {
-      const target = path.resolve(THEME_DIR, q.get("rel") || "");
-      if (!inside(target, THEME_DIR) || !fs.existsSync(target + ".orig")) return send(res, 400, { error: "nothing to revert" });
+      const target = path.resolve(themeDir(), q.get("rel") || "");
+      if (!inside(target, themeDir()) || !fs.existsSync(target + ".orig")) return send(res, 400, { error: "nothing to revert" });
       fs.copyFileSync(target + ".orig", target); fs.unlinkSync(target + ".orig");
       return send(res, 200, { ok: true });
     }
@@ -256,6 +290,6 @@ const server = http.createServer(async (req, res) => {
 server.listen(PORT, "127.0.0.1", () => {
   console.log(`DDRShine app: http://127.0.0.1:${PORT}`);
   console.log(`  data folder ${SOURCE}`);
-  if (!fs.existsSync(path.join(WS, "manifest.json")))
+  if (!fs.existsSync(path.join(ws(), "manifest.json")))
     console.log("  no workspace yet: run  python tools/ddrshine.py extract  first");
 });

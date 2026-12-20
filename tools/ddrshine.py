@@ -325,8 +325,11 @@ def cmd_build(args):
     themed = {}
     if args.theme:
         import theme
+        sys.path.insert(0, os.path.join(HERE, "mixes"))
+        import themes
+        theme_dir = themes.for_build(args.theme, ws, args.out)   # a mix id or mix theme: mapped onto this engine
         try:
-            themed = theme.changes(ws, args.theme)
+            themed = theme.changes(ws, theme_dir)
         except theme.ThemeError as err:
             raise SystemExit(str(err))
     files = {}
@@ -685,17 +688,26 @@ def cmd_library(args):
     elif args.action == "add-mix":
         sys.path.insert(0, os.path.join(HERE, "mixes"))
         import mix_import
-        rep = mix_import.add_mix(ws, args.items, mixes=args.from_mix, prefer=args.prefer,
+        import songs
+        roots = args.items or songs.roots()  # no roots given: every known export folder
+        rep = mix_import.add_mix(ws, roots, mixes=args.from_mix, prefer=args.prefer,
                                  include_stock=args.include_stock, dry_run=args.dry_run, limit=args.limit,
-                                 codes=args.only, exclude=args.exclude_from_mix, max_songs=args.max_songs)
+                                 codes=args.only, exclude=args.exclude_from_mix,
+                                 max_songs=args.max_songs if args.max_songs is not None else 505)
         n_add = sum(1 for x in rep["decisions"] if x["action"].startswith("add"))
         print(f"{rep['exports']} exported versions, {rep['songs']} distinct songs, {n_add} to add, "
               f"{len(rep['left_out'])} left out by the limits"
               + (" (dry run)" if args.dry_run else f", {len(rep['added'])} imported")
               + f"; report: {os.path.join(ws, 'mix-import-report.txt')}")
     elif args.action == "restore":
-        library.restore(ws)
-        print("library restored to the stock song list")
+        if args.from_list:
+            sys.path.insert(0, os.path.join(HERE, "mixes"))
+            import version
+            version.restore_from(ws, args.from_list, prefer=args.prefer, dry_run=args.dry_run,
+                                 max_songs=args.max_songs)
+        else:
+            library.restore(ws)
+            print("library restored to the stock song list")
 
 
 def main():
@@ -709,7 +721,9 @@ def main():
     b.add_argument("--workspace")
     b.add_argument("--out")
     b.add_argument("--no-chd", action="store_true")
-    b.add_argument("--theme", help="theme folder (from tools/theme.py export) whose edited PNGs replace UI textures")
+    b.add_argument("--theme", help="a mix id (extreme, max2, max, 5th, 4thplus, euromix2, ...: its UI theme mapped onto "
+                                    "this engine, tools/mixes/themes.py), a mix theme folder, or an engine theme folder "
+                                    "from tools/theme.py export whose edited PNGs replace UI textures")
     b.add_argument("--remaster", help="remaster folder (default: <workspace>/remaster)")
     b.add_argument("--allow-streamed-previews", action="store_true",
                    help="build even if the previews no longer fit the preload cache (for measurements)")
@@ -737,14 +751,19 @@ def main():
                          "Default: every mix except the spin-offs dr and dct")
     lb.add_argument("--exclude-from-mix", action="extend", nargs="+",
                     help="add-mix: leave these mixes out")
-    lb.add_argument("--max-songs", type=int, default=505,
-                    help="add-mix: stop at this many songs in all (the build's --songcap; default 505)")
+    lb.add_argument("--max-songs", type=int,
+                    help="add-mix / restore --from: stop at this many songs in all (the build's --songcap; "
+                         "default 505 for add-mix, the engine's stock cap for restore --from)")
     lb.add_argument("--prefer", choices=("newest", "oldest"), default="newest",
                     help="add-mix: which mix's version of a song to keep")
     lb.add_argument("--include-stock", action="store_true", help="add-mix: also add songs Extreme already has")
     lb.add_argument("--dry-run", action="store_true", help="add-mix: only write the report")
     lb.add_argument("--limit", type=int, help="add-mix: import at most N songs")
     lb.add_argument("--only", nargs="*", help="add-mix: only these songs (code or mix/code)")
+    lb.add_argument("--from", dest="from_list", action="extend", nargs="+", metavar="MIX",
+                    help="restore: the song list of these mixes instead of the engine's own (version selector; "
+                         "repeatable, e.g. --from 3rdplus --from max2). Songs come from the export roots "
+                         "(tools/mixes/songs.py)")
     t = sub.add_parser("test")
     t.add_argument("--out")
     t.add_argument("--seconds", type=int, default=240)
