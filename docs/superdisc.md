@@ -185,7 +185,7 @@ If the data block has no entries, the menu calls the original text menu instead.
   - **Banners (144 x 64):** cut from the middle of each mix's title screen, the bound texture
     `title_25` and similar, read from the build's own flash images, so a theme shows up.
     They're stored as MDEC data.
-  - **Text:** the title and info pictures are rendered with Arial Bold when the disc is made.
+  - **Text:** the title and info pictures are rendered in Press Start 2P (SIL Open Font License, `tools/disc/fonts/`, licence in `OFL.txt`) at 8 or 16 pixels; titles too long for their row are narrowed to fit.
 - **Your own banner:** `builds banner NAME picture.png` sets a saved build's banner; `none`
   goes back to the title screen. Stock mixes always use their own title screens.
 - **Video:** `tools/disc/mdecvid.py` stores MDEC run-length frames, as the MDEC takes them

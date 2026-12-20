@@ -84,13 +84,13 @@ def compile_menu(out=BIN):
 
 
 # ---------------------------------------------------------------- pictures
+FONT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fonts", "PressStart2P-Regular.ttf")
+
+
 def _font(size, bold=True):
-    for name in (("arialbd.ttf", "DejaVuSans-Bold.ttf") if bold else ("arial.ttf", "DejaVuSans.ttf")):
-        try:
-            return ImageFont.truetype(name, size)
-        except OSError:
-            continue
-    return ImageFont.load_default()
+    """Press Start 2P (SIL OFL, tools/disc/fonts). It is a pixel font drawn on an 8-pixel grid,
+    so it is used only at 8 or 16 pixels, where it stays sharp."""
+    return ImageFont.truetype(FONT, 16 if size >= 13 else 8)
 
 
 def to16(im: Image.Image) -> np.ndarray:
@@ -130,13 +130,21 @@ def text_strip(text, size, font_px=10, color=(255, 255, 255), align="left", shad
     im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     f = _font(font_px)
-    tw = d.textlength(text, font=f)
-    while tw > w - 2 and font_px > 7:
-        font_px -= 1
-        f = _font(font_px)
-        tw = d.textlength(text, font=f)
-    x = 1 if align == "left" else (w - tw) / 2
-    y = (h - font_px) / 2 - 1
+    px = f.size
+    tw = int(d.textlength(text, font=f))
+    if tw > w - 2:
+        # too long for the strip: draw at full size, then narrow it to fit (a pixel font can't
+        # get smaller than 8 pixels and stay readable)
+        wide = Image.new("RGBA", (tw + 2, h), (0, 0, 0, 0))
+        wd = ImageDraw.Draw(wide)
+        y = (h - px) // 2
+        if shadow:
+            wd.text((1, y + 1), text, font=f, fill=(0, 0, 0, 255))
+        wd.text((0, y), text, font=f, fill=color + (255,))
+        im.alpha_composite(wide.resize((w - 2, h), Image.BOX), (1, 0))
+        return im
+    x = 1 if align == "left" else (w - tw) // 2
+    y = (h - px) // 2
     if shadow:
         d.text((x + 1, y + 1), text, font=f, fill=(0, 0, 0, 255))
     d.text((x, y), text, font=f, fill=color + (255,))
@@ -151,8 +159,8 @@ def header_picture():
     ImageDraw.Draw(glow).text((9, 3), "DDRSHINE", font=big, fill=(80, 200, 255, 255))
     im.alpha_composite(glow.filter(ImageFilter.GaussianBlur(1.5)))
     d.text((9, 3), "DDRSHINE", font=big, fill=(255, 255, 255, 255))
-    x = 10 + d.textlength("DDRSHINE", font=big) + 6
-    d.text((x, 9), "SUPERDISC INSTALLER", font=small, fill=(255, 220, 90, 255))
+    x = 10 + d.textlength("DDRSHINE", font=big) + 8
+    d.text((x, 11), "SUPERDISC INSTALLER", font=small, fill=(255, 220, 90, 255))
     d.line([(8, 22), (312, 22)], fill=(80, 200, 255, 255))
     return im
 
@@ -161,17 +169,17 @@ def footer_picture():
     im = Image.new("RGBA", (320, 16), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     f = _font(9)
-    d.text((10, 3), "1P LEFT / RIGHT = SELECT", font=f, fill=(220, 220, 220, 255))
-    d.text((190, 3), "1P START = INSTALL", font=f, fill=(255, 220, 90, 255))
+    d.text((10, 4), "1P L/R = SELECT", font=f, fill=(220, 220, 220, 255))
+    d.text((310 - d.textlength("1P START = INSTALL", font=f), 4), "1P START = INSTALL", font=f, fill=(255, 220, 90, 255))
     return im
 
 
 def confirm_picture():
     im = Image.new("RGBA", CONFIRM, (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
-    d.text((CONFIRM[0] / 2 - d.textlength("INSTALL THIS MIX?", font=_font(13)) / 2, 4),
-           "INSTALL THIS MIX?", font=_font(13), fill=(255, 255, 255, 255))
-    s = "START = YES      LEFT / RIGHT = BACK"
+    d.text((CONFIRM[0] // 2 - d.textlength("INSTALL MIX?", font=_font(16)) // 2, 6),
+           "INSTALL MIX?", font=_font(16), fill=(255, 255, 255, 255))
+    s = "START=YES   L/R=BACK"
     d.text((CONFIRM[0] / 2 - d.textlength(s, font=_font(9)) / 2, 28), s, font=_font(9),
            fill=(255, 220, 90, 255))
     return im
@@ -183,12 +191,13 @@ def info_picture(lines):
     d = ImageDraw.Draw(im)
     lab, val = _font(8, bold=False), _font(10)
     y = 1
+    vx = 2 + 6 * 8 + 4
     for label, value in lines[:4]:
-        d.text((2, y), label.upper(), font=lab, fill=(120, 200, 255, 255))
-        v = str(value)
-        while d.textlength(v, font=val) > INFO[0] - 40 and len(v) > 4:
-            v = v[:-2] + "…"
-        d.text((40, y - 1), v, font=val, fill=(255, 255, 255, 255))
+        d.text((2, y + 3), label.upper()[:6], font=lab, fill=(120, 200, 255, 255))
+        v = str(value).upper()
+        while d.textlength(v, font=val) > INFO[0] - vx and len(v) > 4:
+            v = v[:-3].rstrip() + "."
+        d.text((vx, y + 3), v, font=val, fill=(255, 255, 255, 255))
         y += 15
     return im
 
