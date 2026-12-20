@@ -935,8 +935,9 @@ def main():
                    help="MAX2, MAX, 5th: show steps within EXTREME's MARVELOUS window (+-2 ticks) as MARVELOUS "
                         "(tools/patch/marvelous.py)")
     b.add_argument("--courses", default="stock", metavar="stock|omni|FILE",
-                   help="EXTREME: put MAX2/EuroMIX2 courses into the slots of dropped EXTREME courses (omni = report only; "
-                        "FILE = a JSON {\"add\": [...], \"drop\": [...]}). docs/courses.md")
+                   help="EXTREME: add MAX2/EuroMIX2 courses in verified-safe free slots; stock courses are never "
+                        "replaced, so with none verified every port is refused (omni = all; FILE = a JSON "
+                        "{\"add\": [...]}). docs/courses.md")
     b.add_argument("--speed-menu", action="store_true",
                    help="add x0.25 (the TRICK course's speed) to Select Option's speed row (tools/patch/speed.py)")
     b.add_argument("--library", metavar="FILE",

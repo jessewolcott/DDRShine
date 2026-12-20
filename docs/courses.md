@@ -1,12 +1,13 @@
 # Nonstop and Oni courses: other mixes' courses in EXTREME
 
-`build --courses FILE` puts MAX2 and EuroMIX2 courses into EXTREME's `data/course/onimode.bin`, in
-the slots of EXTREME courses you drop. `tools/mixes/coursemerge.py list` shows every candidate.
+`build --courses FILE` adds MAX2 and EuroMIX2 courses to EXTREME's `data/course/onimode.bin`.
+**Stock EXTREME courses are never dropped or replaced.** A port needs a free slot past the stock
+count that is verified safe; none is yet, so every port is refused with a reason. `tools/mixes/coursemerge.py list` shows every candidate.
 Labels: **observed** (decompile or MAME), **checked** (byte comparison), **inferred**.
 
 ```
 python tools/mixes/coursemerge.py list                      # candidates, status, songs
-python tools/ddrshine.py build --courses my.json ...        # {"add": [...], "drop": [...]}
+python tools/ddrshine.py build --courses my.json ...        # {"add": [...]}
 ```
 
 ## Which mixes have courses
@@ -72,31 +73,26 @@ without the added course shows the course list normally. Something past the menu
 its data to the stock count. That's probably per-slot course state such as rankings or clear
 marks, but it isn't traced.
 
-So a ported course **takes the place of a dropped EXTREME course**: its course number and menu
-slot.
-
-**Verified in MAME** (`Source/agents/courses/b2`, `swap4.png`): TRICK dropped and NEARLY = 130 put in
-its slot 8. The Challenge course list shows the course with NEARLY's five songs: LONG TRAIN RUNNIN',
-SO FABULOUS SO FIERCE, LOOK AT US, HIGHER and A MINUTE. Three of them are songs added from MAX2.
-Stage 1 plays to the result screen.
-
-**The course's name and banner stay the dropped course's.** The list and result screen say TRICK.
-EXTREME draws course names and banners from textures tied to the course number (`cosNN`), not from
-the name string in the file. The fix is new name and banner textures through the theme or
-workspace files; that isn't done yet. Going past
-the stock counts needs that structure traced and grown, plus:
+**Policy: stock courses are never replaced, and the stock count is a hard limit.** Oni menu slot 31
+is free but blanked the screen, and Nonstop slots 26–31 are untested. `VERIFIED_SAFE_SLOTS` in
+`tools/mixes/coursemerge.py` lists the menu slots a port may use; it is empty, so ports are refused.
+A slot goes on that list only after a MAME run shows the course list and plays the course. Lifting
+the limit for good needs the structure that blanked the screen traced and grown, plus:
 - the `< 0x3f` bound in about 20 course routines;
 - the pointer table and the per-course byte array after it (`+0x104`);
 - the menu builder's 31-entry stack arrays inside the song-wheel routine.
 
-`--courses FILE` takes `{"drop": [EXTREME course names], "add": [candidate names]}`. Adds are
-placed in drop order within each mode. A course is skipped, with the reason reported, when:
-- no dropped slot of its mode is left;
+**Earlier test, replacing a course (no longer allowed):** in `Source/agents/courses/b2`
+(`swap4.png`), TRICK was dropped and NEARLY = 130 put in its slot 8. The Challenge course list
+showed NEARLY's five songs and stage 1 played to the result screen, but the list and result screen
+still said TRICK: EXTREME draws course names and banners from textures tied to the course number
+(`cosNN`), not from the name string. A port in a new slot will need new name and banner textures.
+
+`--courses FILE` takes `{"add": [candidate names]}`; a `"drop"` key is an error. A course is
+skipped or refused, with the reason reported, when:
+- no verified-safe slot of its mode is left (the hard limit);
 - one of its songs isn't in the built library;
 - EXTREME already has it.
 
-`--courses omni` asks for every new course but drops nothing, so it adds nothing and lists why.
-It's useful as a report.
-
-Rankings and clear marks of a reused slot belong to the dropped course's slot. A machine that
-played the old course keeps those records under the new one.
+`--courses omni` asks for every new course. Today it adds nothing and lists why, and
+`onimode.bin` stays stock.

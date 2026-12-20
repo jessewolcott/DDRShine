@@ -74,6 +74,30 @@ All of these screenshots are from MAME runs of real builds. The test battery is 
 <img src="docs/images/superdisc-menu-omni.png" width="32%"> <img src="docs/images/superdisc-menu-max300.png" width="32%"> <img src="docs/images/superdisc-confirm.png" width="32%">
 <img src="docs/images/superdisc-installing.png" width="32%"> <img src="docs/images/superdisc-complete.png" width="32%"> <img src="docs/images/superdisc-max300-play.png" width="32%">
 
+## Limitations
+
+What doesn't work, or hasn't been checked. Details in the linked docs.
+
+- **Song caps:**
+  - EXTREME's patched cap is 505 songs; the 444-song omnimix is the largest build tested.
+  - MAX2's patched cap is 179, but only 155 songs are verified in MAME. At 160 songs it hangs on the loading screen after Select Difficulty ([docs/testing.md](docs/testing.md)). Keep MAX2 builds at 155 or fewer.
+- **Courses (EXTREME only):**
+  - EXTREME allows 31 courses per mode. Stock uses 30 Oni and 25 Nonstop.
+  - Stock courses are never dropped or replaced.
+  - A 31st Oni course blanked the Challenge course screen in MAME, and Nonstop slots 26–31 are untested. Adding past the stock count is a hard limit for now: the builder refuses every port, with a reason, until a slot is verified safe ([docs/courses.md](docs/courses.md)).
+  - Ported course names and banners aren't done: EXTREME draws them from textures tied to the course number.
+  - MAX, 5th and 4th Plus have no course file the builder can read.
+- **MARVELOUS on MAX2, MAX and 5thMIX** is display only: a sprite for the tightest window. Scoring, the result screen and rankings are unchanged ([docs/mods.md](docs/mods.md)).
+- **Themes:**
+  - On 5th and 4th Plus engines a theme only partly applies ([docs/builder.md](docs/builder.md)).
+  - MAX's theme on EXTREME is mostly the ranking screens; the rest stays EXTREME's.
+- **Songs:**
+  - MAX 300 is too big for 4th Plus: its chart with 4th Plus's couple and battle charts (23,588 bytes) is over the largest stock chart there, so the build refuses it ([docs/testing.md](docs/testing.md)).
+  - HYSTERIA, COW GIRL and MEMORIES have charts that run past the end of their audio.
+  - Two 5thMIX banner files (iwas, seve) fail to decode; those songs get a text banner ([docs/mix-5th.md](docs/mix-5th.md)).
+- **Untested on real hardware:** everything is tested in MAME. The installer disc, its MDEC menu video, and load times for song backgrounds read from the CD haven't been tried on a cabinet.
+- **Screenshots** in this README and the docs show Konami's art from games running in MAME.
+
 ## The app
 
 `node app/server.mjs`, then open http://127.0.0.1:5730. It only listens on your own machine.

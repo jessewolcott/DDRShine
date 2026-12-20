@@ -17,7 +17,7 @@ MAX2 -> EXTREME (checked on the 12 courses EXTREME itself took over from MAX2, e
   h[6] = 0 (always open).
 
     python tools/mixes/coursemerge.py list [--workspace WS]   # every candidate and its status
-    python tools/mixes/coursemerge.py build OUT [--spec FILE]   # FILE: {"add": [...], "drop": [...]}
+    python tools/mixes/coursemerge.py build OUT [--spec FILE]   # FILE: {"add": [...]}
 """
 import json
 import os
@@ -121,27 +121,30 @@ def candidates(extreme, read):
     return out
 
 
-# The default pick when the slots are too few (docs/courses.md): MAX2's named courses first.
+# The order ports are tried in (docs/courses.md): MAX2's named courses first.
 OMNI_ORDER = ["NEARLY = 130", "TEMPO CHANGER", "FINE CHOISE", "SOUL6", "COOL7", "POP8", "ONIDOU",
               "IR11", "IR12", "IR13", "IR14", "IR15", "IR1"]
 
+# Stock EXTREME courses are never dropped or replaced. A port may only take a free course number
+# whose menu slot has been verified safe in MAME. Stock fills Oni menu slots 1-30 and Nonstop 1-25;
+# a 31st Oni course blanked the Challenge course screen, and Nonstop slots 26-31 are untested.
+# Adding past the stock count is a hard limit until a slot is verified and listed here.
+VERIFIED_SAFE_SLOTS = {"oni": [], "nonstop": []}   # menu slots (h[7]) known to work
 
-def merge(extreme, cands, spec, library_codes, extend=False):
-    """spec: {"add": [names], "drop": [names of EXTREME courses]}. Returns (courses, report).
 
-    A new course takes the course number and menu slot (h[7]) of a dropped course of its mode.
-    Menu slots past the stock range (Oni 30, Nonstop 25) hang EXTREME's course screen in MAME
-    (docs/courses.md), so free numbers are used only with extend=True."""
+def merge(extreme, cands, spec, library_codes):
+    """spec: {"add": [names]}. Returns (courses, report). Every stock course is kept unchanged.
+
+    A new course gets a free course number and a menu slot from VERIFIED_SAFE_SLOTS; with none
+    verified, every port is refused with the reason reported."""
+    if spec.get("drop"):
+        raise SystemExit("--courses: \"drop\" is not supported; stock EXTREME courses are never "
+                         "dropped or replaced (docs/courses.md)")
     report = []
-    drop = set(spec.get("drop", []))
-    keep, freed = [], {"oni": [], "nonstop": []}
-    for c in extreme:
-        if c["name"] in drop:
-            freed[mode(c)].append((c["h"][1], c["h"][7]))
-            report.append(f"dropped {c['name']} ({mode(c)} course {c['h'][1]})")
-        else:
-            keep.append(dict(c))
-    used = {c["h"][1] for c in keep} | {n for v in freed.values() for n, _ in v}
+    keep = [dict(c) for c in extreme]
+    used = {c["h"][1] for c in keep}
+    slots = {k: [s for s in v if s not in {c["h"][7] for c in keep if mode(c) == k}]
+             for k, v in VERIFIED_SAFE_SLOTS.items()}
     by_name = {c["name"]: c for c in cands}
     for name in spec.get("add", []):
         c = by_name.get(name)
@@ -155,26 +158,21 @@ def merge(extreme, cands, spec, library_codes, extend=False):
         if missing:
             report.append(f"skip {name}: songs not in the library: {', '.join(missing)}")
             continue
-        c = dict(c, h=list(c["h"]))
-        if freed[c["kind"]]:
-            c["h"][1], c["h"][7] = freed[c["kind"]].pop(0)
-        elif extend:
-            lo, hi = (1, ONI_MAX) if c["kind"] == "oni" else (NONSTOP_FIRST, NONSTOP_LAST)
-            free = [k for k in range(lo, hi + 1) if k not in used]
-            if not free:
-                report.append(f"skip {name}: no free {c['kind']} course number")
-                continue
-            c["h"][1] = free[0]
-            used.add(free[0])
-            c["h"][7] = max(k["h"][7] for k in keep if mode(k) == c["kind"]) + 1
-        else:
-            report.append(f"skip {name}: no {c['kind']} slot free (drop an EXTREME course to make room)")
+        if not slots[c["kind"]]:
+            report.append(f"refused {name}: EXTREME's {c['kind']} courses are at the stock count and no "
+                          f"slot past it is verified safe (hard limit; stock courses are never replaced)")
             continue
+        lo, hi = (1, ONI_MAX) if c["kind"] == "oni" else (NONSTOP_FIRST, NONSTOP_LAST)
+        free = [k for k in range(lo, hi + 1) if k not in used]
+        if not free:
+            report.append(f"refused {name}: no free {c['kind']} course number")
+            continue
+        c = dict(c, h=list(c["h"]))
+        c["h"][1] = free[0]
+        c["h"][7] = slots[c["kind"]].pop(0)
+        used.add(free[0])
         keep.append(c)
         report.append(f"added {name} as {c['kind']} course {c['h'][1]} (menu slot {c['h'][7]})")
-    for k, v in freed.items():
-        for n, _ in v:
-            report.append(f"note: {k} course {n} left empty")
     keep.sort(key=lambda c: c["h"][1])
     return keep, report
 
@@ -183,7 +181,7 @@ def spec_for(arg, cands):
     if arg in (None, "stock"):
         return None
     if arg == "omni":
-        # every new course, MAX2's named ones first; each needs a dropped EXTREME course's slot
+        # every new course, MAX2's named ones first; each needs a verified-safe free slot
         new = [c["name"] for c in cands if c["status"] == "new"]
         return {"add": [n for n in OMNI_ORDER if n in new] + [n for n in new if n not in OMNI_ORDER]}
     return json.load(open(arg, encoding="utf-8"))
@@ -210,6 +208,8 @@ def onimode_for(stock_bytes, arg, library_codes):
     if spec is None:
         return None, []
     courses, report = merge(extreme, cands, spec, library_codes)
+    if len(courses) == len(extreme):
+        return None, report + ["no course added; onimode.bin stays stock"]
     return write(courses), report
 
 
