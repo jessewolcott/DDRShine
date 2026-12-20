@@ -346,6 +346,15 @@ def cmd_build(args):
             themed = theme.changes(ws, theme_dir)
         except theme.ThemeError as err:
             raise SystemExit(str(err))
+    marv_width = None
+    if getattr(args, "marvelous", False):
+        sys.path.insert(0, os.path.join(REPO, "tools", "patch"))
+        import marvelous
+        if P.id not in marvelous.ENGINES:
+            raise SystemExit(f"--marvelous: supported on {', '.join(marvelous.ENGINES)}, not {P.name}"
+                             + (" (EXTREME has MARVELOUS already)" if P.id == "extreme" else ""))
+        mpath, mdata, marv_width = marvelous.atlas(ws, themed.get(marvelous._gmob(ws)[0]))
+        themed[mpath] = mdata
     files = {}
     for e in manifest["files"]:
         f = dict(e)
@@ -527,6 +536,9 @@ def cmd_build(args):
         import speed
         speed.apply(imgs[0])
         report["changed"].append("program: Select Option speed x0.25 (TRICK course's code 0; tools/patch/speed.py)")
+    if marv_width is not None:
+        mix = marvelous.apply(imgs[0], marv_width)
+        report["changed"].append(f"program: MARVELOUS judgment display ({mix}; tools/patch/marvelous.py)")
     sort = args.default_sort
     if sort == "auto":
         lib0 = library.load(ws)
@@ -922,6 +934,9 @@ def main():
     b.add_argument("--courses", default="stock", metavar="stock|omni|FILE",
                    help="EXTREME: put MAX2/EuroMIX2 courses into the slots of dropped EXTREME courses (omni = report only; "
                         "FILE = a JSON {\"add\": [...], \"drop\": [...]}). docs/courses.md")
+    b.add_argument("--marvelous", action="store_true",
+                   help="MAX2: show steps within EXTREME's MARVELOUS window (+-2 ticks) as MARVELOUS "
+                        "(tools/patch/marvelous.py)")
     b.add_argument("--speed-menu", action="store_true",
                    help="add x0.25 (the TRICK course's speed) to Select Option's speed row (tools/patch/speed.py)")
     b.add_argument("--library", metavar="FILE",

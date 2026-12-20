@@ -212,6 +212,44 @@ code paths has a Marvelous tier in MAX2, so the same trick doesn't apply.
 That's a code port of a few hundred instructions across the judge, display and results; no
 small patch gives it. EXTREME (or EXTREME PRO) is the engine that has it.
 
+## Marvelous on older engines (`build --marvelous`)
+
+`tools/patch/marvelous.py` adds MARVELOUS as a **display** judgment to MAX2 (verified in MAME:
+the attract demo shows MARVELOUS!! next to PERFECT and GREAT, below).
+
+| | EXTREME | MAX2 | MAX | 5th |
+|---|---|---|---|---|
+| Window tables (early, late; 1/120 s ticks) | `0x800155b8` / `0x800155d4`: -2/+2, -4/+4, -13/+11, -19/+17, -23/+27 | `0x800155dc` / `0x800155f4`: the same without the first tier | `0x800154b4` / `0x800154cc`: same as MAX2 | `0x800e53cc`: PERFECT -5/+5, then as MAX2 |
+| Judgment shown | player +0xe2 = index + 1 (1 MARVELOUS) | player +0xda = index + 1 (1 PERFECT); judge `0x800748fc` | player +0xce; judge `0x8007124c` | not traced |
+| Judgment sprite | row `(type-1)*16` of `gpct/dance/gmob_25`, width table | same; widths `0x80013d1c`, drawer `0x8004f928` | same; widths `0x80013c8c`, drawer `0x8004f6b0` | |
+
+What the patch does on MAX2:
+
+* **Judge:** a PERFECT step hit within -2..+2 ticks of its note (EXTREME's MARVELOUS window) is
+  shown as judgment type 10. It is still a PERFECT for score, combo, life and the results counts,
+  as MARVELOUS is in EXTREME's own normal play without the PRO patch.
+* **Draw:** type 10 takes row 144 of `gmob_25`, EXTREME's MARVELOUS row, with that sprite's width,
+  and the plain (GOOD-style) pop animation.
+* **Texture:** EXTREME's MARVELOUS!! sprite is read from the EXTREME workspace at build time and
+  copied into the empty row 144 of MAX2's `gmob_25`.
+* **Code space:** two stubs (34 words) in the 592-byte VRAM recolour routine nothing calls
+  (`0x8001e494`, the same routine `artcd.py` uses in EXTREME). Every hooked word is checked first;
+  `python tools/patch/marvelous.py check <7G>` reports stock or patched.
+
+![MAX2 MARVELOUS 1](images/marvelous-max2-1.png) ![MAX2 MARVELOUS 2](images/marvelous-max2-3.png)
+
+Not done:
+
+* **Results screen and score:** MAX2 counts MARVELOUS steps as PERFECT. A MARVELOUS results row
+  needs a new counter (the per-player struct has no room), a row in `rslob_25`/`orsob_25` and the
+  row code: the full port in "What a Marvelous port to MAX2 would take" above.
+* **MAX:** the judge and drawer are the same design (addresses in the table; the recolour routine
+  is at `0x80021e88`), but MAX's `gmob_25` has no empty row: rows 144-239 hold the LIGHT /
+  STANDARD / HEAVY badges. It needs either the MARVELOUS sprite drawn from another U position
+  (a third hook where the drawer loads the texture's U) or a smaller sprite in a free corner.
+* **5th:** its windows are a different table (PERFECT -5..+5) in data addressed another way, and
+  the judge wasn't traced.
+
 ## Select Music sorts (`build --default-sort`)
 
 The sort mode is the byte at `0x800f003e`. `FUN_8007ebc4` builds the wheel and switches on it through the jump table at `0x80015984`:
