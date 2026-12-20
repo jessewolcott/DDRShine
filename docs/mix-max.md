@@ -48,7 +48,17 @@ MAX has **no foot ratings**: the game shows only the groove radar, which the lib
 
 ## Limits
 
-The song cap is **42**, the stock count, so a library change can swap songs but not add to the list. The database and audio table have room for more (above), but the id table the game walks hasn't been traced. That trace is the next step, as it was for MAX2's `--songcap`.
+The song cap is **119** with no program patch. MAX's program is MAX2's ancestor and already sizes
+its song-id code for 120 ids: 31 `slti/sltiu 0x78`/`0x79` bounds (`max2_idscan.py`'s inventory on
+`IN/6G`), the same pattern MAX2's stock cap of 119 comes from. Stock MAX simply ships 42 songs.
+The profile therefore allows ids 1..119, save slots 0..119 (the card loops at `0x80070e88..` and
+`0x80072024..` bound at 0x78 like MAX2's) and up to 255 records (mdb room 25,600 B / 100 B).
+Going past 119 would need a MAX2-style idcap patch, which hasn't been done.
+
+Other limits: `mp3_tab` holds 320 entries (two per song plus stock's extras, so about 140 songs);
+the PC card had 13.1 MB free after 18 added songs at about 70 KB each.
+
+Verified in MAME (`Source/agents/maxcap/b60/boot_sheet.png`): 42 stock + 18 MAX2 songs (ids 43..60). The wheel shows them in order (BRILLIANT 2U, BROKEN MY HEART, BURNIN' THE FLOOR …); BROKEN MY HEART, **id 58**, loads its title card and plays (the harness's inputs fail it, so the run ends at GAME OVER, not a Result screen). Untested: card saves for save slots 43+, more than 60 songs, real hardware.
 
 New songs use LOVIN' YOU as their template and get flags 0x40018. The first try used CANDY, whose low flag byte includes the hidden bit 0x80, so the new song never appeared on the wheel.
 

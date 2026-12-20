@@ -116,7 +116,7 @@ See docs/superdisc.md (how the installer works) and docs/workflow.md (the end-to
 |---|---|---|
 | extreme | 248 by default; `--songcap` up to 505 | flash file table 3,071 entries ([file-table.md](file-table.md)); about 1,666 files with 5 per song; card space |
 | max2 | 119 stock; `--songcap` up to 179 | ids 120..255 are taken by extras |
-| max | 42 (stock count); mdb room 25,600 B, mp3_tab room 320 entries | swap-only until the id table is traced: [mix-max.md](mix-max.md) |
+| max | 119 (program bounds ids at 0x78, stock ships 42); mdb room 25,600 B, mp3_tab 320 entries | adds without a patch: [mix-max.md](mix-max.md) |
 | 5th, 4thplus | stock counts | see [mix-5th.md](mix-5th.md), [mix-4thplus.md](mix-4thplus.md) |
 
 ## Verified (MAME, 2026-12-19)

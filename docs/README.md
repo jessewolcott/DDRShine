@@ -31,7 +31,7 @@ not exercised. Addresses are for the EXTREME PRO + Clarity program unless a page
 | Doc | What it covers |
 |---|---|
 | [mix-max2.md](mix-max2.md) | DDRMAX2 7thMIX as a build target, its song cap (raised to 179 with `--songcap`), Marvelous and modifiers. |
-| [mix-max.md](mix-max.md) | DDRMAX 6thMIX as a build target (`--mix max`); 42 songs, swap only. |
+| [mix-max.md](mix-max.md) | DDRMAX 6thMIX as a build target (`--mix max`); up to 119 songs (stock 42), no patch needed. |
 | [mix-5th.md](mix-5th.md) | DDR 5thMIX builder; swap only. |
 | [mix-4thplus.md](mix-4thplus.md) | DDR 4thMIX PLUS builder; uncategorised songs go in ALL MUSIC. |
 | [mixes-newer.md](mixes-newer.md) | How 4thMIX PLUS to EuroMIX 2 store songs, and exporting them. `tools/mixes/newer.py`. |
