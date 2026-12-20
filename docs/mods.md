@@ -288,3 +288,7 @@ The sort button cycles 1 → 8 → 2 → 3 → 4 (the words at `0x80015da0`). Th
 MAX2 is not examined yet; `--default-sort` refuses non-EXTREME programs.
 
 Test harness: `DDRS_FAST_NAV=1` makes `navigate.lua` press right every 0.25 s instead of 1.5 s. It still stops on the frame the target id is highlighted, so `test --song` reaches songs deep inside version folders before the timer ends.
+
+## Memory cards
+
+Builds that add or remove songs force PlayStation memory cards and the edit-data flash card off on every engine (`build --memcard auto|off|stock`). See [memcard.md](memcard.md).
