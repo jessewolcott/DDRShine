@@ -397,6 +397,8 @@ def cmd_build(args):
     # Song backgrounds on the CD (tools/patch/artcd.py, docs/art-from-cd.md): the chosen songs'
     # data/mdb/<code>/<code>_bk.cmt leave flash and go to /MOV/<CODE>_BK.CMT as decoded TIMs.
     cd_art = {}
+    if args.art_cd == "auto":
+        args.art_cd = library.art_cd_auto(ws)
     if args.art_cd != "off":
         if not P.clarity:
             raise SystemExit("--art-cd: only EXTREME's program has the CD art patch")
@@ -762,7 +764,7 @@ def cmd_library(args):
         sys.path.insert(0, os.path.join(HERE, "mixes"))
         import mix_import
         import songs
-        mix_import.ART_CD = args.art_cd
+        mix_import.ART_CD = library.art_cd_auto(ws, adding=True) if args.art_cd == "auto" else args.art_cd
         roots = args.items or songs.roots()  # no roots given: every known export folder
         rep = mix_import.add_mix(ws, roots, mixes=args.from_mix, prefer=args.prefer,
                                  include_stock=args.include_stock, dry_run=args.dry_run, limit=args.limit,
@@ -814,7 +816,7 @@ def main():
                    help="add x0.25 (the TRICK course's speed) to Select Option's speed row (tools/patch/speed.py)")
     b.add_argument("--library", metavar="FILE",
                    help="build from this library file instead of <workspace>/library.json (read only)")
-    b.add_argument("--art-cd", choices=["off", "added", "all"], default="off",
+    b.add_argument("--art-cd", choices=["auto", "off", "added", "all"], default="auto",
                    help="EXTREME: load song backgrounds (_bk) from the CD instead of flash, for added "
                         "songs or every song; frees about 37 KB of flash per song (tools/patch/artcd.py)")
     b.add_argument("--filetable", action="store_true",
@@ -842,7 +844,7 @@ def main():
                     help="add-mix: which mix's version of a song to keep")
     lb.add_argument("--include-stock", action="store_true", help="add-mix: also add songs Extreme already has")
     lb.add_argument("--dry-run", action="store_true", help="add-mix: only write the report")
-    lb.add_argument("--art-cd", choices=["off", "added", "all"], default="off",
+    lb.add_argument("--art-cd", choices=["auto", "off", "added", "all"], default="auto",
                     help="add-mix: count space as build --art-cd will (song backgrounds on the CD, not the card)")
     lb.add_argument("--limit", type=int, help="add-mix: import at most N songs")
     lb.add_argument("--only", nargs="*", help="add-mix: only these songs (code or mix/code)")

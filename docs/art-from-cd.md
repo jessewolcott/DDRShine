@@ -4,8 +4,18 @@ The PC card is what limits an EXTREME omnimix. Each added song stores about 75 K
 its background (`data/mdb/<code>/<code>_bk.cmt`, about 37 KB stored, a 77 KB TIM when decoded)
 is half of that. The 241 stock backgrounds alone take 8.9 MB.
 
-`build --art-cd added|all` moves backgrounds out of flash onto the disc, as `/MOV/<CODE>_BK.CMT`,
+`build --art-cd` (default `auto`) moves backgrounds out of flash onto the disc, as `/MOV/<CODE>_BK.CMT`,
 and patches the program to read them from there (`tools/patch/artcd.py`).
+
+| `--art-cd` | Backgrounds on the CD |
+|---|---|
+| `auto` (default) | EXTREME with a changed library (songs added or removed): `all`; a stock library or another engine: `off`, so stock builds stay byte-identical |
+| `all` | every song's |
+| `added` | only added songs' |
+| `off` | none |
+
+`library add-mix` applies the same rule (`auto` there means `all` on EXTREME, since it adds songs),
+so the space it counts matches what the build does.
 
 ## How the game loads song art
 
@@ -55,7 +65,7 @@ For the full export set (203 songs not already in EXTREME), a dry run gives:
 | `--art-cd added` | 171 | 32 (PC card space) |
 | `--art-cd all` | 203 | none: 16.3 MB of card and 1,671 table entries free beforehand |
 
-The build has to use the same `--art-cd` value as add-mix.
+With both left at `auto`, add-mix and the build agree.
 
 ## Compressing the title images doesn't work
 

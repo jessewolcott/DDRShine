@@ -492,3 +492,13 @@ def patch_program(img: bytearray):
     if word != 0xAC4475F4:
         raise SystemExit(f"unexpected instruction {word:#x} at {SUNS_STORE:#x}; not patching")
     struct.pack_into("<I", img, off, 0)
+
+
+def art_cd_auto(ws, adding=False):
+    """build/add-mix --art-cd auto: "all" (every song background on the CD, docs/art-from-cd.md) on
+    EXTREME when the library differs from stock, or when add-mix is about to add songs; else "off",
+    so stock builds stay byte-identical. Other engines have no CD art patch: always "off"."""
+    if mixprofile.CURRENT.id != "extreme":
+        return "off"
+    lib = load(ws)
+    return "all" if (adding or lib["add"] or lib["remove"]) else "off"
