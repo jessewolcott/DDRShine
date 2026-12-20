@@ -24,7 +24,7 @@ not exercised. Addresses are for the EXTREME PRO + Clarity program unless a page
 | [mdb.md](mdb.md) | The music database (`data/mdb/mdb.bin`): records, ratings, groove radar, flags. `tools/disc/mdb.py`. |
 | [movies.md](movies.md) | Background movies (`MOV/*.SBS`): format, how songs pick them, encoding new ones. `tools/disc/sbs.py`, `songmovie.py`. |
 | [file-table.md](file-table.md) | The flash file table and CD directory limits, and the patch that raises them to 3,071 files. `tools/patch/filetable.py`, `build --filetable`. |
-| [superdisc.md](superdisc.md) | The SuperDisc installer (`PSX.EXE`): its menu table, limits, install path, and how we write discs of our own. `tools/disc/installer.py`, `isowrite.py`, `ddrshine.py disc`. |
+| [superdisc.md](superdisc.md) | The SuperDisc installer (`PSX.EXE`): its menu table, limits, install path, how we write discs of our own, and the graphical menu (`tools/disc/fancymenu.py`, `mdecvid.py`, Press Start 2P font). `tools/disc/installer.py`, `isowrite.py`, `ddrshine.py disc`. |
 
 ## Engines and mixes
 
@@ -45,7 +45,7 @@ not exercised. Addresses are for the EXTREME PRO + Clarity program unless a page
 |---|---|
 | [song-cap.md](song-cap.md) | What limits EXTREME's song count, and the patch that raises it from 248 to 505. `tools/patch/idcap.py`, `build --songcap`. |
 | [art-from-cd.md](art-from-cd.md) | Loading song backgrounds from the CD so all 203 extra songs fit. `tools/patch/artcd.py`, `--art-cd auto`. |
-| [mods.md](mods.md) | Modifiers and judgments in EXTREME and MAX2, the hidden course-only mods, x0.25 speed (`--speed-menu`), Select Music's default sort (`--default-sort`), and how the Random Nonstop courses pick songs. |
+| [mods.md](mods.md) | Modifiers and judgments in EXTREME and MAX2, the hidden course-only mods, x0.25 speed (`--speed-menu`), Select Music's default sort (`--default-sort`), how the Random Nonstop courses pick songs, and MARVELOUS on MAX2/MAX/5th (`--marvelous`, `tools/patch/marvelous.py`). |
 | [courses.md](courses.md) | Nonstop and Oni courses: the course file, EXTREME's limits (31 per mode), and porting MAX2 and EuroMIX2 courses (`--courses`). |
 | [unlocks.md](unlocks.md) | EXTREME's unlock system under Clarity. |
 

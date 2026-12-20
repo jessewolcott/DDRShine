@@ -33,12 +33,14 @@ cabinet's menu.
 - **Themes across engines:** put one mix's menus and title on another engine. EXTREME, MAX2 and MAX swap almost completely; 5th and 4th Plus partly ([docs/builder.md](docs/builder.md)).
 - **StepMania import:** convert `.sm` song folders into DDR charts, audio, banners and backgrounds ([docs/sm-import.md](docs/sm-import.md)).
 - **Program patches.** Each one is checked, and stock builds stay byte-identical:
-  - EXTREME's song cap goes from 248 to 505, and MAX2's from 119 to 179;
+  - EXTREME's song cap goes from 248 to 505, and MAX2's from 119 to 179 (155 songs verified in MAME; 160 hangs on loading, see [docs/testing.md](docs/testing.md));
   - the flash file table grows to 3,071 entries;
   - song backgrounds can load from the CD, so big libraries fit on the PC card;
   - the default name for new scores and the preset rankings becomes OMNI;
   - Select Music opens in the version sort;
   - x0.25 is added to the speed menu, and the mods hidden in courses are exposed ([docs/mods.md](docs/mods.md)).
+- **MARVELOUS timing on MAX2, MAX and 5thMIX:** the tightest timing window gets its own MARVELOUS judgment sprite. It's display only; scoring is unchanged.
+- **Course ports:** MAX2 and EuroMIX2 Nonstop and Oni courses can be ported into EXTREME ([docs/courses.md](docs/courses.md)).
 - **Remaster:** better audio, art and movies for stock songs, with charts and timing unchanged.
 - **Saved builds and installer discs:**
   - save a build by name;
@@ -46,6 +48,31 @@ cabinet's menu.
   - a graphical installer menu: a banner per entry, an info panel, a confirm screen and a looping background video (your own video or picture if you like);
   - test a disc in MAME by installing any menu entry ([docs/superdisc.md](docs/superdisc.md)).
 - **A local web app** for all of it.
+
+## Cool stuff we can do
+
+All of these screenshots are from MAME runs of real builds. The test battery is in [docs/testing.md](docs/testing.md).
+
+**A 444-song EXTREME omnimix.** Every pre-EXTREME song, up to Zip-A-Dee-Doo-Dah at song id 476, with new scores saved under OMNI. Full lists: [docs/songlists/](docs/songlists/).
+
+<img src="docs/images/battery-extreme-omni-zipa-result.png" width="32%"> <img src="docs/images/battery-extreme-omni-omni-ranking.png" width="32%"> <img src="docs/images/battery-extreme-max2-list-version-folders.png" width="32%">
+
+**Swap themes between engines.** EXTREME wearing MAX2's, MAX's or 5th's theme, and MAX2 wearing EXTREME's.
+
+<img src="docs/images/battery-extreme-engine-max2-theme-select.png" width="32%"> <img src="docs/images/battery-extreme-engine-5th-theme-select.png" width="32%"> <img src="docs/images/battery-max2-engine-extreme-theme-select.png" width="32%">
+
+**Put new songs on old engines.** EuroMIX2 songs on MAX2, 5thMIX's La Señorita on MAX, and MAX 300 on 5thMIX.
+
+<img src="docs/images/battery-max2-omni-select.png" width="32%"> <img src="docs/images/battery-max-119-select-b.png" width="32%"> <img src="docs/images/battery-5th-swap-max300-play.png" width="32%">
+
+**MARVELOUS timing on MAX2, MAX and 5thMIX.**
+
+<img src="docs/images/marvelous-max2-1.png" width="32%"> <img src="docs/images/marvelous-max-1.png" width="32%"> <img src="docs/images/marvelous-5th-1.png" width="32%">
+
+**Your own SuperDisc.** This test disc has an EXTREME omnimix in MAX2's theme, stock EXTREME PRO, and DDRMAX300: DDRMAX with only MAX 300 on it.
+
+<img src="docs/images/superdisc-menu-omni.png" width="32%"> <img src="docs/images/superdisc-menu-max300.png" width="32%"> <img src="docs/images/superdisc-confirm.png" width="32%">
+<img src="docs/images/superdisc-installing.png" width="32%"> <img src="docs/images/superdisc-complete.png" width="32%"> <img src="docs/images/superdisc-max300-play.png" width="32%">
 
 ## The app
 
