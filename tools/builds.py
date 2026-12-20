@@ -333,7 +333,10 @@ def menu_entries(items, menu):
                 if os.path.exists(banner_path(key)):
                     own = Image.open(banner_path(key))
             if reader is not None and reader.info.get("record"):
-                info.append(("songs", len(reader.song_codes())))
+                codes = reader.song_codes()
+                # records with a chart file are songs; the rest are system records (titl, sele...)
+                n = sum(1 for c in codes if reader.fs.entry(f"data/mdb/{c}/all.csq"))
+                info.append(("songs", n or len(codes)))
         except Exception as e:  # noqa: BLE001 - a banner is never worth failing a disc for
             info.append(("note", type(e).__name__))
         pic = own
