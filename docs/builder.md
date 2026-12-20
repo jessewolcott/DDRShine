@@ -4,7 +4,7 @@ A build combines three choices:
 
 | Choice | What it is | Where it's set |
 |---|---|---|
-| **Engine** | Which game program runs the disc: `extreme`, `max2`, `5th` or `4thplus` | The workspace, made by `extract --mix`; its `manifest.json` records the mix |
+| **Engine** | Which game program runs the disc: `extreme`, `max2`, `max`, `5th` or `4thplus` | The workspace, made by `extract --mix`; its `manifest.json` records the mix |
 | **Song list** | Any mix's stock list as a starting point ("restore stock list" works as a version selector), then add or remove songs | `library restore --from MIX`, `library add-mix`, `library add/remove` |
 | **Theme** | Any mix's UI textures, mapped onto the engine's own textures | `build --theme MIX` or `build --theme FOLDER` |
 
@@ -57,32 +57,33 @@ python tools/ddrshine.py build --theme max2      # map MAX2's textures onto this
 python tools/ddrshine.py build --theme Source/theme   # an edited engine theme folder, as before
 ```
 
-How mapping works:
+How mapping works (`tools/mixes/themes.py`):
 
-- A texture is copied only when the source mix has the **same name at the same size**. Palettes are copied too when their counts match.
-- Everything else keeps the engine's own texture.
-- If a texture fails to encode, the engine's own texture is put back.
-- The mapped folder is `<out>/theme-mapped/`. Its `coverage.json` lists each screen and what was skipped.
+- Each engine texture looks for a **counterpart** in the source mix: the same name, an entry in `HAND_MAP`, or the same name with the other depth suffix (`mslta_16` ↔ `mslta_25`).
+- A counterpart of another size is **scaled** to the engine's size. Font and text atlases (`tim/…`, `lang/…` apart from the logo and `showt`) and multi-palette textures are never scaled, because their cells are laid out for one size. Neither is a picture whose aspect ratio differs by more than 2.5×.
+- Colours are reduced to the engine texture's depth when needed. Palettes are copied when their counts match.
+- Everything else keeps the engine's own texture. If a texture fails to encode, the engine's own texture is put back.
+- The mapped folder is `<out>/theme-mapped/`. Its `coverage.json` lists each screen, plus what was resized, renamed or skipped.
+- A themed texture can compress bigger than the stock one. When the onboard flash is full, `build` puts the file on the PC card (the file table names each file's device) and lists it under `to_card` in `build-report.json`.
 
 The engine's own art ships byte-for-byte as `.tim` files, so song banners and wheel art always come from the song, not the theme.
 
 Bind tables: `data/tex/rembind.bin` for 4th Plus and later, `data/all/texbind.bin` for the 3rd-era discs.
 DCT and Disney's Rave have no bind table, so they have no theme.
 
-### Coverage on the Extreme engine (151 textures)
+### Coverage matrix (mapped / engine textures)
 
-| Theme mix | Shared names | Mapped (same size) | Screens |
-|---|---|---|---|
-| max2 | 122 | 109 | dance 15/27, demo 21/23, result 5/6, select 27/53, lang/japa 21/22, arrows 2/2, nfont 11/11, wfont 7/7 |
-| max | 109 | 98 | |
-| euromix2 | 88 | 82 | |
-| 5th | 60 | 58 | |
-| 4thplus | 35 | 32 | |
-| 3rdplus, 3rdkorea, euromix1, solo2000 | 0 | 0 | The 3rd era uses different texture names (`pctpanim/…`, `pct256/…`), so it maps nothing |
+Each row is a theme and each column is the engine it was mapped onto:
 
-### Coverage on the MAX2 engine (130 textures) with `--theme extreme`
+| Theme ↓ / engine → | extreme | max2 | max | 5th | 4thplus |
+|---|---|---|---|---|---|
+| extreme | — | 120/130 | 109/112 | 60/146 | 34/241 |
+| max2 | 118/151 | — | 109/112 | 60/146 | 34/241 |
+| max | 107/151 | 109/130 | — | 62/146 | 35/241 |
+| 5th | 59/151 | 59/130 | 61/112 | — | 37/241 |
+| 4thplus | 34/151 | 34/130 | 35/112 | 38/146 | — |
 
-109 of 130 mapped: dance 15/15, demo 21/22, result 5/10, select 27/42, lang/japa 21/21, arrows 2/2, nfont 11/11, wfont 7/7.
+Before scaling and counterpart names, the extreme column was 109 / 98 / 58 / 32. The low figures on the 5th and 4thplus engines reflect real differences: those engines have many screens (and 4th Plus a whole 3rd-era-style set of fonts) that newer mixes don't have under any name. Those screens keep the engine's own look.
 
 A 3rd-era look on a newer engine would need hand-made mappings between texture names (a name table per screen). That isn't built.
 
@@ -109,6 +110,7 @@ A 3rd-era look on a newer engine would need hand-made mappings between texture n
 |---|---|---|
 | extreme | 248 by default; `--songcap` up to 505 | flash file table 3,071 entries ([file-table.md](file-table.md)); about 1,666 files with 5 per song; card space |
 | max2 | 119 stock; `--songcap` up to 179 | ids 120..255 are taken by extras |
+| max | 42 (stock count); mdb room 25,600 B, mp3_tab room 320 entries | swap-only until the id table is traced: [mix-max.md](mix-max.md) |
 | 5th, 4thplus | stock counts | see [mix-5th.md](mix-5th.md), [mix-4thplus.md](mix-4thplus.md) |
 
 ## Verified (MAME, 2026-12-19)

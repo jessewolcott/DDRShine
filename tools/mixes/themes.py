@@ -12,10 +12,12 @@ has 122 of Extreme's 151 (109 the same size), MAX 109, EuroMIX 2 88, 5th 60, 4th
   python tools/mixes/themes.py coverage MIX --workspace WS        what maps, per screen
 
 `build --theme MIX` (or a folder made by `export`) maps the theme onto the workspace's engine at
-build time: every engine texture with a same-name, same-size texture in the source theme takes
-the source's pixels (reduced to the engine texture's colour count if needed); the rest stay
-the engine's own. Multi-palette textures (fonts, hold arrows) are mapped only when the palette
-counts match.
+build time: every engine texture with a counterpart in the source theme takes the source's
+pixels, reduced to the engine texture's colour count if needed. A counterpart is the same name,
+a HAND_MAP entry, or the same name with the other depth suffix (_16/_25). A picture of another
+size is scaled to the engine's size; font and text atlases and multi-palette textures (fonts,
+hold arrows) are never scaled, and multi-palette ones map only when the palette counts match.
+Everything else stays the engine's own.
 """
 import argparse
 import json
@@ -119,14 +121,16 @@ def map_theme(src, ws, out, log=print):
         shutil.rmtree(out)
     eng = theme.export(ws, out)
     stex = sj["textures"]
-    cov, mapped, skipped = {}, [], []
+    cov, mapped, skipped, resized, renamed = {}, [], [], [], []
     for name, rec in eng.items():
         sc = cov.setdefault(screen(name), {"textures": 0, "mapped": 0})
         sc["textures"] += 1
-        s = stex.get(name)
+        sname = counterpart(name, stex)
+        s = stex.get(sname) if sname else None
         if s is None:
             continue
-        if tuple(s["size"]) != tuple(rec["size"]):
+        scale = tuple(s["size"]) != tuple(rec["size"])
+        if scale and not resizable(name, s, rec):
             skipped.append(f"{name}: size {s['size']} vs {rec['size']}")
             continue
         if rec.get("palettes") or s.get("palettes"):
@@ -135,9 +139,14 @@ def map_theme(src, ws, out, log=print):
                 continue
         png = os.path.join(out, rec["file"])
         stock_tim = open(os.path.join(ws, "files", rec["flash"]), "rb").read()
-        shutil.copyfile(os.path.join(src, s["file"]), png)
+        if scale:
+            from PIL import Image
+            Image.open(os.path.join(src, s["file"])).convert("RGBA").resize(
+                tuple(rec["size"]), Image.LANCZOS).save(png)
+        else:
+            shutil.copyfile(os.path.join(src, s["file"]), png)
         if rec.get("palettes"):
-            shutil.copyfile(os.path.join(src, name + ".palettes.png"), os.path.join(out, name + ".palettes.png"))
+            shutil.copyfile(os.path.join(src, sname + ".palettes.png"), os.path.join(out, name + ".palettes.png"))
         try:
             try:
                 theme.encode(png, stock_tim, os.path.join(out, name + ".palettes.png") if rec.get("palettes") else None)
@@ -151,14 +160,53 @@ def map_theme(src, ws, out, log=print):
             _restore(ws, out, name, rec)               # put the engine's own back
             continue
         mapped.append(name)
+        if scale:
+            resized.append(f"{sname} {s['size']} -> {rec['size']}")
+        if sname != name:
+            renamed.append(f"{sname} -> {name}")
         sc["mapped"] += 1
     report = {"source": src, "mix": sj.get("mix"), "engine": mixprofile.CURRENT.id,
               "engine_textures": len(eng), "source_textures": len(stex), "mapped": len(mapped),
-              "screens": cov, "skipped": skipped, "mapped_names": mapped}
+              "screens": cov, "skipped": skipped, "mapped_names": mapped, "resized": resized,
+              "renamed": renamed}
     json.dump(report, open(os.path.join(out, "coverage.json"), "w"), indent=1)
     log(f"theme {sj.get('mix') or src} on {mixprofile.CURRENT.id}: {len(mapped)}/{len(eng)} textures mapped, "
-        f"{len(skipped)} same-name textures skipped")
+        f"{len(resized)} resized, {len(renamed)} by counterpart name, {len(skipped)} skipped")
     return report
+
+
+# Screens that exist under another name in another mix: engine name -> source names tried in order.
+# The depth suffix (_16/_25) differs between mixes for the same picture (counterpart() handles that);
+# these are the renames found by comparing the exported PNGs (docs/builder.md "Themes").
+HAND_MAP = {
+    "gpct/select/sslop_25": ("gpct/select/sslop_16",),
+}
+
+
+def counterpart(name, stex):
+    """The source texture standing for engine texture `name`: the same name, a hand mapping, or the
+    same picture under the other depth suffix (_16 <-> _25)."""
+    if name in stex:
+        return name
+    for alt in HAND_MAP.get(name, ()):
+        if alt in stex:
+            return alt
+    base, _, depth = name.rpartition("_")
+    for d in ("16", "25", "24"):
+        if d != depth and f"{base}_{d}" in stex:
+            return f"{base}_{d}"
+    return None
+
+
+def resizable(name, s, rec):
+    """A picture can be scaled to the engine's size; font and text atlases can't (their glyph cells
+    are laid out for one size), nor multi-palette textures (palette rows index pixel regions)."""
+    if name.startswith(("tim/", "lang/")) and not name.split("/")[-1].startswith(("blogo", "showt")):
+        return False
+    if rec.get("palettes") or s.get("palettes"):
+        return False
+    (sw, sh), (ew, eh) = s["size"], rec["size"]
+    return 0.4 <= (sw / sh) / (ew / eh) <= 2.5          # not a strip squashed into a square
 
 
 def _restore(ws, out, name, rec):

@@ -89,6 +89,18 @@ PROFILES = {
         nav=dict(DDRS_SELECTED_ADDR="800e68f6", DDRS_SELECTED_BITS="16", DDRS_COIN_AT="110",
                  DDRS_START_EVERY="3", DDRS_WAIT_SELECT="1", DDRS_RIGHT_EVERY="1.0",
                  DDRS_RIGHT_UNTIL="400")),
+    # DDRMAX 6thMIX: Extreme's per-song files and TIM art, MAX2's 75 Hz charts, 100-byte records with no
+    # foot ratings (mdb.SHORT_LAYOUTS[100]). Swap-only: the limits are the stock counts. docs/mix-max.md.
+    "max": Profile(
+        id="max", name="DDRMAX 6thMIX", disc=DVD, onboard="6G", card="6C", key=58,
+        record=100, radar_slots=3, rating_slots=("basic", "difficult", "expert"),
+        tick_rate=75, chart_slots=("basic", "difficult", "expert"),
+        audio_dir="6TH/D", movie_dir="6TH", menu_presses=9, clarity=False, template="lovi",
+        new_flags=0x40000, max_records=49, max_song_id=42, max_save_index=42, max_file_size=0x6400,
+        mp3_cap=320, max_chart_size=15532,
+        nav=dict(DDRS_SELECTED_ADDR="800d4754", DDRS_SELECTED_BITS="16", DDRS_COIN_AT="110",
+                 DDRS_START_EVERY="3", DDRS_WAIT_SELECT="1", DDRS_RIGHT_EVERY="1.0",
+                 DDRS_RIGHT_UNTIL="400")),
     # 5thMIX and 4thMIX PLUS: short records without radar (mdb.SHORT_LAYOUTS), program at 0x60000,
     # per-song art as LZ-compressed TIMs (.cmt). See docs/mix-5th.md and docs/mix-4thplus.md.
     "5th": Profile(
