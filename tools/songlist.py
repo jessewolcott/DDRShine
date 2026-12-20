@@ -1,13 +1,13 @@
 """Song list of a finished build: every song on the wheel, with where it came from.
 
 Reads the song database out of the build's own flash images, so it lists exactly what the
-game will show. Titles and artists of added songs come from their mix exports (meta.json);
-stock songs take their artist from Source/exports/coverage.csv when it knows the title.
+game will show. Titles come from the database; the origin of an added song from the library.
 
     python tools/songlist.py BUILD_DIR [--md FILE] [--csv FILE] [--title TEXT]
 
-Columns: id, code, title, artist, origin (the mix the song was imported from, or "stock
-<engine>"), version folder (EXTREME's version-sort group, from the record's series bits).
+Columns: id, code, title, origin (the mix the song was imported from, or "stock <engine>"),
+version folder (EXTREME only: its version-sort group, from the record's series bits). The disc
+data carries no artist names for most mixes, so there is no artist column.
 """
 import argparse
 import csv
@@ -39,7 +39,11 @@ def rows(build):
     mdbmod.configure(rep.get("recipe", {}).get("options", {}).get("songcap"))
     m = mdbmod.parse(FlashFS(os.path.join(build, p.onboard), os.path.join(build, p.card)).read("data/mdb/mdb.bin"))
     lib = {}
-    libfile = rep.get("recipe", {}).get("library")
+    # tools/battery.py keeps each case's library next to its build; the recipe's workspace file
+    # may have changed since
+    libfile = os.path.join(os.path.dirname(os.path.abspath(build)), "library.json")
+    if not os.path.exists(libfile):
+        libfile = rep.get("recipe", {}).get("library")
     if libfile and os.path.exists(libfile):
         for e in json.load(open(libfile)).get("add", []):
             lib[e["code"]] = e
@@ -59,7 +63,7 @@ def rows(build):
             if os.path.exists(meta):
                 artist = json.load(open(meta, encoding="utf-8")).get("artist", "")
         artist = artist or artists.get(r.title.strip().lower(), "")
-        series = r.series()
+        series = r.series() if mix == "extreme" else []    # the series bits are EXTREME's version folders
         folder = next((s for s in series if s != "new in EXTREME"), series[0] if series else "")
         out.append(dict(id=r.id, code=r.code, title=r.title, artist=artist, origin=origin, folder=folder))
     return mix, out
@@ -73,10 +77,10 @@ def main(argv):
     ap.add_argument("--title")
     a = ap.parse_args(argv)
     mix, rs = rows(a.build)
-    cols = ["id", "code", "title", "artist", "origin", "folder"]
+    cols = ["id", "code", "title", "origin", "folder"]
     if a.csv:
         with open(a.csv, "w", newline="", encoding="utf-8") as f:
-            w = csv.DictWriter(f, cols)
+            w = csv.DictWriter(f, cols, extrasaction="ignore")
             w.writeheader()
             w.writerows(rs)
     if a.md:
@@ -86,10 +90,10 @@ def main(argv):
         md = [f"# {a.title or 'Song list'}", "",
               f"{len(rs)} songs on the {MIX_NAMES.get(mix, mix)} engine. By origin: " +
               ", ".join(f"{k} {v}" for k, v in sorted(by.items(), key=lambda kv: -kv[1])) + ".", "",
-              "| Id | Code | Title | Artist | Origin | Version folder |", "|---|---|---|---|---|---|"]
+              "| Id | Code | Title | Origin | Version folder |", "|---|---|---|---|---|"]
         esc = lambda s: str(s).replace("|", "\\|")  # noqa: E731
-        md += [f"| {r['id']} | `{r['code']}` | {esc(r['title'])} | {esc(r['artist'])} | {r['origin']} | "
-               f"{r['folder']} |" for r in rs]
+        md += [f"| {r['id']} | `{r['code']}` | {esc(r['title'])} | {r['origin']} | {r['folder'] or '-'} |"
+               for r in rs]
         open(a.md, "w", encoding="utf-8").write("\n".join(md) + "\n")
     if not (a.md or a.csv):
         buf = io.StringIO()
