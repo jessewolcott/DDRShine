@@ -140,9 +140,8 @@ def map_theme(src, ws, out, log=print):
         png = os.path.join(out, rec["file"])
         stock_tim = open(os.path.join(ws, "files", rec["flash"]), "rb").read()
         if scale:
-            from PIL import Image
-            Image.open(os.path.join(src, s["file"])).convert("RGBA").resize(
-                tuple(rec["size"]), Image.LANCZOS).save(png)
+            fit_size(os.path.join(src, s["file"]), tuple(rec["size"]),
+                     like=png if name in BBOX_FIT else None).save(png)
         else:
             shutil.copyfile(os.path.join(src, s["file"]), png)
         if rec.get("palettes"):
@@ -206,7 +205,50 @@ def resizable(name, s, rec):
     if rec.get("palettes") or s.get("palettes"):
         return False
     (sw, sh), (ew, eh) = s["size"], rec["size"]
-    return 0.4 <= (sw / sh) / (ew / eh) <= 2.5          # not a strip squashed into a square
+    if abs(sw - ew) <= PAD and abs(sh - eh) <= PAD:
+        return True                                     # a few pixels off: cropped/padded, not scaled
+    # anything else is only scaled when the aspect ratio holds: a texture whose shape changed is an
+    # atlas laid out differently (sprite UVs are the engine's), and squashing it misplaces every sprite
+    return 0.9 <= (sw / sh) / (ew / eh) <= 1.1
+
+
+PAD = 4
+
+# Pictures the engine draws over at its own fixed geometry (the groove radar: the engine plots its
+# polygon at its own radius): the source's drawn area is scaled onto the engine's drawn area.
+BBOX_FIT = {"gpct/select/mslgr_16", "gpct/select/mslgr_25"}
+
+
+def fit_size(path, size, like=None):
+    """The source picture at the engine's size. A few pixels off: cropped or padded (transparent)
+    at the top-left, keeping the pixels where the engine's UVs expect them. Otherwise scaled with
+    alpha kept binary (0 / STP / opaque) so no half-transparent fringe turns into STP colour."""
+    from PIL import Image
+    im = Image.open(path).convert("RGBA")
+    (sw, sh), (ew, eh) = im.size, size
+    if like:
+        eb = Image.open(like).convert("RGBA").getchannel("A").getbbox()
+        sb = im.getchannel("A").getbbox()
+        if eb and sb:
+            part = fit_size_plain(im.crop(sb), (eb[2] - eb[0], eb[3] - eb[1]))
+            out = Image.new("RGBA", size, (0, 0, 0, 0))
+            out.paste(part, eb[:2])
+            return out
+    return fit_size_plain(im, size)
+
+
+def fit_size_plain(im, size):
+    from PIL import Image
+    (sw, sh), (ew, eh) = im.size, size
+    if abs(sw - ew) <= PAD and abs(sh - eh) <= PAD:
+        out = Image.new("RGBA", size, (0, 0, 0, 0))
+        out.paste(im.crop((0, 0, min(sw, ew), min(sh, eh))), (0, 0))
+        return out
+    rgb = im.convert("RGB").resize(size, Image.LANCZOS)
+    a = im.getchannel("A").resize(size, Image.NEAREST)
+    out = rgb.convert("RGBA")
+    out.putalpha(a)
+    return out
 
 
 def _restore(ws, out, name, rec):
