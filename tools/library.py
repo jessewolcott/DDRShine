@@ -43,6 +43,9 @@ FULL_PRIORITY = 0xFF                   # as on every stock full track (streamed,
 SUNS_RECORD = 141                      # Clarity's boot hook writes a rating into this record
 SUNS_RATING = 0x8744                   # ... this value, into +0x1c (sw at 0x8003a7e8)
 SUNS_STORE = 0x8003a7e8
+DEMO_TABLE, DEMO_COUNT = 0x80010b04, 5   # attract demo: 5 pointers to song codes (FUN_800221e8 picks one
+                                         # by code; a missing record is a NULL song and crashes the attract)
+PROGRAM_FILE_OFFSET = 0x80800            # the program's 0x80010000 in the onboard image
 UNLOCK_STORE = 0x8003a7fc   # Clarity's boot hook: sw 0xffffffff to the unlock mask 0x8014ba9c
 MP3_CAP_SONGCAP = 1500                 # mp3 table entries with build --songcap (tools/patch/idcap.py)
 MP3_CAP_MAX2_SONGCAP = 640             # the same for MAX2 (tools/patch/max2_idcap.py MP3_CAP)
@@ -261,6 +264,7 @@ class Plan:
         self.add_files = {}          # flash name -> (decoded bytes, flags, device)
         self.add_dats = {}           # "NAME.DAT" -> (plain mp3 bytes, (k1, k2, k3))
         self.patch_suns = False      # disable Clarity's record-141 write
+        self.demo_codes = {}         # attract demo songs the library removed -> kept songs in their place
         self.movies = {}             # "NAME.SBS" (in MOV/) -> clip bytes
         self.problems = []
         self.summary = []
@@ -346,6 +350,17 @@ def plan(ws, mp3_tab_bytes):
 
     _plan_movies(ws, lib, m, p)
 
+    if P.clarity:
+        p.demo_codes = demo_replacements(m)
+        # Select Music opens on the songs with the "new in EXTREME" bit (0x100); with none, the wheel
+        # holds only ROULETTE. Give the bit to the added songs (or to every song if none was added).
+        if P.new_flags and not any(r.flags & P.new_flags for r in m.songs()):
+            added = {a["code"] for a in lib["add"]}
+            for r in m.songs():
+                if r.code in added or not added:
+                    r.flags |= P.new_flags
+            p.summary.append(f"  no song was in EXTREME's opening list (flag {P.new_flags:#x}); "
+                             f"added it to {'the added songs' if added else 'every song'}")
     suns_after = next((i for i, r in enumerate(m.records) if r.code == "suns"), None)
     if P.clarity and (suns_after != suns_before or suns_before != SUNS_RECORD):
         p.patch_suns = True
@@ -427,6 +442,43 @@ def _plan_movies(ws, lib, m, p):
         for n, ci in zip(names, use):
             p.movies[n.upper() + ".SBS"] = open(os.path.join(built, "movie", mv["clips"][ci]["file"]), "rb").read()
         p.summary.append(f"  {code}: video in {k} clip{'s' if k > 1 else ''} ({', '.join(names)})")
+
+
+def demo_codes(img) -> list:
+    """The attract demo's song codes, read from the program in an onboard image."""
+    out = []
+    for i in range(DEMO_COUNT):
+        ptr = struct.unpack_from("<I", img, PROGRAM_FILE_OFFSET + DEMO_TABLE - 0x80010000 + 4 * i)[0]
+        off = PROGRAM_FILE_OFFSET + ptr - 0x80010000
+        out.append(bytes(img[off:off + 8]).split(b"\0")[0].decode("ascii"))
+    return out
+
+
+def demo_replacements(m) -> dict:
+    """{removed demo code: kept song code} for the stock attract demo songs the library drops. A
+    replacement is written over the old code string, so it is no longer than it."""
+    stock = ["laco", "spee", "idoi", "hype", "ddre"]    # EXTREME's table (demo_codes on the base image)
+    have = {r.code for r in m.songs()}
+    pool = [r.code for r in m.songs() if r.code not in stock and len(r.code) <= 4]
+    out = {}
+    for c in stock:
+        if c not in have and pool:
+            out[c] = pool.pop(0)
+    return out
+
+
+def patch_demo(img: bytearray, mapping: dict):
+    """Write each replacement code over the removed demo song's code string in the program."""
+    for i in range(DEMO_COUNT):
+        ptr = struct.unpack_from("<I", img, PROGRAM_FILE_OFFSET + DEMO_TABLE - 0x80010000 + 4 * i)[0]
+        off = PROGRAM_FILE_OFFSET + ptr - 0x80010000
+        old = bytes(img[off:off + 8]).split(b"\0")[0].decode("ascii")
+        new = mapping.get(old)
+        if new is None:
+            continue
+        if len(new) > len(old):
+            raise SystemExit(f"demo song {new} is longer than {old}; not patching")
+        img[off:off + len(old) + 1] = new.encode("ascii").ljust(len(old) + 1, b"\0")
 
 
 def patch_program(img: bytearray):

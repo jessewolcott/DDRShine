@@ -454,6 +454,9 @@ def cmd_build(args):
     if p.patch_suns:
         library.patch_program(imgs[0])
         report["changed"].append("program: Clarity's record-141 write disabled")
+    if p.demo_codes:
+        library.patch_demo(imgs[0], p.demo_codes)
+        report["changed"].append("program: attract demo songs " + ", ".join(f"{a} -> {b}" for a, b in p.demo_codes.items()))
     if args.unlocks == "stock":
         library.patch_unlocks(imgs[0])
         report["changed"].append("program: Clarity's unlock-all disabled (Extreme's unlock progression)")
