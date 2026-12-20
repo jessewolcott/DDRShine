@@ -246,8 +246,8 @@ Done on 2026-12-19 (observed).
   6. `JBGRAC`,
   7. `ccheaa` (heart tunnel),
   8. `JBGRAB`,
-  9. … back to the `_bk` image at the end.
-- **Frame numbers jump around** (27, 70, 31, 73 …). This fits the beat-locked and
+  9. â€¦ back to the `_bk` image at the end.
+- **Frame numbers jump around** (27, 70, 31, 73 â€¦). This fits the beat-locked and
   ping-pong modes, not linear playback.
 - **psxavenc frames that use the full 8,192 bytes play fine.**
 - **BEGINNER doesn't show movies.** It shows the 3D dancer stage instead.
@@ -255,9 +255,9 @@ Done on 2026-12-19 (observed).
 - **The attract-mode demo also plays disc movies.** It shows the custom `JMCUB*`,
   `JMHYP*`, `JMFLCA`, `JMSWR*` clips (`verified/demo_sheet.png`, plain
   `ddrshine.py test`, 420 s). They come from the demo song's timeline (inferred).
-- **The 304 × 176 frame fills the whole 320 × 240 game screen** (observed in the
+- **The 304 Ã— 176 frame fills the whole 320 Ã— 240 game screen** (observed in the
   snapshots). Clips are shown at 4:3 with non-square pixels, so `sbs.py encode` fits the
-  source to 4:3 first (`--fit crop|pad|stretch`) and then scales it to 304 × 176.
+  source to 4:3 first (`--fit crop|pad|stretch`) and then scales it to 304 Ã— 176.
 
 ## Open questions
 
