@@ -66,7 +66,7 @@ def lead_bytes(path):
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("root", nargs="?", default=os.path.join(SOURCE, "agents", "oldmix", "export"))
+    ap.add_argument("root", nargs="?", default=os.path.join(SOURCE, "exports"))
     ap.add_argument("--mix", nargs="*")
     ap.add_argument("--workspace", default=os.path.join(SOURCE, "workspace"))
     ap.add_argument("--json")

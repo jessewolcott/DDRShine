@@ -6,7 +6,7 @@ docs/mixes-older.md; the export format in docs/mix-export.md.
     python tools/mixes/older.py list [--mix 3rdplus]
     python tools/mixes/older.py export [--mix 3rdplus ...] [--out DIR] [--only CODE ...]
 
-Writes Konami data: the default output is Source/agents/oldmix/export (git-ignored).
+Writes Konami data: the default output is Source/exports (git-ignored).
 """
 import argparse
 import json
@@ -28,7 +28,7 @@ import tim  # noqa: E402
 from iso9660 import Iso  # noqa: E402
 
 SOURCE = superdisc.SOURCE
-OUT = os.path.join(SOURCE, "agents", "oldmix", "export")
+OUT = os.path.join(SOURCE, "exports")
 EXE_BASE = 0x80010000           # every 3rd-era program loads at 0x80010000, file offset 0x800
 RECORD = 56                     # ja_mdb / aa_mdb / ea_mdb record size, all four mixes
 TICK_RATE_OLD = 75              # .cms tempo ticks per second
@@ -527,7 +527,7 @@ def export_song(m, r, cms, mixdir, notes):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("action", choices=["list", "export"])
-    ap.add_argument("--mix", nargs="*", default=["3rdplus", "3rdkorea", "euromix1"])
+    ap.add_argument("--mix", nargs="*", default=["3rdplus", "3rdkorea", "euromix1", "solo2000"])
     ap.add_argument("--out", default=OUT)
     ap.add_argument("--only", nargs="*")
     a = ap.parse_args(argv)

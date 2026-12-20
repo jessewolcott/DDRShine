@@ -58,6 +58,11 @@ end
 local wait_select = os.getenv("DDRS_WAIT_SELECT") == "1"
 -- DDRS_SELECT_DELAY: seconds to wait after the wheel is noticed before moving on it (big libraries fill it late)
 local select_delay = tonumber(os.getenv("DDRS_SELECT_DELAY") or "1.0")
+-- DDRS_POKE: "ADDR=BYTE@TIME[,...]" (hex address and byte, seconds): write one RAM byte at that time (test shortcut)
+local pokes = {}
+for a, v, t in string.gmatch(os.getenv("DDRS_POKE") or "", "(%x+)=(%x+)@([%d%.]+)") do
+  table.insert(pokes, {tonumber(a, 16), tonumber(v, 16), tonumber(t), false})
+end
 if wait_select then r_from = 1e9; next_right = 1e9 end
 local watch, wvals, shots = {}, {}, 0
 for a in (os.getenv("DDRS_WATCH") or ""):gmatch("[^,]+") do table.insert(watch, tonumber(a, 16)) end
