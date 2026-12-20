@@ -17,7 +17,7 @@ MAX2 -> EXTREME (checked on the 12 courses EXTREME itself took over from MAX2, e
   h[6] = 0 (always open).
 
     python tools/mixes/coursemerge.py list [--workspace WS]   # every candidate and its status
-    python tools/mixes/coursemerge.py build OUT [--spec omni|FILE] [--workspace WS]
+    python tools/mixes/coursemerge.py build OUT [--spec FILE]   # FILE: {"add": [...], "drop": [...]}
 """
 import json
 import os
@@ -183,6 +183,7 @@ def spec_for(arg, cands):
     if arg in (None, "stock"):
         return None
     if arg == "omni":
+        # every new course, MAX2's named ones first; each needs a dropped EXTREME course's slot
         new = [c["name"] for c in cands if c["status"] == "new"]
         return {"add": [n for n in OMNI_ORDER if n in new] + [n for n in new if n not in OMNI_ORDER]}
     return json.load(open(arg, encoding="utf-8"))

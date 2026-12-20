@@ -1,12 +1,11 @@
 # Nonstop and Oni courses: other mixes' courses in EXTREME
 
-`build --courses omni` adds MAX2 and EuroMIX2 courses to EXTREME's `data/course/onimode.bin`. It
-uses as many free slots as there are. `tools/mixes/coursemerge.py list` shows every candidate.
+`build --courses FILE` puts MAX2 and EuroMIX2 courses into EXTREME's `data/course/onimode.bin`, in
+the slots of EXTREME courses you drop. `tools/mixes/coursemerge.py list` shows every candidate.
 Labels: **observed** (decompile or MAME), **checked** (byte comparison), **inferred**.
 
 ```
 python tools/mixes/coursemerge.py list                      # candidates, status, songs
-python tools/ddrshine.py build --courses omni ...           # fill the free slots
 python tools/ddrshine.py build --courses my.json ...        # {"add": [...], "drop": [...]}
 ```
 
@@ -64,22 +63,30 @@ EuroMIX2 courses are converted the same way.
 | | Oni | Nonstop |
 |---|---|---|
 | course numbers | 1–31 | 32–63 |
-| menu entries | 31 (`if (0x1f < n) break`, stack arrays of 31) | 31 |
-| used by stock | 30 | 25 |
-| **free** | **1** | **6** |
+| menu entries the builder allows | 31 (`if (0x1f < n) break`) | 31 |
+| used by stock | 30 (menu slots 1–30) | 25 (menu slots 1–25) |
 
-Raising this isn't a few checked words:
-- every course routine bounds the number with `< 0x3f`, about 20 sites;
-- the pointer table and a byte array that follows it (`+0x104`, one byte per course) would move;
-- the menu builder keeps its course lists in 31-entry stack arrays inside the song-wheel routine,
-  so its frame would grow.
+**Adding a 31st Oni course hangs the game (observed in MAME).** With NEARLY = 130 as course 31,
+menu slot 31, the Challenge course screen stays blank with its timer stopped. The same build
+without the added course shows the course list normally. Something past the menu builder sizes
+its data to the stock count. That's probably per-slot course state such as rankings or clear
+marks, but it isn't traced.
 
-So `--courses omni` fills the free slots in this order:
-1. MAX2's Oni courses, starting with NEARLY = 130;
-2. IR11–IR15 and IR1, which use the hardest MAX2 songs.
+So a ported course **takes the place of a dropped EXTREME course**: its course number and menu
+slot. Verified: TRICK dropped, NEARLY = 130 in its slot 8, chosen and played in MAME. Going past
+the stock counts needs that structure traced and grown, plus:
+- the `< 0x3f` bound in about 20 course routines;
+- the pointer table and the per-course byte array after it (`+0x104`);
+- the menu builder's 31-entry stack arrays inside the song-wheel routine.
 
-Everything else is reported as skipped. A JSON spec can drop stock courses to make room, for
-example `{"drop": ["PLAYER'S BEST 1-4", ...], "add": ["IR2", ...]}`. A course is also skipped when
-one of its songs isn't in the built library.
+`--courses FILE` takes `{"drop": [EXTREME course names], "add": [candidate names]}`. Adds are
+placed in drop order within each mode. A course is skipped, with the reason reported, when:
+- no dropped slot of its mode is left;
+- one of its songs isn't in the built library;
+- EXTREME already has it.
 
-Rankings for the added course numbers aren't verified.
+`--courses omni` asks for every new course but drops nothing, so it adds nothing and lists why.
+It's useful as a report.
+
+Rankings and clear marks of a reused slot belong to the dropped course's slot. A machine that
+played the old course keeps those records under the new one.

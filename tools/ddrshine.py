@@ -920,7 +920,7 @@ def main():
                    help="score name given to players who enter none (1-4 characters; EXTREME, MAX, MAX2). "
                         "Default: OMNI when the library differs from stock, otherwise the game's DDR")
     b.add_argument("--courses", default="stock", metavar="stock|omni|FILE",
-                   help="EXTREME: add Nonstop/Oni courses from MAX2 and EuroMIX2 (omni = as many as fit; "
+                   help="EXTREME: put MAX2/EuroMIX2 courses into the slots of dropped EXTREME courses (omni = report only; "
                         "FILE = a JSON {\"add\": [...], \"drop\": [...]}). docs/courses.md")
     b.add_argument("--speed-menu", action="store_true",
                    help="add x0.25 (the TRICK course's speed) to Select Option's speed row (tools/patch/speed.py)")
