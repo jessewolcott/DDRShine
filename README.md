@@ -1,4 +1,8 @@
-# ⚠️ This is FAN MADE SOFTWARE for a 30 YEAR OLD COMPUTER. USE AT YOUR OWN RISK. DON'T MESSAGE ME. NO WARRANTY EXPRESSED, IMPLIED, HINTED AT, OR DREAMED ABOUT. YOU'RE ON YOUR OWN.
+# ⚠️ This is FAN MADE SOFTWARE for a 30 YEAR OLD COMPUTER. USE AT YOUR OWN RISK. 
+# ⚠️ DON'T MESSAGE ME. NO WARRANTY EXPRESSED, IMPLIED, HINTED AT, OR DREAMED ABOUT. 
+# ⚠️ YOU'RE ON YOUR OWN.
+
+## Disclaimer: Yes, I used AI, with loads of other stuff, to make this happen. I acknowledge it openly. If you don't like that, that's ok!
 
 ---
 
