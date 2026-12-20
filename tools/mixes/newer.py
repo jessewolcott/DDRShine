@@ -9,7 +9,7 @@ tick rate and modes, and where the art lives. Details: docs/mixes-newer.md.
     python tools/mixes/newer.py export [MIX ...] [--out DIR] [--code CODE ...] [--no-audio]
     python tools/mixes/newer.py check  [--out DIR]        re-read an export and summarize it
 
-Default --out: $DDRSHINE_SOURCE/agents/newmix/export (Konami data: keep it out of git).
+Default --out: $DDRSHINE_SOURCE/exports (Konami data: keep it out of git).
 """
 import argparse
 import json
@@ -55,7 +55,7 @@ DIFF = {1: "basic", 2: "difficult", 3: "expert", 4: "beginner", 6: "challenge"}
 
 def default_out():
     return os.path.join(sd.SOURCE if os.path.isdir(sd.SOURCE) else os.path.dirname(nd.dvd_path()),
-                        "agents", "newmix", "export")
+                        "exports")
 
 
 # ------------------------------------------------------------------ records

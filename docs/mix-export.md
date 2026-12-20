@@ -10,7 +10,7 @@ Exports contain Konami data: write them under `Source/` (git-ignored), never in 
 ## Layout
 
 ```
-<export root>/                 e.g. Source/agents/newmix/export
+<export root>/                 e.g. Source/exports (the shared root for every extractor)
   <mix>/                       mix id from tools/mixes/superdisc.py (max2, 5th, 3rdplus, ...)
     catalogue.json
     <code>/                    one folder per song; <code> = the song's code in its own mix

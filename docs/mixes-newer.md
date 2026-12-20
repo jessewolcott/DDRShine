@@ -7,7 +7,7 @@ Claims are **observed** (seen in the data or in MAME), **derived** (computed fro
 facts) or **inferred** (consistent with what we saw, not confirmed).
 
 ```
-python tools/mixes/newer.py export                        # all five mixes -> Source/agents/newmix/export
+python tools/mixes/newer.py export                        # all five mixes -> Source/exports
 python tools/ddrshine.py library add-mix <export> --dry-run   # dedupe report only
 python tools/ddrshine.py library add-mix <export>         # import the new songs
 python tools/ddrshine.py build --songcap 400 ...          # more than 248 songs needs the cap patch
