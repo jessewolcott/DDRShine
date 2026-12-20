@@ -71,6 +71,35 @@ python tools/ddrshine.py build ... --memcard stock    # leave the operator setti
 
 `auto` keeps stock builds byte-identical (`tools/stockcheck.py`).
 
-## Verified
+## Verified (MAME, 2026-12-20)
 
-See the bottom of this page.
+Every engine built with a changed song list (so `--memcard auto` applied the patch), installed and
+booted in MAME:
+
+| Engine | Song list | Played | TEST MODE → MEMORY CARD OPTIONS |
+|---|---|---|---|
+| EXTREME | 5thMIX's stock list (`restore --from 5th`) | BUTTERFLY, two stages | both switches greyed OFF |
+| MAX2 | one swap (wild3 out, BYE BYE BABY BALLOON in) | ABSOLUTE | both greyed OFF |
+| MAX | filled to 119 (`omni-max`) | CANDY☆ | both greyed OFF |
+| 5thMIX | one swap (youn out, MAX 300 in) | MAX 300 (`swap-5th`) | both greyed OFF |
+| 4thMIX PLUS | one swap (youn out, CANDY☆ in) | CANDY☆ (`swap-4thplus`) | both greyed OFF |
+
+No card prompt was seen on any of them. Because MAME has no card reader, the stock game doesn't show
+the prompt there either. These runs show the patched programs boot and play normally. That the
+prompt is gone on a cabinet comes from the code: every card path goes through the patched getter.
+Before the menu calls were patched, MAME showed USE FLASH CARD **ON**, because its slot-2 card counts
+as an edit card. `tools/stockcheck.py` passes: stock builds are unchanged.
+
+The menu shots come from `tools/mame/lua/opmenu.lua` (TEST pressed after boot, then seven presses of
+P1 Button 2 and Start). EXTREME, MAX and MAX2 are ready to press TEST at about 90 s; 5th and 4th Plus
+need about 200 s:
+
+```sh
+DDRS_MENU_AT=90 DDRS_MENU="N>>>>>>>NSNN" python tools/ddrshine.py test --out <build> --seconds 220 \
+  --script tools/mame/lua/opmenu.lua
+```
+
+<img src="images/nocard-extreme-menu.png" width="19%"> <img src="images/nocard-max2-menu.png" width="19%"> <img src="images/nocard-max-menu.png" width="19%"> <img src="images/nocard-5th-menu.png" width="19%"> <img src="images/nocard-4thplus-menu.png" width="19%">
+
+Play sheets: [EXTREME](images/nocard-extreme-play.png), [MAX2](images/nocard-max2-play.png),
+[MAX](images/nocard-max-play.png), [5th](images/nocard-5th-play.png), [4th Plus](images/nocard-4thplus-play.png).
