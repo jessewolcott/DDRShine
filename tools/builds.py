@@ -156,8 +156,7 @@ def save(name, out, title=None):
               "onboard": P.onboard, "card": P.card, "own_cd_bytes": own_bytes,
               "images": {P.onboard: _sha1(os.path.join(tmp, P.onboard)), P.card: _sha1(os.path.join(tmp, P.card))}}
     json.dump(recipe, open(os.path.join(tmp, "recipe.json"), "w"), indent=1)
-    shutil.rmtree(dst, ignore_errors=True)
-    os.replace(tmp, dst)
+    _swap_in(tmp, dst)
     return recipe
 
 
@@ -200,6 +199,21 @@ def set_title(name, title):
         raise SystemExit(f"menu titles are 1-{installer.TITLE_MAX} printable ASCII characters")
     r["title"] = title
     json.dump(r, open(os.path.join(_path(name), "recipe.json"), "w"), indent=1)
+
+
+def _swap_in(tmp, dst, tries=20):
+    """Replace folder dst with tmp. On Windows a just-deleted folder (or a scanner holding a
+    handle) can refuse the rename for a moment, so retry before giving up."""
+    import time
+    for i in range(tries):
+        shutil.rmtree(dst, ignore_errors=True)
+        try:
+            os.replace(tmp, dst)
+            return
+        except PermissionError:
+            if i == tries - 1:
+                raise
+            time.sleep(0.5 * (i + 1))
 
 
 def rebuild_argv(name, out):
