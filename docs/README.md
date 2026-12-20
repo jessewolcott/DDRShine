@@ -68,6 +68,8 @@ not exercised. Addresses are for the EXTREME PRO + Clarity program unless a page
 |---|---|
 | [../tools/mame/README.md](../tools/mame/README.md) | Building MAME with the dev-target patch and the Lua scripts that install, boot, navigate and screenshot a build. |
 | [workflow.md](workflow.md) | `ddrshine.py test` options, including `--chd` and `--entry` for installer discs. |
+| [testing.md](testing.md) | The stock check (`tools/stockcheck.py`) and the test battery (`tools/battery.py`): 22 build-and-play cases across every engine, theme swaps, omnimixes, cross-mix song lists and swaps, with the latest results and the bugs they found. |
+| [songlists/](songlists/) | Full song lists of the EXTREME omnimix (444), MAX2 omnimix (155) and MAX at 119, from `tools/songlist.py`. |
 
 ## Tools
 

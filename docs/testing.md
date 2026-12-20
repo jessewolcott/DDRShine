@@ -1,0 +1,156 @@
+# Testing: the stock check and the test battery
+
+Two tools check the builder end to end. Both need your own disc images under `Source/` and a
+MAME build with the 573 driver (see [workflow.md](workflow.md)).
+
+## Stock check: `tools/stockcheck.py`
+
+```
+python tools/stockcheck.py               # every engine
+python tools/stockcheck.py max2 5th      # some
+```
+
+For each engine it keeps a pristine workspace in `Source/refs/ws-<mix>` (extracted on first use
+and never edited), builds it with no changes, and compares the result with the flash images on
+the source disc. A stock build may differ only by its checksum block, so the onboard image must
+differ by exactly that block's byte count and the PC card image must be identical:
+
+| Engine | Onboard image | Bytes a stock build changes | Card image |
+|---|---|---|---|
+| EXTREME | `8GP` | 4,154 | `8C` identical |
+| MAX2 | `7G` | 3,625 | `7C` identical |
+| MAX | `6G` | 3,888 | `6C` identical |
+| 5thMIX | `5G` | 3,890 | `5C` identical |
+| 4thMIX PLUS | `4PG` | 3,625 | `4PC` identical |
+
+Run it after any change to the build path. Every merge since it was added has passed.
+
+## Test battery: `tools/battery.py`
+
+```
+python tools/battery.py --list                      # the cases
+python tools/battery.py                             # build and MAME-test every case
+python tools/battery.py --only stock-max2 omni-max  # some
+python tools/battery.py --no-mame                   # builds and byte checks only (about 1 hour)
+python tools/battery.py --report                    # rewrite the table from saved results
+```
+
+Each case starts from a copy of the engine's pristine workspace (`Source/agents/battery/ws-<mix>`,
+copied from `Source/refs`), resets its song list to stock, runs the case's `library` commands,
+builds, and then installs and boots the build in MAME with the song-select harness
+(`ddrshine.py test --song CODE`). Results land in `Source/agents/battery/<case>/result.json`
+with a contact sheet (`sheet.png`), and the whole table in `results.md` and `results.json`.
+A case that already has a result is skipped unless `--force`.
+
+What each column means:
+
+- **library**: the case's `library` commands ran without an error, including a song that
+  `add-mix` reported it couldn't convert (`  ! ...`), which doesn't change its exit code.
+- **build**: `ddrshine.py build` succeeded.
+- **stock bytes**: stock cases only; the same comparison as the stock check.
+- **install+boot**: the SuperDisc-style install and the power cycle in MAME finished.
+- **select music**: the harness saw Select Music open (its highlighted-song address changed).
+- **song reached**: the harness highlighted the case's target song and pressed START.
+
+**Result** is PASS when everything up to the boot worked and either the harness reached the
+target song or a person saw a stage played on the contact sheet (the "seen" column, from
+`Source/agents/battery/review.json`). The harness signals are weaker than the sheets: EXTREME's
+log doesn't report Select Music opening, and a target far down the wheel often isn't reached
+before the timer picks a song, so most cases are judged from their sheets.
+
+### Cases
+
+| Group | Cases |
+|---|---|
+| Every engine, stock | `stock-extreme`, `stock-max2`, `stock-max`, `stock-5th`, `stock-4thplus` |
+| Themes across engines | `theme-extreme+max2`, `theme-extreme+max`, `theme-extreme+5th`, `theme-max2+extreme`, `theme-max+extreme`, `theme-5th+extreme`, `theme-4thplus+extreme` |
+| Song lists | `omni-extreme` (every exported song, `--songcap 505`), `omni-max2` (toward 179), `omni-max2-155`, `omni-max` (119), `restore-extreme-from-max2`, `restore-max2-from-extreme`, `restore-extreme-from-5th`, `swap-5th`, `swap-4thplus` |
+| Options | `opt-extreme-speed-sort` (`--speed-menu`, `--default-sort abc`) |
+
+### Latest results
+
+Run on 2026-12-20 against `main` plus this branch's fixes; 22 cases, 21 pass.
+
+| Case | What | Songs | library | build | stock bytes | install+boot | select music | song reached | Result | Seen on the contact sheet | Notes |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `stock-extreme` | EXTREME, stock | 241 | yes | yes | yes | yes | **NO** | **NO** | PASS | Select Music; STAY played to the Result screen | 8GP 4154 bytes (checksum block 4154), 8C same |
+| `stock-max2` | MAX2, stock | 116 | yes | yes | yes | yes | yes | yes | PASS | ABSOLUTE played, CLEARED, then a 2nd stage | 7G 3625 bytes (checksum block 3625), 7C same |
+| `stock-max` | MAX, stock | 42 | yes | yes | yes | yes | yes | **NO** | PASS | Select Music; a stage starts (READY) | 6G 3888 bytes (checksum block 3888), 6C same |
+| `stock-5th` | 5thMIX, stock | 122 | yes | yes | yes | yes | yes | **NO** | PASS | Select Music; RHYTHM AND POLICE played (FAILED by the harness) | 5G 3890 bytes (checksum block 3890), 5C same |
+| `stock-4thplus` | 4thMIX PLUS, stock | 150 | yes | yes | yes | yes | yes | yes | PASS | Genre, Select Music; a stage played | 4PG 3625 bytes (checksum block 3625), 4PC same |
+| `theme-extreme+max2` | EXTREME engine, MAX2 theme | 241 | yes | yes | - | yes | **NO** | **NO** | PASS | MAX2-styled Select Music; STAY played to the Result screen |  |
+| `theme-extreme+max` | EXTREME engine, MAX theme | 241 | yes | yes | - | yes | **NO** | **NO** | PASS | MAX-styled Select Music; STAY played to the Result screen |  |
+| `theme-extreme+5th` | EXTREME engine, 5thMIX theme | 241 | yes | yes | - | yes | **NO** | **NO** | PASS | 5thMIX-styled Select Music; STAY played to the Result screen |  |
+| `theme-max2+extreme` | MAX2 engine, EXTREME theme | 116 | yes | yes | - | yes | yes | yes | PASS | EXTREME-styled Select Difficulty and Music; ABSOLUTE played, CLEARED |  |
+| `theme-max+extreme` | MAX engine, EXTREME theme | 42 | yes | yes | - | yes | yes | **NO** | PASS | EXTREME-styled screens; a stage starts (READY) |  |
+| `theme-5th+extreme` | 5thMIX engine, EXTREME theme | 122 | yes | yes | - | yes | yes | **NO** | PASS | mostly 5thMIX look (few textures map); a stage played |  |
+| `theme-4thplus+extreme` | 4thMIX PLUS engine, EXTREME theme | 150 | yes | yes | - | yes | yes | yes | PASS | mostly 4thMIX look, EXTREME title; a stage played |  |
+| `omni-extreme` | EXTREME omnimix: stock + every exported song, songcap 505 | 444 | yes | yes | - | yes | yes | yes | PASS | opens on Zip-A-Dee-Doo-Dah (id 476), played to the Result screen; OMNI rankings |  |
+| `omni-max2` | MAX2 omnimix: filled to the 179-song cap | 160 | yes | yes | - | yes | **NO** | **NO** | **FAIL** | HANG: after Select Difficulty the 'Go for it!' loading screen never ends (160 songs; 155 works) |  |
+| `omni-max2-155` | MAX2 omnimix: 155 songs (the most verified) | 155 | yes | yes | - | yes | yes | yes | PASS | EuroMIX 2 songs (BE TOGETHER, BUMBLE BEE, butterfly) on MAX2's wheel; ABSOLUTE CLEARED, 2nd stage played; OMNI rankings |  |
+| `omni-max` | MAX filled to 119 songs | 119 | yes | yes | - | yes | yes | **NO** | PASS | MAX2 and 5thMIX songs on MAX's wheel; LOVIN' YOU played |  |
+| `restore-extreme-from-max2` | EXTREME engine with MAX2's stock song list | 135 | yes | yes | - | yes | yes | **NO** | PASS | version folders (DDR 1st..MAX2); a stage played |  |
+| `restore-max2-from-extreme` | MAX2 engine with EXTREME's stock song list (to its cap) | 105 | yes | yes | - | yes | yes | **NO** | PASS | a stage played |  |
+| `restore-extreme-from-5th` | EXTREME engine with 5thMIX's stock song list | 122 | yes | yes | - | yes | yes | **NO** | PASS | a stage played |  |
+| `swap-5th` | 5thMIX song swap: one stock song out, one MAX song in | 122 | yes | yes | - | yes | yes | yes | PASS | MAX 300 on 5thMIX's wheel and played | youn out, maxx in |
+| `swap-4thplus` | 4thMIX PLUS song swap: one stock song out, one MAX song in | 150 | yes | yes | - | yes | yes | yes | PASS | a stage played | youn out, cand in |
+| `opt-extreme-speed-sort` | EXTREME, x0.25 speed menu + abc default sort | 241 | yes | yes | - | yes | **NO** | **NO** | PASS | Select Music opens in ABC sort; a song played to the Result screen |  |
+
+### Bugs the battery found (fixed)
+
+- **Filling MAX or MAX2 overflowed the I/O board's preload cache.** An added song's preview is
+  meant to stream (mp3_tab priority `0xFF`), but on engines other than EXTREME the importer
+  copied bytes 13–23 of a stock entry over it, priority byte included, so every added preview
+  was preloaded. `omni-max` and `omni-max2` failed the preload check. The priority is now kept.
+- **`restore --from` and `add-mix` read deleted exports.** `songs.roots()` also searched
+  `Source/agents/*/export`, which after a cleanup held only `meta.json` files. Restores failed
+  with a missing `all.csq` for every song. The roots are now `DDRSHINE_EXPORTS`,
+  `Source/songs` (Extreme's own songs, from `songs.py export-workspace`) and `Source/exports`.
+- **`add-mix` into 5thMIX or 4thMIX PLUS wrote EXTREME's art.** The importer always made
+  EXTREME's four `.tim` files, so the build stopped on a missing `_ta.cmt`. It now writes each
+  engine's own files and sizes (`mixprofile.song_files`), including 4thMIX's 192×55 wheel banner.
+- **`add-mix` into 5thMIX crashed in the movie repair** (`ZeroDivisionError`): 5thMIX has no
+  movie clips to stand in. The repair is skipped on such engines.
+
+### Limits the battery hit (not bugs)
+
+- MAX 300's chart is 23,588 bytes once 4thMIX PLUS's couple and battle charts are added, over
+  the largest stock 4thMIX PLUS chart (22,884), so the build refuses it. `swap-4thplus` uses CANDY.
+- `omni-max2` stops at 160 songs, not 179: the fill runs out of PC card space first.
+
+### Open: MAX2 hangs with 160 songs
+
+The 160-song MAX2 build installs and boots, but after Select Difficulty the "Go for it!" loading
+screen never ends, so Select Music never opens. Bisecting with the same fill order: 140, 150 and
+155 songs open Select Music and play; 160 hangs. Dropping the first five added songs instead of the
+last five (155 songs, including the five that pushed it to 160) also works, so it's the count, not
+a particular song. The limit is somewhere from 156 to 159. Until it's traced, treat **155** as
+the most songs verified on MAX2 (`omni-max2-155`); `--songcap 179` still builds more.
+
+## Song lists
+
+`tools/songlist.py BUILD_DIR --md FILE --csv FILE` lists every song on a build's wheel, read
+from the build's own flash images: id, code, title, origin (the mix it was imported from, or the
+engine's stock list) and, on EXTREME, its version folder. The disc data has no artist names for
+most mixes, so there is no artist column.
+
+| List | Songs |
+|---|---|
+| [EXTREME omnimix](songlists/extreme-omnimix.md) ([CSV](songlists/extreme-omnimix.csv)) | 444 |
+| [MAX2 omnimix](songlists/max2-omnimix.md) ([CSV](songlists/max2-omnimix.csv)) | 155 |
+| [MAX at 119](songlists/max-119.md) ([CSV](songlists/max-119.csv)) | 119 |
+
+## Screenshots from the battery
+
+| | |
+|---|---|
+| ![EXTREME engine, MAX2 theme](images/battery-extreme-engine-max2-theme-select.png) | ![MAX2 engine, EXTREME theme](images/battery-max2-engine-extreme-theme-select.png) |
+| EXTREME's engine wearing MAX2's theme | MAX2's engine wearing EXTREME's theme |
+| ![EXTREME engine, 5thMIX theme](images/battery-extreme-engine-5th-theme-select.png) | ![EXTREME engine, MAX theme](images/battery-extreme-engine-max-theme-select.png) |
+| EXTREME with 5thMIX's theme | EXTREME with MAX's theme |
+| ![MAX at 119](images/battery-max-119-select-b.png) | ![MAX2 omnimix](images/battery-max2-omni-select.png) |
+| MAX filled to 119 songs: 5thMIX's La Señorita on MAX's wheel | MAX2 omnimix: EuroMIX 2 songs on MAX2's wheel |
+| ![MAX 300 on 5thMIX](images/battery-5th-swap-max300-play.png) | ![Zip-A-Dee-Doo-Dah](images/battery-extreme-omni-zipa-result.png) |
+| MAX 300 swapped into 5thMIX and played | EXTREME omnimix: song id 476 played to the Result screen |
+| ![version folders](images/battery-extreme-max2-list-version-folders.png) | ![ABC sort](images/battery-extreme-abc-sort.png) |
+| EXTREME with MAX2's song list, version folders | `--default-sort abc` |

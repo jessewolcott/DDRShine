@@ -1,6 +1,6 @@
-# MAX2 omnimix (filled toward the 179-song cap)
+# MAX2 omnimix (155 songs, the most verified in MAME)
 
-160 songs on the MAX2 engine. By origin: stock MAX2 116, EuroMIX 2 28, 5thMIX 11, MAX 5.
+155 songs on the MAX2 engine. By origin: stock MAX2 116, EuroMIX 2 28, 5thMIX 6, MAX 5.
 
 | Id | Code | Title | Origin | Version folder |
 |---|---|---|---|---|
@@ -159,8 +159,3 @@
 | 153 | `beto` | BE TOGETHER | 5thMIX | - |
 | 154 | `bumb` | BUMBLE BEE | 5thMIX | - |
 | 155 | `butt` | butterfly | 5thMIX | - |
-| 156 | `cafe` | CAFE | 5thMIX | - |
-| 157 | `capt` | CAPTAIN JACK(GRANDALE REMIX) | 5thMIX | - |
-| 158 | `cats` | CAT'S EYE(Ventura Mix) | 5thMIX | - |
-| 159 | `cong` | CONGA FEELING | 5thMIX | - |
-| 160 | `cube` | THE CUBE | 5thMIX | - |

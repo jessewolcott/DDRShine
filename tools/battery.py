@@ -62,8 +62,10 @@ CASES = [
                                                                  "--default-sort", "new"],
          song="zipa", env=BIG, seconds=700),
     case("omni-max2", "max2", "MAX2 omnimix: filled to the 179-song cap",
-         lib=[["add-mix", EXPORTS, "--max-songs", "179"]], build=["--songcap", "179"], song="abso", env=dict(DDRS_COIN_AT="200",
-                                                                                                 DDRS_START_UNTIL="1e9"),
+         lib=[["add-mix", EXPORTS, "--max-songs", "179"]], build=["--songcap", "179"], song="abso", seconds=600),
+    # MAX2 hangs on the way into Select Music with 160 songs; 155 works (docs/testing.md)
+    case("omni-max2-155", "max2", "MAX2 omnimix: 155 songs (the most verified)",
+         lib=[["add-mix", EXPORTS, "--max-songs", "179"], ["trim", "39"]], build=["--songcap", "179"], song="abso",
          seconds=600),
     case("omni-max", "max", "MAX filled to 119 songs",
          lib=[["add-mix", EXPORTS, "--max-songs", "119"]], song="cand", seconds=500),
@@ -167,7 +169,13 @@ def run_case(c, root, mame=True):
     ws = workspace(root, c["mix"])
     ok = True
     for cmd in c["lib"]:
-        if cmd[0] == "swap":
+        if cmd[0] == "trim":          # keep the first N added songs (fill order)
+            lp = os.path.join(ws, "library.json")
+            lib = json.load(open(lp))
+            lib["add"] = lib["add"][:int(cmd[1])]
+            json.dump(lib, open(lp, "w"), indent=1)
+            good = True
+        elif cmd[0] == "swap":
             good, note = swap(ws, c["mix"], log, *([tuple(cmd[1:])] if cmd[1:] else []))
             res["notes"].append(note)
         else:
@@ -224,6 +232,9 @@ def run_case(c, root, mame=True):
 
 
 def report(root):
+    # what a person saw on each contact sheet: <root>/review.json {case: "played: ..."}
+    rv = os.path.join(root, "review.json")
+    review = json.load(open(rv, encoding="utf-8")) if os.path.exists(rv) else {}
     rows = []
     for c in CASES:
         p = os.path.join(root, c["id"], "result.json")
@@ -231,12 +242,19 @@ def report(root):
             rows.append(json.load(open(p)))
     cols = ["library", "build", "stock bytes", "install+boot", "select music", "song reached"]
     mark = {True: "yes", False: "**NO**", None: "-"}
-    md = ["| Case | What | Songs | " + " | ".join(cols) + " | Result | Notes |",
-          "|---|---|---|" + "---|" * len(cols) + "---|---|"]
+    md = ["| Case | What | Songs | " + " | ".join(cols) + " | Result | Seen on the contact sheet | Notes |",
+          "|---|---|---|" + "---|" * len(cols) + "---|---|---|"]
     for r in rows:
+        # PASS: everything up to the boot worked, and the song was reached by the harness or a
+        # person saw a stage played on the contact sheet (a review note not starting with FAIL/HANG)
+        must = all(r["steps"].get(k) is not False for k in ("library", "build", "stock bytes", "install+boot"))
+        note = review.get(r["id"], "")
+        seen = bool(note) and not note.upper().startswith(("FAIL", "HANG"))
+        r["pass"] = must and (r["steps"].get("song reached") is True or seen)
         cells = [mark.get(r["steps"].get(k), "-") if k in r["steps"] else "-" for k in cols]
         md.append(f"| `{r['id']}` | {r['what']} | {r.get('songs', '-')} | " + " | ".join(cells) +
-                  f" | {'PASS' if r['pass'] else '**FAIL**'} | {'; '.join(map(str, r['notes']))} |")
+                  f" | {'PASS' if r['pass'] else '**FAIL**'} | {review.get(r['id'], '')} | "
+                  f"{'; '.join(map(str, r['notes']))} |")
     open(os.path.join(root, "results.md"), "w", encoding="utf-8").write("\n".join(md) + "\n")
     json.dump(rows, open(os.path.join(root, "results.json"), "w"), indent=1)
     return "\n".join(md)
