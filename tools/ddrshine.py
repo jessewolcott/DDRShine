@@ -32,6 +32,7 @@ sys.path.insert(0, os.path.join(HERE, "mixes"))
 from ddrfs import FlashFS, khash, crypt, TABLE_START  # noqa: E402
 from konami_lz import compress  # noqa: E402
 from iso9660 import Iso  # noqa: E402
+import iso9660  # noqa: E402
 import checksum  # noqa: E402
 from map_disc import SHARED_NAMES, SONG_FILES, song_codes, mp3_table, song_audio  # noqa: E402
 import k573mp3  # noqa: E402
@@ -251,11 +252,16 @@ def cmd_build(args):
     import library
     from ddrfs import khash
     ws, out = args.workspace, args.out
+    if getattr(args, "library", None):
+        library.LIBRARY_FILE = os.path.abspath(args.library)
     if not P.clarity:
         for opt, val in (("--songcap", args.songcap is not None and P.id != "max2"),
-                         ("--unlocks stock", args.unlocks == "stock"), ("--speed-menu", args.speed_menu)):
+                         ("--unlocks stock", args.unlocks == "stock"), ("--speed-menu", args.speed_menu),
+                         ("--filetable", args.filetable)):
             if val:
                 raise SystemExit(f"{opt} patches the EXTREME (Clarity) program; not available for {P.name}")
+    sys.path.insert(0, os.path.join(REPO, "tools", "patch"))
+    import filetable
     if args.songcap is not None:
         sys.path.insert(0, os.path.join(REPO, "tools", "patch"))
         if P.id == "max2":
@@ -344,8 +350,16 @@ def cmd_build(args):
         files[h] = {"hash": f"{h:08x}", "name": name, "path": name, "device": dev, "sector": None,
                     "flags": flags, "size": 0, "stored": _store(data, flags)}
         report["added"].append(name)
-    if len(files) >= 0x800:
-        raise SystemExit(f"{len(files)} flash files; the file table holds 2047")
+    # The stock program reads 2,047 entries; tools/patch/filetable.py raises that to 3,071
+    # (applied automatically for EXTREME when the library needs it, or with --filetable).
+    big_table = args.filetable or len(files) >= 0x800
+    if big_table and not P.clarity:
+        raise SystemExit(f"{len(files)} flash files; {P.name}'s file table holds 2047 "
+                         "(the file-table patch exists only for EXTREME)")
+    limit = filetable.MAX_FILES if big_table else 0x7FF
+    if len(files) > limit:
+        raise SystemExit(f"{len(files)} flash files; the file table holds {limit}"
+                         + (" even with the file-table patch (docs/file-table.md)" if big_table else ""))
 
     # 3. layout: unchanged files stay put; changed/new files go in place if they fit, else to free space
     pages = lambda n: (n + SECTOR - 1) // SECTOR
@@ -384,6 +398,7 @@ def cmd_build(args):
     table = b"".join(struct.pack("<IHHII", h, f["sector"], f["device"], f["flags"], f["size"])
                      for h, f in sorted(files.items()))
     old_end = TABLE_START + 16 * (len(manifest["files"]) + 1)
+    assert TABLE_START + len(table) + 16 <= filetable.TABLE_LIMIT
     imgs[0][TABLE_START:TABLE_START + len(table) + 16] = table + b"\0" * 16
     if TABLE_START + len(table) + 16 < old_end:
         imgs[0][TABLE_START + len(table) + 16:old_end] = b"\0" * (old_end - TABLE_START - len(table) - 16)
@@ -395,6 +410,10 @@ def cmd_build(args):
     if args.unlocks == "stock":
         library.patch_unlocks(imgs[0])
         report["changed"].append("program: Clarity's unlock-all disabled (Extreme's unlock progression)")
+    if big_table:
+        n = filetable.apply(imgs[0])
+        report["changed"].append(f"program: big-library patch, file table raised to {filetable.MAX_FILES} "
+                                 f"entries ({len(files)} used; filetable {n} words)")
     if args.songcap is not None and P.id == "max2":
         n = idcap.apply(imgs[0], nid)
         report["changed"].append(f"program: song cap {idcap.nid_to_songs(nid)} (max2_idcap {n} words)")
@@ -408,7 +427,9 @@ def cmd_build(args):
         report["changed"].append("program: Select Option speed x0.25 (TRICK course's code 0; tools/patch/speed.py)")
     ck_off = ck_entry["sector"] * SECTOR
     old_ck = bytes(imgs[0][ck_off:ck_off + ck_entry["size"]])
-    checksum.regenerate(imgs[0], bytes(imgs[1]), old_ck, ck_off)
+    table_end = TABLE_START + len(table) + 16
+    comp = filetable.COMP_MOVED if table_end > checksum.BLOCK127_COMP.start else checksum.BLOCK127_COMP
+    checksum.regenerate(imgs[0], bytes(imgs[1]), old_ck, ck_off, comp)
 
     # 6. verify: every file in the new table decodes to what we meant to store
     fs = FlashFS(bytes(imgs[0]), bytes(imgs[1]))
@@ -455,9 +476,29 @@ def cmd_build(args):
         iso.replace(f"{P.movie_dir}/{name}", clip)
         report["changed"].append(f"{P.movie_dir}/{name}")
     if p.add_dats:
-        import iso9660
         iso9660.add_files(iso, P.audio_dir, {n: k573mp3.encrypt(d, *keys) for n, (d, keys) in p.add_dats.items()})
         report["added"] += [f"{P.audio_dir}/{n}" for n in p.add_dats]
+    # CD directories: the stock program reads only 12 sectors of each one, so a bigger directory
+    # needs the big-library patch, which reads 32 (tools/patch/filetable.py, docs/file-table.md)
+    # (EXTREME's reader only; other mixes have their own disc and program)
+    big_dirs = {d: s for d, _, s in iso9660.directories(iso) if s > filetable.STOCK_DIR_BYTES} if P.clarity else {}
+    if big_dirs:
+        over = {d: s for d, s in big_dirs.items() if s > filetable.DIR_BYTES}
+        if over:
+            iso.close()
+            raise SystemExit(f"CD directories over {filetable.DIR_SECTORS} sectors even with the patch: {over}")
+        if filetable.state(imgs[0]) != "patched":
+            n = filetable.apply(imgs[0])
+            report["changed"].append(f"program: big-library patch for CD directories {sorted(big_dirs)} "
+                                     f"(filetable {n} words)")
+            checksum.regenerate(imgs[0], bytes(imgs[1]), bytes(imgs[0][ck_off:ck_off + ck_entry["size"]]),
+                                ck_off, comp)
+            open(os.path.join(out, P.onboard), "wb").write(imgs[0])
+            iso.replace(f"IN/{P.onboard}", bytes(imgs[0]))
+    if P.clarity and filetable.state(imgs[0]) == "patched":
+        pad = iso9660.pad_for_directory_reads(iso, filetable.DIR_SECTORS)
+        if pad:
+            report["changed"].append(f"disc: {pad} padding sectors so 32-sector directory reads stay on the disc")
     # the I/O board's preload cache (FUN_800b02a0): every preview must still fit
     tab = p.mp3_tab if p.mp3_tab is not None else base_fs.read("data/mp3/mp3_tab.bin")
     ents = library.parse_mp3_tab(tab)
@@ -638,6 +679,11 @@ def main():
                    help="all: Clarity's everything-unlocked (default); stock: Extreme's play-count unlocks")
     b.add_argument("--speed-menu", action="store_true",
                    help="add x0.25 (the TRICK course's speed) to Select Option's speed row (tools/patch/speed.py)")
+    b.add_argument("--library", metavar="FILE",
+                   help="build from this library file instead of <workspace>/library.json (read only)")
+    b.add_argument("--filetable", action="store_true",
+                   help="patch the program for up to 3,071 flash files (EXTREME; applied automatically "
+                        "when the library needs more than 2,047; tools/patch/filetable.py)")
     b.add_argument("--songcap", type=int, metavar="N",
                    help="patch the program for up to N songs (Extreme 248..505, tools/patch/idcap.py; "
                         "MAX2 120..179, tools/patch/max2_idcap.py)")

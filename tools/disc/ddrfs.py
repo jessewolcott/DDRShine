@@ -19,7 +19,8 @@ from konami_lz import decompress
 
 TABLE_START = 0xFE4000
 TABLE_END = 0xFEA690      # end of the stock table; the game reads up to the all-zero entry
-TABLE_MAX = 0x800         # FUN_8002b0c0 stops after 0x7ff entries
+TABLE_MAX = 0x800         # FUN_8002b0c0 stops after 0x7ff entries (stock program)
+TABLE_MAX_PATCHED = 0xC00   # with tools/patch/filetable.py: the table may run to 0xFF0000
 M32 = 0xFFFFFFFF
 
 
@@ -65,7 +66,7 @@ class FlashFS:
         self.onboard = onboard if isinstance(onboard, (bytes, bytearray)) else open(onboard, "rb").read()
         self.card = card if isinstance(card, (bytes, bytearray)) else open(card, "rb").read()
         self.table = {}
-        for i in range(TABLE_MAX - 1):
+        for i in range(TABLE_MAX_PATCHED - 1):
             entry = self.onboard[TABLE_START + 16 * i:TABLE_START + 16 * i + 16]
             if entry == b"\0" * 16:
                 break
