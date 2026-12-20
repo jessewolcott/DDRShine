@@ -311,6 +311,8 @@ def plan(ws, mp3_tab_bytes):
             rec.flags |= meta.get("series_flag", P.new_flags)   # version folder: origin bit (mix imports) or "new in EXTREME"
             if meta.get("long"):
                 rec.flags |= mdbmod.F_LONG
+            if meta.get("licensed"):
+                rec.icon = 26                              # licensed: RANDOM DANCEMANIA's pool (docs/mods.md)
         else:
             rec.flags |= P.new_flags                            # the mix profile's flags
         for style in ("single", "double"):

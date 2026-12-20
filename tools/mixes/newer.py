@@ -358,7 +358,7 @@ def export_song(m, code, recs, out_dir, audio=True, entries=None):
         movie_clips=clips, notes=notes,
         source=dict(disc=os.path.basename(nd.dvd_path()), onboard="IN/" + m.info["g"],
                     card=("IN/" + m.info["c"]) if m.info["c"] else None, files=files),
-        mix_record=dict(id=main["id"], flags=main["flags"], series=main["series"], unlock=main["unlock"],
+        mix_record=dict(id=main["id"], icon=main["icon"], flags=main["flags"], series=main["series"], unlock=main["unlock"],
                         records=len(recs)))
     json.dump(meta, open(os.path.join(out_dir, "meta.json"), "w", encoding="utf-8"), indent=1, ensure_ascii=False)
     return meta

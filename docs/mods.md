@@ -119,6 +119,69 @@ before the first move.
 Because courses name songs by code, renumbering song ids (for a bigger song cap) doesn't break
 them.
 
+## Random Nonstop courses (observed)
+
+EXTREME's Nonstop list has four random courses in `data/course/onimode.bin`: RANDOM DANCEMANIA (course 43),
+RANDOM BEMANI (44), RANDOM ALL (45) and RANDOM CAPRICE (46). Their song slots hold a placeholder
+(`bril`). The game replaces the placeholders with songs picked from the whole library every time a player
+enters Nonstop mode. No song list is hard-coded.
+
+**When:** `FUN_800a1c6c`, called from the mode setup (`FUN_8008bef4`) when the mode
+byte `0x800f0048` is 2 (Nonstop). That happens once per credit, so each play draws new songs.
+
+**Candidates:** `FUN_800a8008(group, -1, n, out)` scans every song id below the id cap through the id
+table (`0x801bf788`, moved by idcap). A song qualifies when:
+- its record is a song (`kind != 6`);
+- flags bits 0 and 1 are clear (not hidden);
+- it is unlocked (`FUN_800a8fc0`), including the event and extra-stage unlock checks (flags `0x60`,
+  `0xe0000000`).
+
+The group then filters on the record's wheel icon (`+0x07`):
+
+| group | rule | used by |
+|---|---|---|
+| 0 | any song | RANDOM ALL, RANDOM CAPRICE |
+| 1 | icon 26–29 (licensed songs) | RANDOM DANCEMANIA |
+| 2 | icon not 26–29 (Konami originals) | RANDOM BEMANI |
+
+The list is drawn without repeats using the RNG at `FUN_8001c4d0`. With `-1` as the chart filter, any song
+qualifies; the course's own chart slots then pick the difficulty, falling back through the order at
+`0x80016a04` when a song lacks that chart (`FUN_800a1fc4`).
+
+**Course type:** the course header's u16 at `+0x0e`, minus 2, indexes the jump table at `0x800169d8`.
+That gives 11 cases:
+
+| type | pool | courses |
+|---|---|---|
+| 2 | group 1, 4 songs | RANDOM DANCEMANIA |
+| 3 | group 2, 4 songs | RANDOM BEMANI |
+| 4 | group 0, picks 1–4 of 8 | RANDOM ALL |
+| 5 | group 0, picks 5–8 of the same 8 | RANDOM CAPRICE (different songs from ALL; chart word slot 0) |
+| 7–11 | `FUN_800a8334` ranking (play counts, `FUN_800a9bf0`), slices of the top 20 | unused in stock |
+| 12 | `FUN_800a8334` reverse ranking, 4 songs | unused in stock |
+
+**Added songs qualify.** Under `--songcap`, idcap raises the picker's id bounds and moves its table and
+stack lists (`0x800A80EC`, `0x800A8264`, `0x800A8374`, `0x800A8440`, `0x800A80DC/E0`, `0x800A8360/68`, and
+the stack frames). It is checked on a patched image: `sltiu …, 0x21a` and the table at `0x801b3000` for
+505 songs. Without `--songcap`, every id is below the stock cap anyway. Nothing more needed patching.
+
+**The DANCEMANIA pool for imported songs.** The only gap was classification. Every added song copied
+its icon from the template (`radu`, a Konami original), so licensed songs from older mixes went into
+RANDOM BEMANI instead of DANCEMANIA. The mix importer now reads the song's icon in its source mix and
+records `licensed` in `import.json`. The library build then gives licensed songs icon 26, the icon
+EXTREME's own 50 licensed songs use (it also draws on the wheel). The source-mix rule was checked
+against every song each mix shares with EXTREME, with no exceptions:
+
+| source mix | licensed when |
+|---|---|
+| MAX, MAX2 | icon 2–251 (0–1 = Konami) |
+| 5th, 4th Plus | icon below 40 (42, 43, 252, 255 = Konami) |
+
+Older exports with no icon in `meta.json` re-read it from the SuperDisc. Two edge cases:
+- 4th Plus's Korean licensed songs (BA KKWO, BU DAM, BYUL, …) carry Konami-range icons in the source mix,
+  so they count as BEMANI, as they did on 4th Plus.
+- StepMania imports always count as BEMANI.
+
 ## Marvelous in EXTREME and the EXTREME PRO patch (observed)
 
 EXTREME keeps a mode byte at `0x800f0048` (`GAME+0x20`): 0 normal play, 1 and 2 the course

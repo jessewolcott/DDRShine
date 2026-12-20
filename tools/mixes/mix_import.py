@@ -282,6 +282,38 @@ def fill_charts(c, warnings):
     return filled
 
 
+# Licensed songs. Extreme gives them wheel icons 26-29, and RANDOM DANCEMANIA picks only those
+# (FUN_800a8008: icon-26 < 4); RANDOM BEMANI picks everything else. The source mix's icon says which
+# songs are licensed, checked against every song the mix shares with Extreme:
+#   MAX, MAX2: 0-1 = Konami, 2 and up = licensed
+#   5th, 4th Plus: 40 and up (42, 43, 252, 255) = Konami, below 40 = licensed
+LICENSED_ICON = 26
+
+
+def is_licensed(mix, icon):
+    if icon is None:
+        return False
+    if mix in ("max", "max2"):
+        return 2 <= icon < 252
+    if mix in ("5th", "4thplus"):
+        return icon < 40
+    return False
+
+
+def source_icon(meta, _cache={}):  # noqa: B006 - deliberate cache
+    """The song's icon in its source mix; exports made before the icon was recorded re-read the disc."""
+    icon = meta.get("mix_record", {}).get("icon")
+    if icon is not None or meta["mix"] not in ("max", "max2", "5th", "4thplus"):
+        return icon
+    if meta["mix"] not in _cache:
+        try:
+            import newer, newer_disc
+            _cache[meta["mix"]] = {r["code"]: r["icon"] for r in newer.records(newer_disc.mix(meta["mix"]))}
+        except Exception:
+            _cache[meta["mix"]] = {}
+    return _cache[meta["mix"]].get(meta["code"])
+
+
 def _template_dir(mdb_dir, template):
     return os.path.join(mdb_dir, template)
 
@@ -391,7 +423,7 @@ def convert(ws, entry, template="radu"):
                ratings={st: {sl: f for sl, f in v.items() if sl != "beginner"} for st, v in meta["ratings"].items()},
                bpm_display=[meta["bpm_min"], meta["bpm_max"]], kind="mix", mix=meta["mix"],
                mix_name=meta["mix_name"], mix_code=meta["code"], series_flag=entry.get("series") or SERIES.get(int(meta["mix_order"]), 0x8000),
-               long=bool(meta.get("long")), filled=filled, preview_priority=PREVIEW_STREAMED, onset_lag_ms=round(lag, 1),
+               long=bool(meta.get("long")), licensed=is_licensed(meta["mix"], source_icon(meta)), filled=filled, preview_priority=PREVIEW_STREAMED, onset_lag_ms=round(lag, 1),
                check="PASS" if not problems else "FAIL", problems=problems, warnings=warnings,
                ratings_estimated=meta.get("ratings_estimated", False), source=src)
     open(os.path.join(built, "check.txt"), "w", encoding="utf-8").write(
