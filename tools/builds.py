@@ -276,6 +276,14 @@ def plan(items):
             files["IN/" + g] = ("patch", os.path.join(bdir, r["onboard"]), os.path.join(bdir, r["card"]),
                                 P.id, mapping, seal)
             files["IN/" + c] = ("file", os.path.join(bdir, r["card"]))
+            # The game itself opens its own default image on the disc at boot (MAX: "/cdrom/IN/6G")
+            # and stops at "ERROR 114 You are using an incorrect CD-ROM" without it. Ship the
+            # stock image under every such name the program mentions.
+            prog = open(os.path.join(bdir, r["onboard"]), "rb").read(0x200000)
+            for m in re.finditer(rb"/cdrom/IN/([A-Z0-9]{1,8})\0", prog):
+                name = "IN/" + m.group(1).decode()
+                if name not in files and name in dvd:
+                    files[name] = ("iso", DVD) + dvd[name]
             title = r.get("title") or default_title(key)
             menu.append((title, "/cdrom/IN/" + g, "/cdrom/IN/" + c))
             notes.append(f"{title}: saved build {key} ({P.name}), folders " +
