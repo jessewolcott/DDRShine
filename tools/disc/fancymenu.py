@@ -177,6 +177,9 @@ def footer_picture():
 def confirm_picture():
     im = Image.new("RGBA", CONFIRM, (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
+    # an opaque panel, so the question doesn't sit on top of the menu text
+    d.rectangle([0, 0, CONFIRM[0] - 1, CONFIRM[1] - 1], fill=(12, 14, 40, 255), outline=(80, 200, 255, 255))
+    d.rectangle([2, 2, CONFIRM[0] - 3, CONFIRM[1] - 3], outline=(30, 60, 110, 255))
     d.text((CONFIRM[0] // 2 - d.textlength("INSTALL MIX?", font=_font(16)) // 2, 6),
            "INSTALL MIX?", font=_font(16), fill=(255, 255, 255, 255))
     s = "START=YES   L/R=BACK"
