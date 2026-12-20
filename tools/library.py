@@ -53,6 +53,7 @@ DEFAULT_TEMPLATE = "radu"              # record fields copied for new songs (ico
 
 
 # ---------------------------------------------------------------- library file
+OPEN_ON = None        # build --open-on: the only song in EXTREME's opening list
 LIBRARY_FILE = None   # build --library: read this file instead of <workspace>/library.json
 
 
@@ -363,6 +364,12 @@ def plan(ws, mp3_tab_bytes):
                     r.flags |= P.new_flags
             p.summary.append(f"  no song was in EXTREME's opening list (flag {P.new_flags:#x}); "
                              f"added it to {'the added songs' if added else 'every song'}")
+        if OPEN_ON:   # build --open-on CODE: the opening list is that one song (testing, demos)
+            if not m.find(OPEN_ON):
+                raise SystemExit(f"--open-on: {OPEN_ON} isn't in the library")
+            for r in m.songs():
+                r.flags = (r.flags | P.new_flags) if r.code == OPEN_ON else (r.flags & ~P.new_flags)
+            p.summary.append(f"  Select Music opens on {OPEN_ON} (--open-on)")
     suns_after = next((i for i, r in enumerate(m.records) if r.code == "suns"), None)
     if P.clarity and (suns_after != suns_before or suns_before != SUNS_RECORD):
         p.patch_suns = True

@@ -56,6 +56,8 @@ local function selected()
   return mem:read_u32(SELECTED_SONG)
 end
 local wait_select = os.getenv("DDRS_WAIT_SELECT") == "1"
+-- DDRS_SELECT_DELAY: seconds to wait after the wheel is noticed before moving on it (big libraries fill it late)
+local select_delay = tonumber(os.getenv("DDRS_SELECT_DELAY") or "1.0")
 if wait_select then r_from = 1e9; next_right = 1e9 end
 local watch, wvals, shots = {}, {}, 0
 for a in (os.getenv("DDRS_WATCH") or ""):gmatch("[^,]+") do table.insert(watch, tonumber(a, 16)) end
@@ -92,11 +94,11 @@ emu.register_frame_done(function()
   end
   if coins_left > 0 and t >= next_coin then press(coin, t, 0.4); coins_left = coins_left - 1; next_coin = t + 1.0
     if coins_left == 0 then coined = true; next_start = t + 2 end end
-  if coined and t >= next_start and t < start_until and not (t >= r_from - 1.5 and t < r_until + 0.5) then press(start, t, 0.3); next_start = next_start + start_every end
+  if coined and t >= next_start and t < start_until and not (t >= r_from - select_delay - 0.5 and t < r_until + 0.5) then press(start, t, 0.3); next_start = next_start + start_every end
   if wait_select and r_from > 1e8 and coined then
     local v = selected()
     if v ~= 0xffff and v ~= 0xffffffff and v ~= 0 then
-      r_from = t + 1.0; next_right = r_from
+      r_from = t + select_delay; next_right = r_from
       print(string.format("ddrshine: song select open at %.1f s (highlighted %d)", t, v))
     end
   end
