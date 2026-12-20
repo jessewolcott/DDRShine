@@ -485,6 +485,20 @@ def cmd_build(args):
         import sortdefault
         sortdefault.apply(imgs[0], sort)
         report["changed"].append(f"program: Select Music opens in the {sort} sort (tools/patch/sortdefault.py)")
+    name = args.default_name
+    if name is None:
+        lib_now = library.load(ws)
+        if lib_now["add"] or lib_now["remove"]:
+            name = "OMNI"                                   # changed libraries get OMNI, stock stays DDR
+    if name is not None:
+        sys.path.insert(0, os.path.join(REPO, "tools", "patch"))
+        import defname
+        if defname.find(imgs[0]) >= 0:
+            defname.apply(imgs[0], name)
+            report["changed"].append(f"program: default score name {defname.normalise(name).decode().rstrip()!r} "
+                                     "(tools/patch/defname.py)")
+        elif args.default_name is not None:
+            raise SystemExit(f"--default-name: {P.name} keeps its default name elsewhere (tools/patch/defname.py)")
     ck_off = ck_entry["sector"] * SECTOR
     old_ck = bytes(imgs[0][ck_off:ck_off + ck_entry["size"]])
     table_end = TABLE_START + len(table) + 16
@@ -757,6 +771,9 @@ def main():
                    default="auto",
                    help="the sort Select Music opens in (EXTREME). auto: version when the library adds or "
                         "removes songs, else the stock 'new songs first' (tools/patch/sortdefault.py)")
+    b.add_argument("--default-name", metavar="NAME",
+                   help="score name given to players who enter none (1-4 characters; EXTREME, MAX, MAX2). "
+                        "Default: OMNI when the library differs from stock, otherwise the game's DDR")
     b.add_argument("--speed-menu", action="store_true",
                    help="add x0.25 (the TRICK course's speed) to Select Option's speed row (tools/patch/speed.py)")
     b.add_argument("--library", metavar="FILE",
