@@ -153,6 +153,15 @@ Before/after: `docs/images/themefit-extreme-max2-result.png`, `themefit-extreme-
 (MAX2 radar and RANDOM/ROULETTE bars now themed), `themefit-extreme-max-select.png`,
 `themefit-extreme-5th-select.png`, `themefit-max2-extreme-select.png`.
 
+Lime header stripe (2026-12-20, `Source/agents/greenbar`): EXTREME draws `gpct/select/selb2_16`
+(640×16, lime with white slashes) under the Select Music title bar. MAX2, MAX and 5th have no such
+texture, so themed builds kept it. `themes.BLANK_UNMAPPED` now writes engine-only decorations like
+this one fully transparent when a theme is mapped (the themed background shows through); unthemed
+EXTREME builds are untouched. The small "2P" tag at its left edge is a separate texture and stays.
+Checked on the battery sheets for theme-extreme+max2/max/5th: no other screen draws it.
+Before/after: `docs/images/greenbar-extreme-max2-select.png`, `greenbar-extreme-max-select.png`,
+`greenbar-extreme-5th-select.png`.
+
 Remaining:
 
 - Atlases with another layout (`rslw1_16`, `kslob_25`, `kslwi_16`, `oslwi_16`, `pntob_16`,

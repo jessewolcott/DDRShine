@@ -128,6 +128,9 @@ def map_theme(src, ws, out, log=print):
         sname = counterpart(name, stex)
         s = stex.get(sname) if sname else None
         if s is None:
+            if name in BLANK_UNMAPPED and _blank(ws, out, name, rec):
+                mapped.append(name)
+                sc["mapped"] += 1
             continue
         scale = tuple(s["size"]) != tuple(rec["size"])
         if scale and not resizable(name, s, rec):
@@ -180,6 +183,24 @@ def map_theme(src, ws, out, log=print):
 HAND_MAP = {
     "gpct/select/sslop_25": ("gpct/select/sslop_16",),
 }
+
+
+# Engine-only decorations with no counterpart in other mixes that clash with any other theme: drawn
+# fully transparent (the themed background shows through) when a theme is mapped. EXTREME's lime
+# header stripe under the Select Music title bar (slashes and all) is one.
+BLANK_UNMAPPED = {"gpct/select/selb2_16"}
+
+
+def _blank(ws, out, name, rec):
+    from PIL import Image
+    png = os.path.join(out, rec["file"])
+    Image.new("RGBA", tuple(rec["size"]), (0, 0, 0, 0)).save(png)
+    try:
+        theme.encode(png, open(os.path.join(ws, "files", rec["flash"]), "rb").read())
+        return True
+    except Exception:  # noqa: BLE001
+        _restore(ws, out, name, rec)
+        return False
 
 
 def counterpart(name, stex):
