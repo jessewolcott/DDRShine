@@ -284,7 +284,13 @@ def fit(png, stock_tim, out=None):
     q = im.convert("RGB").quantize(colors=n - (1 if has_t else 0), method=Image.Quantize.MEDIANCUT,
                                    dither=Image.Dither.NONE)
     pal = q.getpalette()
-    px = [(0, 0, 0, 0) if a == 0 else (pal[i * 3], pal[i * 3 + 1], pal[i * 3 + 2], STP_ALPHA if a < 255 else 255)
+    # one STP state per palette entry (the majority), or an entry seen both ways would count twice
+    votes = {}
+    for i, a in zip(q.getdata(), alpha):
+        if a:
+            votes[i] = votes.get(i, 0) + (1 if a < 255 else -1)
+    px = [(0, 0, 0, 0) if a == 0 else (pal[i * 3], pal[i * 3 + 1], pal[i * 3 + 2],
+                                       STP_ALPHA if votes[i] > 0 else 255)
           for i, a in zip(q.getdata(), alpha)]
     res = Image.new("RGBA", im.size)
     res.putdata(px)

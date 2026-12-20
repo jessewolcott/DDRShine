@@ -132,6 +132,39 @@ Screenshots are in `Source/agents/reskin/build_theme/`: `key.png` (title, Select
 READY), `result_cmp.png` (themed result next to stock) and `states.png` (one shot per state
 change, below).
 
+## Theme swaps: fit
+
+`build --theme MIX` maps another mix's textures onto the engine (`tools/mixes/themes.py`,
+`docs/builder.md` "Themes"). Checked in MAME (2026-12-20, `tools/battery.py --root
+Source/agents/themefit`, cases theme-extreme+max2, theme-extreme+max, theme-extreme+5th,
+theme-max2+extreme) against the earlier battery shots and the source mixes' stock screens.
+
+Fixed:
+
+| Problem | Cause | Fix |
+|---|---|---|
+| Result groove bars garbled (EXTREME engine + MAX2 theme) | `rslw1_16` 160×128 squashed into 152×250: an atlas with another layout | textures whose aspect ratio changes by more than 10% keep the engine's own (was 2.5×). Also `kslob_25` 320×240↔320×112, `pntob_16`, `oslwi_16`, `kslwi_16`, MAX's `dsl*_25` |
+| Wheel bars and `showt` slightly stretched / edge bleed | 360×40↔360×38, 160×43↔160×42 scaled | ≤4 px differences are cropped/padded at the top-left |
+| Groove radar ring too small / too big (MAX's 240×240 radar on 128×128) | whole texture scaled, padding included | `mslgr_*` fitted by drawn area: source ring bbox scaled onto the engine ring bbox |
+| Half-transparent fringe around scaled sprites turned into STP (blended) colour | LANCZOS on alpha | alpha scaled nearest-neighbour, kept 0/STP/opaque |
+| `pntob_16`, `oslwi_16`, `mslgr_16`, `mslb2_16`, `kslwi_16`, `mslta_16`, `sslop_16`, `dslch_25` skipped for "too many colours" (engine's own shown, mixed look) | `theme.fit` kept both STP and opaque variants of one quantized colour, doubling the count | `fit` gives each palette entry one STP state (the majority) |
+
+Before/after: `docs/images/themefit-extreme-max2-result.png`, `themefit-extreme-max2-select.png`
+(MAX2 radar and RANDOM/ROULETTE bars now themed), `themefit-extreme-max-select.png`,
+`themefit-extreme-5th-select.png`, `themefit-max2-extreme-select.png`.
+
+Remaining:
+
+- Atlases with another layout (`rslw1_16`, `kslob_25`, `kslwi_16`, `oslwi_16`, `pntob_16`,
+  `mslwi_16`, MAX's `dsl*_25`) keep the engine's look: the result groove panel on EXTREME+MAX2
+  is EXTREME's white panel. Mapping them needs per-sprite rectangles (UV tables from the program).
+- Radar captions (STREAM/VOLTAGE/AIR/FREEZE/CHAOS) and the option labels (DARK…) on MAX2+EXTREME
+  sit where the engine places them, which doesn't match the source mix's label art order.
+- Fonts with another cell size (`re2424` 24 vs 48 wide, `nm2020`, `mstxt_25`) keep the engine's.
+- The 5th theme maps only 59 of 151 on EXTREME; most screens keep EXTREME's look.
+- The EXTREME-engine cases still need a person's review to PASS (the harness doesn't see Select
+  Music on EXTREME); the shots show the same flow as before (STAY to the Result screen).
+
 ## Texture inventory
 
 Roles were identified from the images and checked in MAME where marked "verified".

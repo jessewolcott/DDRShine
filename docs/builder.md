@@ -60,7 +60,9 @@ python tools/ddrshine.py build --theme Source/theme   # an edited engine theme f
 How mapping works (`tools/mixes/themes.py`):
 
 - Each engine texture looks for a **counterpart** in the source mix: the same name, an entry in `HAND_MAP`, or the same name with the other depth suffix (`mslta_16` ↔ `mslta_25`).
-- A counterpart of another size is **scaled** to the engine's size. Font and text atlases (`tim/…`, `lang/…` apart from the logo and `showt`) and multi-palette textures are never scaled, because their cells are laid out for one size. Neither is a picture whose aspect ratio differs by more than 2.5×.
+- A counterpart a few pixels off (≤4 in each direction, e.g. `mslb1_16` 360×40 ↔ 360×38, `showt_25` 160×43 ↔ 160×42) is **cropped or padded** at the top-left, not scaled, so its sprites stay where the engine's UVs expect them.
+- Otherwise a counterpart of another size is **scaled** only if its aspect ratio is within 10% of the engine's. A texture whose shape changed (`kslob_25` 320×240 ↔ 320×112, `rslw1_16` 160×128 ↔ 152×250, `pntob_16`, `oslwi_16`, `kslwi_16`, MAX's `dsl*_25` 192×168) is an atlas with another layout; squashing it misplaced every sprite, so it keeps the engine's own. Scaling keeps alpha binary (no half-transparent fringe turned into STP colour). Font and text atlases (`tim/…`, `lang/…` apart from the logo and `showt`) and multi-palette textures are never scaled. See `docs/theme.md` "Theme swaps: fit".
+- The groove radar (`mslgr_*`) is fitted by its drawn area: the source's ring is scaled onto the engine's ring, since the engine plots its polygon at its own radius.
 - Colours are reduced to the engine texture's depth when needed. Palettes are copied when their counts match.
 - Everything else keeps the engine's own texture. If a texture fails to encode, the engine's own texture is put back.
 - The mapped folder is `<out>/theme-mapped/`. Its `coverage.json` lists each screen, plus what was resized, renamed or skipped.
