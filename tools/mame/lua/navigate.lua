@@ -81,6 +81,12 @@ end
 -- genre cursor (4thMIX PLUS: four presses take SELECT GENRE to ALL MUSIC; docs/mix-4thplus.md)
 local right_at = {}
 for v in (os.getenv("DDRS_RIGHT_AT") or ""):gmatch("[^,]+") do table.insert(right_at, tonumber(v)) end
+-- DDRS_POKE: comma-separated ADDR=BYTE@SECONDS (hex address and byte): write one byte of RAM at
+--   that time, a test shortcut (e.g. 800f00b0=1@452 sets P1's difficulty to LIGHT).
+local pokes = {}
+for a, v, at in (os.getenv("DDRS_POKE") or ""):gmatch("(%x+)=(%x+)@([%d%.]+)") do
+  table.insert(pokes, {tonumber(a, 16), tonumber(v, 16), tonumber(at), false})
+end
 local dumps = 0
 -- DDRS_FAST_NAV=1: press right every 0.25 s (DDRS_RIGHT_EVERY overrides) so `test --song` reaches songs
 -- deep in a long wheel before the select timer ends; it stops on the frame the target is highlighted.

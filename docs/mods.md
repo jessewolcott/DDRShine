@@ -117,7 +117,7 @@ before the first move.
 | song reference | packed code (6 bits per letter) + variant byte, not the song id | same |
 
 Because courses name songs by code, renumbering song ids (for a bigger song cap) doesn't break
-them.
+them. Porting other mixes' courses into EXTREME: docs/courses.md.
 
 ## Random Nonstop courses (observed)
 
