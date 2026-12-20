@@ -149,9 +149,14 @@ Fixed:
 | Half-transparent fringe around scaled sprites turned into STP (blended) colour | LANCZOS on alpha | alpha scaled nearest-neighbour, kept 0/STP/opaque |
 | `pntob_16`, `oslwi_16`, `mslgr_16`, `mslb2_16`, `kslwi_16`, `mslta_16`, `sslop_16`, `dslch_25` skipped for "too many colours" (engine's own shown, mixed look) | `theme.fit` kept both STP and opaque variants of one quantized colour, doubling the count | `fit` gives each palette entry one STP state (the majority) |
 
-Before/after: `docs/images/themefit-extreme-max2-result.png`, `themefit-extreme-max2-select.png`
-(MAX2 radar and RANDOM/ROULETTE bars now themed), `themefit-extreme-max-select.png`,
-`themefit-extreme-5th-select.png`, `themefit-max2-extreme-select.png`.
+Before and after (MAX2's radar and RANDOM/ROULETTE bars are now themed; the result groove panel
+is still EXTREME's, see Remaining):
+
+![EXTREME engine, MAX2 theme: Result before and after](images/themefit-extreme-max2-result.png)
+![EXTREME engine, MAX2 theme: Select Music before and after](images/themefit-extreme-max2-select.png)
+![EXTREME engine, MAX theme: Select Music before and after](images/themefit-extreme-max-select.png)
+![EXTREME engine, 5thMIX theme: Select Music before and after](images/themefit-extreme-5th-select.png)
+![MAX2 engine, EXTREME theme: Select Music before and after](images/themefit-max2-extreme-select.png)
 
 Lime header stripe (2026-12-20, `Source/agents/greenbar`): EXTREME draws `gpct/select/selb2_16`
 (640×16, lime with white slashes) under the Select Music title bar. MAX2, MAX and 5th have no such
@@ -159,8 +164,10 @@ texture, so themed builds kept it. `themes.BLANK_UNMAPPED` now writes engine-onl
 this one fully transparent when a theme is mapped (the themed background shows through); unthemed
 EXTREME builds are untouched. The small "2P" tag at its left edge is a separate texture and stays.
 Checked on the battery sheets for theme-extreme+max2/max/5th: no other screen draws it.
-Before/after: `docs/images/greenbar-extreme-max2-select.png`, `greenbar-extreme-max-select.png`,
-`greenbar-extreme-5th-select.png`.
+
+![EXTREME engine, MAX2 theme: lime stripe before and after](images/greenbar-extreme-max2-select.png)
+![EXTREME engine, MAX theme: lime stripe before and after](images/greenbar-extreme-max-select.png)
+![EXTREME engine, 5thMIX theme: lime stripe before and after](images/greenbar-extreme-5th-select.png)
 
 Remaining:
 
@@ -173,6 +180,34 @@ Remaining:
 - The 5th theme maps only 59 of 151 on EXTREME; most screens keep EXTREME's look.
 - The EXTREME-engine cases still need a person's review to PASS (the harness doesn't see Select
   Music on EXTREME); the shots show the same flow as before (STAY to the Result screen).
+
+## Theme swap gallery
+
+Every theme swap checked in MAME, one screen per column, from current-code battery runs
+(`Source/agents/greenbar`, `themefit`, `uicheck`). All shots are 640×480: 320×240 frames are
+doubled nearest-neighbour. A dash means the battery's path doesn't reach that screen on that engine.
+
+| Engine | Theme | Title | Select Difficulty / Character / Genre | Select Music | Gameplay | Result / Ranking |
+|---|---|---|---|---|---|---|
+| EXTREME | MAX2 | <a href="images/theme-extreme-max2-title.png"><img src="images/theme-extreme-max2-title.png" width="160"></a> | — | <a href="images/theme-extreme-max2-select.png"><img src="images/theme-extreme-max2-select.png" width="160"></a> | <a href="images/theme-extreme-max2-gameplay.png"><img src="images/theme-extreme-max2-gameplay.png" width="160"></a> | <a href="images/theme-extreme-max2-result.png"><img src="images/theme-extreme-max2-result.png" width="160"></a> |
+| EXTREME | MAX | <a href="images/theme-extreme-max-title.png"><img src="images/theme-extreme-max-title.png" width="160"></a> | — | <a href="images/theme-extreme-max-select.png"><img src="images/theme-extreme-max-select.png" width="160"></a> | <a href="images/theme-extreme-max-gameplay.png"><img src="images/theme-extreme-max-gameplay.png" width="160"></a> | <a href="images/theme-extreme-max-result.png"><img src="images/theme-extreme-max-result.png" width="160"></a> |
+| EXTREME | 5thMIX | <a href="images/theme-extreme-5th-title.png"><img src="images/theme-extreme-5th-title.png" width="160"></a> | — | <a href="images/theme-extreme-5th-select.png"><img src="images/theme-extreme-5th-select.png" width="160"></a> | <a href="images/theme-extreme-5th-gameplay.png"><img src="images/theme-extreme-5th-gameplay.png" width="160"></a> | <a href="images/theme-extreme-5th-result.png"><img src="images/theme-extreme-5th-result.png" width="160"></a> |
+| MAX2 | EXTREME | — | <a href="images/theme-max2-extreme-difficulty.png"><img src="images/theme-max2-extreme-difficulty.png" width="160"></a> | <a href="images/theme-max2-extreme-select.png"><img src="images/theme-max2-extreme-select.png" width="160"></a> | <a href="images/theme-max2-extreme-gameplay.png"><img src="images/theme-max2-extreme-gameplay.png" width="160"></a> | — |
+| MAX | EXTREME | <a href="images/theme-max-extreme-title.png"><img src="images/theme-max-extreme-title.png" width="160"></a> | <a href="images/theme-max-extreme-difficulty.png"><img src="images/theme-max-extreme-difficulty.png" width="160"></a> | <a href="images/theme-max-extreme-select.png"><img src="images/theme-max-extreme-select.png" width="160"></a> | <a href="images/theme-max-extreme-gameplay.png"><img src="images/theme-max-extreme-gameplay.png" width="160"></a> | <a href="images/theme-max-extreme-ranking.png"><img src="images/theme-max-extreme-ranking.png" width="160"></a> |
+| 5thMIX | EXTREME | <a href="images/theme-5th-extreme-title.png"><img src="images/theme-5th-extreme-title.png" width="160"></a> | <a href="images/theme-5th-extreme-character.png"><img src="images/theme-5th-extreme-character.png" width="160"></a> | <a href="images/theme-5th-extreme-select.png"><img src="images/theme-5th-extreme-select.png" width="160"></a> | <a href="images/theme-5th-extreme-gameplay.png"><img src="images/theme-5th-extreme-gameplay.png" width="160"></a> | <a href="images/theme-5th-extreme-ranking.png"><img src="images/theme-5th-extreme-ranking.png" width="160"></a> |
+| 4thMIX PLUS | EXTREME | <a href="images/theme-4thplus-extreme-title.png"><img src="images/theme-4thplus-extreme-title.png" width="160"></a> | <a href="images/theme-4thplus-extreme-genre.png"><img src="images/theme-4thplus-extreme-genre.png" width="160"></a> | <a href="images/theme-4thplus-extreme-select.png"><img src="images/theme-4thplus-extreme-select.png" width="160"></a> | <a href="images/theme-4thplus-extreme-gameplay.png"><img src="images/theme-4thplus-extreme-gameplay.png" width="160"></a> | — |
+
+More screens: MAX + EXTREME [Select Style](images/theme-max-extreme-style.png); 5thMIX + EXTREME [How to Play](images/theme-5th-extreme-howto.png), [Select Style](images/theme-5th-extreme-style.png).
+
+Seen in the gallery (not fixed yet):
+
+- EXTREME + MAX2: the result groove panel is EXTREME's white panel, and the rank label above it overlaps.
+- EXTREME + MAX: same white groove panel with overlapping labels above it; the Result header shows a stray fragment before "Result"; the "No" rank row shows empty yellow boxes.
+- EXTREME + 5thMIX: same white groove panel; the "INTERNET RANKING" panel and the MAX COMBO row are cut off; the rank row shows stray sprites.
+- MAX2 + EXTREME and MAX + EXTREME: Select Music's option row (DARK…) and the radar captions sit where MAX2/MAX put them.
+- MAX + EXTREME: Select Difficulty's cards overlap their captions; the Best Ranking header is clipped at the top and keeps the DDR name; Select Style's background has a streak of noise.
+- 5thMIX + EXTREME: the song wheel has green/yellow stripes over the 5th bars; Best Ranking's left column is garbled; How to Play uses EXTREME's tiled background while the rest stays 5th's. The title is still 5th's Dancemania card.
+- 4thMIX PLUS + EXTREME: only the title is EXTREME's; every other screen is 4th Plus's.
 
 ## Texture inventory
 

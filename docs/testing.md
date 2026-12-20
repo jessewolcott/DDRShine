@@ -142,11 +142,13 @@ most mixes, so there is no artist column.
 
 ## Screenshots from the battery
 
+Theme swaps, every screen: [theme.md](theme.md#theme-swap-gallery).
+
 | | |
 |---|---|
-| ![EXTREME engine, MAX2 theme](images/battery-extreme-engine-max2-theme-select.png) | ![MAX2 engine, EXTREME theme](images/battery-max2-engine-extreme-theme-select.png) |
+| ![EXTREME engine, MAX2 theme](images/theme-extreme-max2-select.png) | ![MAX2 engine, EXTREME theme](images/theme-max2-extreme-select.png) |
 | EXTREME's engine wearing MAX2's theme | MAX2's engine wearing EXTREME's theme |
-| ![EXTREME engine, 5thMIX theme](images/battery-extreme-engine-5th-theme-select.png) | ![EXTREME engine, MAX theme](images/battery-extreme-engine-max-theme-select.png) |
+| ![EXTREME engine, 5thMIX theme](images/theme-extreme-5th-select.png) | ![EXTREME engine, MAX theme](images/theme-extreme-max-select.png) |
 | EXTREME with 5thMIX's theme | EXTREME with MAX's theme |
 | ![MAX at 119](images/battery-max-119-select-b.png) | ![MAX2 omnimix](images/battery-max2-omni-select.png) |
 | MAX filled to 119 songs: 5thMIX's La Señorita on MAX's wheel | MAX2 omnimix: EuroMIX 2 songs on MAX2's wheel |

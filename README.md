@@ -21,7 +21,7 @@ cabinet's menu.
 |---|---|
 | ![Select Music opening in the version sort on an omnimix build](docs/images/game-select-version-sort.png) | ![The graphical installer menu on a DDRShine disc, with two saved builds and two stock mixes](docs/images/installer-menu.png) |
 | *An omnimix build: Select Music opens in the version sort, and every mix has its folder.* | *A multi-build installer disc: banners from each mix's title screen over a looping video.* |
-| ![DDRMAX 6thMIX's engine wearing EXTREME's title screen](docs/images/max-engine-extreme-theme-title.png) | ![Rankings showing the OMNI default name](docs/images/game-omni-ranking.png) |
+| ![DDRMAX 6thMIX's engine wearing EXTREME's title screen](docs/images/theme-max-extreme-title.png) | ![Rankings showing the OMNI default name](docs/images/game-omni-ranking.png) |
 | *DDRMAX's engine wearing EXTREME's theme.* | *Default rankings read OMNI on omnimix builds.* |
 
 ## Features
@@ -57,9 +57,10 @@ All of these screenshots are from MAME runs of real builds. The test battery is 
 
 <img src="docs/images/battery-extreme-omni-zipa-result.png" width="32%"> <img src="docs/images/battery-extreme-omni-omni-ranking.png" width="32%"> <img src="docs/images/battery-extreme-max2-list-version-folders.png" width="32%">
 
-**Swap themes between engines.** EXTREME wearing MAX2's, MAX's or 5th's theme, and MAX2 wearing EXTREME's.
+**Swap themes between engines.** EXTREME wearing MAX2's, MAX's and 5th's theme; MAX2 and MAX wearing EXTREME's. Every screen of every swap: [docs/theme.md](docs/theme.md#theme-swap-gallery).
 
-<img src="docs/images/battery-extreme-engine-max2-theme-select.png" width="32%"> <img src="docs/images/battery-extreme-engine-5th-theme-select.png" width="32%"> <img src="docs/images/battery-max2-engine-extreme-theme-select.png" width="32%">
+<img src="docs/images/theme-extreme-max2-select.png" width="32%"> <img src="docs/images/theme-extreme-max-select.png" width="32%"> <img src="docs/images/theme-extreme-5th-select.png" width="32%">
+<img src="docs/images/theme-max2-extreme-select.png" width="32%"> <img src="docs/images/theme-max-extreme-select.png" width="32%"> <img src="docs/images/theme-extreme-max2-result.png" width="32%">
 
 **Put new songs on old engines.** EuroMIX2 songs on MAX2, 5thMIX's La Señorita on MAX, and MAX 300 on 5thMIX.
 
@@ -90,7 +91,7 @@ What doesn't work, or hasn't been checked. Details in the linked docs.
 - **MARVELOUS on MAX2, MAX and 5thMIX** is display only: a sprite for the tightest window. Scoring, the result screen and rankings are unchanged ([docs/mods.md](docs/mods.md)).
 - **Themes:**
   - On 5th and 4th Plus engines a theme only partly applies ([docs/builder.md](docs/builder.md)).
-  - MAX's theme on EXTREME is mostly the ranking screens; the rest stays EXTREME's.
+  - Some screens keep the engine's own art inside a swapped theme (atlases with another layout, fonts, the result groove panel); see [docs/theme.md](docs/theme.md#theme-swaps-fit).
 - **Songs:**
   - MAX 300 is too big for 4th Plus: its chart with 4th Plus's couple and battle charts (23,588 bytes) is over the largest stock chart there, so the build refuses it ([docs/testing.md](docs/testing.md)).
   - HYSTERIA, COW GIRL and MEMORIES have charts that run past the end of their audio.

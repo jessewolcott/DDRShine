@@ -79,11 +79,13 @@ Each row is a theme and each column is the engine it was mapped onto:
 
 | Theme ↓ / engine → | extreme | max2 | max | 5th | 4thplus |
 |---|---|---|---|---|---|
-| extreme | — | 120/130 | 109/112 | 60/146 | 34/241 |
-| max2 | 118/151 | — | 109/112 | 60/146 | 34/241 |
-| max | 107/151 | 109/130 | — | 62/146 | 35/241 |
-| 5th | 59/151 | 59/130 | 61/112 | — | 37/241 |
-| 4thplus | 34/151 | 34/130 | 35/112 | 38/146 | — |
+| extreme | — | 118/130 | 104/112 | 59/146 | 34/241 |
+| max2 | 119/151 | — | 106/112 | 59/146 | 34/241 |
+| max | 105/151 | 106/130 | — | 61/146 | 35/241 |
+| 5th | 60/151 | 59/130 | 61/112 | — | 38/241 |
+| 4thplus | 35/151 | 34/130 | 35/112 | 38/146 | — |
+
+Rerun 2026-12-20 with `themes.py coverage` against `Source/refs/ws-<engine>`. The fit rules (atlases with another shape keep the engine's own, a few pixels off is cropped, not scaled) lowered some figures slightly from the previous run; the textures dropped had been squashed and looked wrong. The greenbar change (EXTREME's `selb2_16` blanked) doesn't count as a mapped texture.
 
 Before scaling and counterpart names, the extreme column was 109 / 98 / 58 / 32. The low figures on the 5th and 4thplus engines reflect real differences: those engines have many screens (and 4th Plus a whole 3rd-era-style set of fonts) that newer mixes don't have under any name. Those screens keep the engine's own look.
 

@@ -60,7 +60,7 @@ not exercised. Addresses are for the EXTREME PRO + Clarity program unless a page
 
 | Doc | What it covers |
 |---|---|
-| [theme.md](theme.md) | The game's 151 UI textures: export, edit, rebuild. `tools/theme.py`. |
+| [theme.md](theme.md) | The game's 151 UI textures: export, edit, rebuild (`tools/theme.py`); theme swap fixes and a screen-by-screen gallery of every swap. |
 | [builder.md](builder.md) | Theme mapping between engines, and how much of each theme carries over. `tools/mixes/themes.py`. |
 
 ## MAME testing
@@ -140,3 +140,6 @@ data) sit behind it.
   - x0.25 speed, OMNI default name, default sort, random courses;
   - backgrounds from the CD (all 203 extra songs fit);
   - saved builds and multi-build installer discs.
+- **2026-12-20:**
+  - theme swap fit fixes (atlas shapes, cropping, groove radar, binary alpha) and EXTREME's lime Select Music stripe blanked on themed builds;
+  - theme swap gallery and refreshed screenshots ([theme.md](theme.md#theme-swap-gallery)).
