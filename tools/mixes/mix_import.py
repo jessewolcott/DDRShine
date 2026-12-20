@@ -350,6 +350,12 @@ def convert(ws, entry, template="radu"):
         raise ValueError(f"{src}: tick rate {c.tick_rate}, the export must use {csq.TICK_RATE}")
     filled = fill_charts(c, warnings)
     warnings += repair_movie(c, mdb_dir, code)
+    import lamps
+    if lamps.get(c) is None:
+        # no lamp timeline: the cabinet lights would stay dark for the song (docs/lights.md)
+        lamps.put(c, lamps.from_chart(c))
+        warnings.append("lamps: the export has no lamp timeline (chunk 4); one was made from the chart "
+                        "(tools/disc/lamps.py backfill keeps a 3rd-era mix's own .lmp)")
     data = csq.build(c)
     csq.parse(data)
     open(os.path.join(built, "all.csq"), "wb").write(data)

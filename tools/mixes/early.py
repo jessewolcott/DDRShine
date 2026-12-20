@@ -217,6 +217,8 @@ class Spinoff:
         events = [(0, 0x0401), (0, 0x0102), (csq.MEASURE, 0x0202), (csq.MEASURE, 0x0502),
                   (end - csq.MEASURE // 4, 0x0302), (end, 0x0402)]
         c = csq.Csq(tempo, events, charts, [], [1, 2] + [3] * len(charts))
+        import lamps
+        lamps.put(c, lamps.from_chart(c))      # no lamp data in these mixes (docs/lights.md)
         return c, dropped
 
 

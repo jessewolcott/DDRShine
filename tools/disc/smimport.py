@@ -566,6 +566,12 @@ def convert(sm_path, template=None, *, mdb_dir=DEFAULT_MDB, audio_duration=None,
                         f"song ({end / MEASURE:g}); its background animation ends early")
     c = csq.Csq(tempo=tempo, events=events, charts=charts, raw=list(tq.raw),
                 order=[1, 2] + [3] * len(charts) + [t for t, _ in tq.raw])
+    # cabinet lamps (chunk 4): the template's would flash to another song's steps; make this
+    # song's own the way EXTREME's are made (docs/lights.md). A chart exported from a shipped
+    # song (#DDRCODE, csq2sm) and imported over that same song keeps its hand-made lamps.
+    import lamps
+    if song.tag("DDRCODE") != os.path.basename(os.path.normpath(tdir)):
+        lamps.put(c, lamps.from_chart(c))
     data = csq.build(c)
     if len(data) > MAX_SHIPPED_CSQ:
         msg = f"all.csq is {len(data)} bytes, larger than any shipped chart file ({MAX_SHIPPED_CSQ})"

@@ -22,6 +22,7 @@ not exercised. Addresses are for the EXTREME PRO + Clarity program unless a page
 |---|---|
 | [disc-map.md](disc-map.md) | What's on the EXTREME and SuperDisc discs, which files the game reads, and how. `tools/disc/map_disc.py`. |
 | [mdb.md](mdb.md) | The music database (`data/mdb/mdb.bin`): records, ratings, groove radar, flags. `tools/disc/mdb.py`. |
+| [lights.md](lights.md) | Cabinet lamps: the chart's lamp timeline (chunk 4), how the five engines drive the lamps, 3rd-era `.lmp` files, lamps for imports. `tools/disc/lamps.py`, `tools/mame/lua/lamplog.lua`. |
 | [movies.md](movies.md) | Background movies (`MOV/*.SBS`): format, how songs pick them, encoding new ones. `tools/disc/sbs.py`, `songmovie.py`. |
 | [file-table.md](file-table.md) | The flash file table and CD directory limits, and the patch that raises them to 3,071 files. `tools/patch/filetable.py`, `build --filetable`. |
 | [superdisc.md](superdisc.md) | The SuperDisc installer (`PSX.EXE`): its menu table, limits, install path, how we write discs of our own, and the graphical menu (`tools/disc/fancymenu.py`, `mdecvid.py`, Press Start 2P font). `tools/disc/installer.py`, `isowrite.py`, `ddrshine.py disc`. |

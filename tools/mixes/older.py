@@ -449,6 +449,13 @@ def export_song(m, r, cms, mixdir, notes):
     if not c.charts:
         notes.append("no single or double charts")
         return None
+    import lamps
+    lmp = f"data/mdb/{r.base}/{r.base}.lmp"
+    if m.has(lmp):                   # the song's own cabinet lamp track (docs/lights.md)
+        lamps.put(c, lamps.from_lmp(c, m.read(lmp)))
+    else:
+        notes.append("no .lmp: lamps made from the chart")
+        lamps.put(c, lamps.from_chart(c))
     d = os.path.join(mixdir, r.code)
     os.makedirs(d, exist_ok=True)
     with open(os.path.join(d, "all.csq"), "wb") as f:

@@ -29,6 +29,7 @@ cabinet's menu.
 - **Omnimix:**
   - every song from 4thMIX PLUS, 5thMIX, DDRMAX, DDRMAX2 and the EuroMIX/Solo mixes, exported from the SuperDisc DVD with its charts, audio and art, and added to EXTREME (all 203 extra songs fit);
   - imported licensed songs land in RANDOM DANCEMANIA, and the Random Nonstop courses pick from the whole library.
+- **Cabinet lights:** every song keeps its own lamp track (chart chunk 4) on every engine; 3rd-era songs get theirs from the mix's `.lmp` files, and StepMania imports and the spin-off songs get one made from the chart, the way EXTREME's are ([docs/lights.md](docs/lights.md)).
 - **Five engines:** EXTREME, DDRMAX2, DDRMAX, 5thMIX and 4thMIX PLUS can each be built with any song list. "Restore stock list from…" starts from any mix's songs.
 - **Themes across engines:** put one mix's menus and title on another engine. EXTREME, MAX2 and MAX swap almost completely; 5th and 4th Plus partly ([docs/builder.md](docs/builder.md)).
 - **StepMania import:** convert `.sm` song folders into DDR charts, audio, banners and backgrounds ([docs/sm-import.md](docs/sm-import.md)).
@@ -80,6 +81,7 @@ All of these screenshots are from MAME runs of real builds. The test battery is 
 
 What doesn't work, or hasn't been checked. Details in the linked docs.
 
+- **Lights:** checked in MAME on the four cabinet lamps (EXTREME, MAX2, 5thMIX engines); the neon (lamp bit 0) isn't exposed by MAME, and a 5thMIX stock song wasn't followed to the end (the harness fails it early). [docs/lights.md](docs/lights.md)
 - **Song caps:**
   - EXTREME's patched cap is 505 songs; the 444-song omnimix is the largest build tested.
   - MAX2's patched cap is 179, but only 155 songs are verified in MAME. At 160 songs it hangs on the loading screen after Select Difficulty ([docs/testing.md](docs/testing.md)). Keep MAX2 builds at 155 or fewer.
