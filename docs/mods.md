@@ -148,3 +148,23 @@ code paths has a Marvelous tier in MAX2, so the same trick doesn't apply.
 
 That's a code port of a few hundred instructions across the judge, display and results; no
 small patch gives it. EXTREME (or EXTREME PRO) is the engine that has it.
+
+## Select Music sorts (`build --default-sort`)
+
+The sort mode is the byte at `0x800f003e`. `FUN_8007ebc4` builds the wheel and switches on it through the jump table at `0x80015984`:
+
+| mode | sort | key |
+|---|---|---|
+| 1 | new (stock opening) | "new in EXTREME" flag 0x100 first |
+| 8 | version | origin bits 0x200..0x8000 (1stMIX..MAX2) |
+| 2 | abc | first letter of the title |
+| 3 | bpm | 9999 − minimum bpm |
+| 4 | popularity | play counts (`FUN_800a9bf0`) |
+
+The sort button cycles 1 → 8 → 2 → 3 → 4 (the words at `0x80015da0`). The game sets mode 1 once per game, at game start: `0x80027074 addiu v1,zero,1` stores through `sb v1,0x16(v0)`.
+
+`tools/patch/sortdefault.py` changes only that immediate. Nonstop and Oni keep their own reset at `0x8008bf6c`. The build option is `--default-sort auto|new|version|abc|bpm|popular`. The default is `auto`, which gives version when the library adds or removes songs, and otherwise leaves the program stock. With a non-new opening sort, an empty "new" group no longer opens Select Music on an empty wheel. The library's flag stopgap (`tools/library.py`) still keeps the attract and new-sort cycle populated.
+
+MAX2 is not examined yet; `--default-sort` refuses non-EXTREME programs.
+
+Test harness: `DDRS_FAST_NAV=1` makes `navigate.lua` press right every 0.25 s instead of 1.5 s. It still stops on the frame the target id is highlighted, so `test --song` reaches songs deep inside version folders before the timer ends.
