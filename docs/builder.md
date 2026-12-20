@@ -17,7 +17,7 @@ Every mix's songs are exported in one shared format (see [mix-export.md](mix-exp
 
 1. `DDRSHINE_EXPORTS` (an `os.pathsep` list);
 2. `Source/songs`;
-3. `Source/agents/*/export`.
+3. `Source/exports` (the extractors' default output).
 
 If two roots hold the same mix and code, the first root wins.
 

@@ -1,0 +1,290 @@
+"""Test battery: build and MAME-test a matrix of engines, themes, song lists and options.
+
+Each case starts from a copy of the engine's pristine workspace (Source/refs/ws-<mix>, made by
+tools/stockcheck.py), resets its library to stock, applies the case's library commands, builds,
+and (unless --no-mame) installs and boots the build in MAME with the song-select harness.
+
+Results go to <root>/<case>/result.json and a summary table <root>/results.md / results.json;
+docs/testing.md carries the latest table. A case that already has a result is skipped unless
+--force. Data root: Source/agents/battery (override with --root).
+
+    python tools/battery.py --list
+    python tools/battery.py                       # every case
+    python tools/battery.py --only stock-max2 omni-extreme
+    python tools/battery.py --no-mame             # build checks only
+    python tools/battery.py --report              # rewrite the table from saved results
+"""
+import argparse
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SOURCE = os.environ.get("DDRSHINE_SOURCE", os.path.join(ROOT, "Source"))
+EXPORTS = os.path.join(SOURCE, "exports")
+TOOL = os.path.join(ROOT, "tools", "ddrshine.py")
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+sys.path.insert(0, os.path.join(ROOT, "tools", "disc"))
+sys.path.insert(0, os.path.join(ROOT, "tools", "mixes"))
+
+# A big library makes EXTREME's install and boot outlast the harness's stock timings.
+BIG = dict(DDRS_COIN_AT="260", DDRS_WAIT_SELECT="1", DDRS_START_UNTIL="1e9", DDRS_SELECT_DELAY="8")
+
+
+def case(id, mix, what, lib=(), build=(), song=None, env=None, seconds=None, stock=False):
+    return dict(id=id, mix=mix, what=what, lib=[list(c) for c in lib], build=list(build),
+                song=song, env=env or {}, seconds=seconds, stock=stock)
+
+
+CASES = [
+    # ---- every engine, stock: byte check plus boot to Select Music and a play
+    case("stock-extreme", "extreme", "EXTREME, stock", stock=True, song="bril"),
+    case("stock-max2", "max2", "MAX2, stock", stock=True, song="abso"),
+    case("stock-max", "max", "MAX, stock", stock=True, song="cand"),
+    case("stock-5th", "5th", "5thMIX, stock", stock=True, song="abso"),
+    case("stock-4thplus", "4thplus", "4thMIX PLUS, stock", stock=True, song="afro"),
+    # ---- themes across engines (stock songs)
+    case("theme-extreme+max2", "extreme", "EXTREME engine, MAX2 theme", build=["--theme", "max2"], song="bril"),
+    case("theme-extreme+max", "extreme", "EXTREME engine, MAX theme", build=["--theme", "max"], song="bril"),
+    case("theme-extreme+5th", "extreme", "EXTREME engine, 5thMIX theme", build=["--theme", "5th"], song="bril"),
+    case("theme-max2+extreme", "max2", "MAX2 engine, EXTREME theme", build=["--theme", "extreme"], song="abso"),
+    case("theme-max+extreme", "max", "MAX engine, EXTREME theme", build=["--theme", "extreme"], song="cand"),
+    case("theme-5th+extreme", "5th", "5thMIX engine, EXTREME theme", build=["--theme", "extreme"], song="abso"),
+    case("theme-4thplus+extreme", "4thplus", "4thMIX PLUS engine, EXTREME theme", build=["--theme", "extreme"],
+         song="afro"),
+    # ---- song lists
+    case("omni-extreme", "extreme", "EXTREME omnimix: stock + every exported song, songcap 505",
+         lib=[["add-mix", EXPORTS, "--art-cd", "auto"]], build=["--songcap", "505", "--open-on", "zipa",
+                                                                 "--default-sort", "new"],
+         song="zipa", env=BIG, seconds=700),
+    case("omni-max2", "max2", "MAX2 omnimix: filled to the 179-song cap",
+         lib=[["add-mix", EXPORTS, "--max-songs", "179"]], build=["--songcap", "179"], song="abso", seconds=600),
+    # MAX2 hangs on the way into Select Music with 160 songs; 155 works (docs/testing.md)
+    case("omni-max2-155", "max2", "MAX2 omnimix: 155 songs (the most verified)",
+         lib=[["add-mix", EXPORTS, "--max-songs", "179"], ["trim", "39"]], build=["--songcap", "179"], song="abso",
+         seconds=600),
+    case("omni-max", "max", "MAX filled to 119 songs",
+         lib=[["add-mix", EXPORTS, "--max-songs", "119"]], song="cand", seconds=500),
+    case("restore-extreme-from-max2", "extreme", "EXTREME engine with MAX2's stock song list",
+         lib=[["restore", "--from", "max2"]], song="abso", seconds=500, env=dict(DDRS_COIN_AT="200", DDRS_START_UNTIL="1e9",
+                                                                    DDRS_WAIT_SELECT="1")),
+    case("restore-max2-from-extreme", "max2", "MAX2 engine with EXTREME's stock song list (to its cap)",
+         lib=[["restore", "--from", "extreme"]], build=["--songcap", "179"], song="abso", seconds=500,
+         env=dict(DDRS_COIN_AT="200", DDRS_START_UNTIL="1e9")),
+    case("restore-extreme-from-5th", "extreme", "EXTREME engine with 5thMIX's stock song list",
+         lib=[["restore", "--from", "5th"]], song="abso", seconds=500, env=dict(DDRS_COIN_AT="200", DDRS_START_UNTIL="1e9",
+                                                                   DDRS_WAIT_SELECT="1")),
+    case("swap-5th", "5th", "5thMIX song swap: one stock song out, one MAX song in",
+         lib=[["swap"]], song="maxx"),
+    # MAX 300's chart is too big for 4thMIX PLUS once couple and battle charts are added
+    case("swap-4thplus", "4thplus", "4thMIX PLUS song swap: one stock song out, one MAX song in",
+         lib=[["swap", "cand", "byeb", "drif"]], song="cand"),
+    # ---- options
+    case("opt-extreme-speed-sort", "extreme", "EXTREME, x0.25 speed menu + abc default sort",
+         build=["--speed-menu", "--default-sort", "abc"], song="bril"),
+]
+
+
+def lib_ok(r):
+    """add-mix and restore report a song they couldn't convert as '  ! ...' and still exit 0."""
+    return r.returncode == 0 and "\n  ! " not in "\n" + r.stdout
+
+
+def sh(args, log, cwd=ROOT, timeout=7200):
+    t = time.time()
+    r = subprocess.run([sys.executable, TOOL] + args, cwd=cwd, capture_output=True, text=True,
+                       timeout=timeout, env=dict(os.environ, PYTHONIOENCODING="utf-8"))
+    with open(log, "a", encoding="utf-8") as f:
+        f.write(f"$ ddrshine.py {' '.join(args)}\n{r.stdout}{r.stderr}\n[exit {r.returncode}, "
+                f"{time.time() - t:.0f} s]\n\n")
+    return r
+
+
+def workspace(root, mix):
+    ws = os.path.join(SOURCE, "agents", "battery", f"ws-{mix}")   # shared by every --root
+    if not os.path.isdir(ws):
+        ref = os.path.join(SOURCE, "refs", f"ws-{mix}")
+        if not os.path.isdir(ref):
+            raise SystemExit(f"{ref} is missing: run tools/stockcheck.py {mix} first")
+        shutil.copytree(ref, ws)
+    # a pristine workspace has no library.json: no file means the stock song list
+    lib = os.path.join(ws, "library.json")
+    if os.path.exists(lib):
+        os.remove(lib)
+    return ws
+
+
+def swap(ws, mix, log, prefer=("maxx", "cand", "drif", "byeb")):
+    """Replace the engine's highest-id stock song with one MAX song it lacks."""
+    import mixprofile
+    import mdb as mdbmod
+    mixprofile.activate(mixprofile.get(mix))
+    m = mdbmod.parse(open(os.path.join(ws, "files", "data", "mdb", "mdb.bin"), "rb").read())
+    codes = {r.code for r in m.songs() if r.is_song}
+    victim = max((r for r in m.songs() if r.is_song and r.id), key=lambda r: r.id).code
+    pick = next(c for c in prefer if c not in codes
+                and os.path.isdir(os.path.join(EXPORTS, "max", c)))
+    r1 = sh(["library", "--workspace", ws, "remove", victim], log)
+    r2 = sh(["library", "--workspace", ws, "add-mix", os.path.join(EXPORTS, "max"), "--only", pick,
+             "--include-stock"], log)
+    return r1.returncode == 0 and lib_ok(r2), f"{victim} out, {pick} in"
+
+
+def stock_bytes(mix, out):
+    import stockcheck
+    g, c, expect = stockcheck.ENGINES[mix]
+    og, oc = stockcheck.originals(mix) if mix != "extreme" else (
+        open(os.path.join(SOURCE, "refs", "ws-extreme", "base", "8GP"), "rb").read(),
+        open(os.path.join(SOURCE, "refs", "ws-extreme", "base", "8C"), "rb").read())
+    bg = open(os.path.join(out, g), "rb").read()
+    bc = open(os.path.join(out, c), "rb").read()
+    dg = sum(1 for x, y in zip(og, bg) if x != y)
+    return dg == expect and bc == oc, f"{g} {dg} bytes (checksum block {expect}), {c} {'same' if bc == oc else 'DIFFERS'}"
+
+
+def song_count(mix, out):
+    import mixprofile
+    import mdb as mdbmod
+    from ddrfs import FlashFS
+    p = mixprofile.get(mix)
+    mixprofile.activate(p)
+    rep = json.load(open(os.path.join(out, "build-report.json")))
+    cap = rep.get("recipe", {}).get("options", {}).get("songcap")
+    mdbmod.configure(cap)
+    m = mdbmod.parse(FlashFS(os.path.join(out, p.onboard), os.path.join(out, p.card)).read("data/mdb/mdb.bin"))
+    return sum(1 for r in m.songs() if r.is_song and r.id and r.id not in mdbmod.EXTRA_IDS)
+
+
+def run_case(c, root, mame=True):
+    d = os.path.join(root, c["id"])
+    shutil.rmtree(d, ignore_errors=True)
+    os.makedirs(d)
+    log = os.path.join(d, "log.txt")
+    res = dict(id=c["id"], mix=c["mix"], what=c["what"], steps={}, notes=[])
+    t0 = time.time()
+    ws = workspace(root, c["mix"])
+    ok = True
+    for cmd in c["lib"]:
+        if cmd[0] == "trim":          # keep the first N added songs (fill order)
+            lp = os.path.join(ws, "library.json")
+            lib = json.load(open(lp))
+            lib["add"] = lib["add"][:int(cmd[1])]
+            json.dump(lib, open(lp, "w"), indent=1)
+            good = True
+        elif cmd[0] == "swap":
+            good, note = swap(ws, c["mix"], log, *([tuple(cmd[1:])] if cmd[1:] else []))
+            res["notes"].append(note)
+        else:
+            good = lib_ok(sh(["library", "--workspace", ws] + cmd, log))
+        ok &= good
+    res["steps"]["library"] = ok
+    if os.path.exists(os.path.join(ws, "library.json")):
+        shutil.copy(os.path.join(ws, "library.json"), os.path.join(d, "library.json"))
+    out = os.path.join(d, "build")
+    b = sh(["build", "--mix", c["mix"], "--workspace", ws, "--out", out] + c["build"], log)
+    res["steps"]["build"] = ok = ok and b.returncode == 0
+    if not ok:
+        res["notes"].append((b.stdout + b.stderr).strip().splitlines()[-1:] or ["build failed"])
+    if ok:
+        try:
+            res["songs"] = song_count(c["mix"], out)
+        except Exception as e:  # noqa: BLE001
+            res["notes"].append(f"song count: {e}")
+        if c["stock"]:
+            good, note = stock_bytes(c["mix"], out)
+            res["steps"]["stock bytes"] = good
+            res["notes"].append(note)
+    if ok and mame:
+        args = ["test", "--out", out, "--seconds", str(c["seconds"] or 420)]
+        if c["song"]:
+            args += ["--song", c["song"]]
+        env_keys = c["env"]
+        os.environ.update(env_keys)
+        try:
+            t = sh(args, log, timeout=3600)
+        finally:
+            for k in env_keys:
+                os.environ.pop(k, None)
+        res["steps"]["install+boot"] = t.returncode == 0
+        mlog = os.path.join(out, "mame_play.log")
+        text = open(mlog, encoding="utf-8", errors="replace").read() if os.path.exists(mlog) else ""
+        m = re.search(r"song select open at ([\d.]+) s", text)
+        res["steps"]["select music"] = bool(m) if c["song"] else None
+        if c["song"]:
+            res["steps"]["song reached"] = bool(re.search(r"song \d+ highlighted", text))
+        sheet = os.path.join(out, "boot_sheet.png")
+        if os.path.exists(sheet):
+            shutil.copy(sheet, os.path.join(d, "sheet.png"))
+            res["sheet"] = os.path.relpath(os.path.join(d, "sheet.png"), root)
+    # keep only what the report needs; builds are large
+    for f in ("ddrshine.chd", "ddrshine.iso"):
+        p = os.path.join(out, f)
+        if os.path.exists(p):
+            os.remove(p)
+    res["seconds"] = round(time.time() - t0)
+    res["pass"] = all(v is not False for v in res["steps"].values())
+    json.dump(res, open(os.path.join(d, "result.json"), "w"), indent=1)
+    return res
+
+
+def report(root):
+    # what a person saw on each contact sheet: <root>/review.json {case: "played: ..."}
+    rv = os.path.join(root, "review.json")
+    review = json.load(open(rv, encoding="utf-8")) if os.path.exists(rv) else {}
+    rows = []
+    for c in CASES:
+        p = os.path.join(root, c["id"], "result.json")
+        if os.path.exists(p):
+            rows.append(json.load(open(p)))
+    cols = ["library", "build", "stock bytes", "install+boot", "select music", "song reached"]
+    mark = {True: "yes", False: "**NO**", None: "-"}
+    md = ["| Case | What | Songs | " + " | ".join(cols) + " | Result | Seen on the contact sheet | Notes |",
+          "|---|---|---|" + "---|" * len(cols) + "---|---|---|"]
+    for r in rows:
+        # PASS: everything up to the boot worked, and the song was reached by the harness or a
+        # person saw a stage played on the contact sheet (a review note not starting with FAIL/HANG)
+        must = all(r["steps"].get(k) is not False for k in ("library", "build", "stock bytes", "install+boot"))
+        note = review.get(r["id"], "")
+        seen = bool(note) and not note.upper().startswith(("FAIL", "HANG"))
+        r["pass"] = must and (r["steps"].get("song reached") is True or seen)
+        cells = [mark.get(r["steps"].get(k), "-") if k in r["steps"] else "-" for k in cols]
+        md.append(f"| `{r['id']}` | {r['what']} | {r.get('songs', '-')} | " + " | ".join(cells) +
+                  f" | {'PASS' if r['pass'] else '**FAIL**'} | {review.get(r['id'], '')} | "
+                  f"{'; '.join(map(str, r['notes']))} |")
+    open(os.path.join(root, "results.md"), "w", encoding="utf-8").write("\n".join(md) + "\n")
+    json.dump(rows, open(os.path.join(root, "results.json"), "w"), indent=1)
+    return "\n".join(md)
+
+
+def main(argv):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--root", default=os.path.join(SOURCE, "agents", "battery"))
+    ap.add_argument("--only", nargs="*")
+    ap.add_argument("--list", action="store_true")
+    ap.add_argument("--no-mame", action="store_true")
+    ap.add_argument("--force", action="store_true")
+    ap.add_argument("--report", action="store_true")
+    a = ap.parse_args(argv)
+    if a.list:
+        for c in CASES:
+            print(f"{c['id']:28} {c['what']}")
+        return
+    os.makedirs(a.root, exist_ok=True)
+    if not a.report:
+        for c in CASES:
+            if a.only and c["id"] not in a.only:
+                continue
+            if not a.force and os.path.exists(os.path.join(a.root, c["id"], "result.json")):
+                continue
+            r = run_case(c, a.root, mame=not a.no_mame)
+            print(f"{r['id']:28} {'PASS' if r['pass'] else 'FAIL'} {r['steps']} {r['notes']} ({r['seconds']} s)",
+                  flush=True)
+    print(report(a.root))
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

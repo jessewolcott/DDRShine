@@ -34,6 +34,16 @@ ART = (("th", "_th.tim", "banner.png", (256, 80)), ("ta", "_ta.tim", "banner_sma
 SERIES = {1: 0x200, 2: 0x400, 3: 0x800, 4: 0x1000, 5: 0x2000, 6: 0x4000, 7: 0x8000}
 SOLO_BIT, SPINOFF_BIT = 0x20000, 0x400000
 SOLO = {"solo2000", "solobass", "solo"}
+def engine_art():
+    """[(art key, file suffix, (w, h))] the current engine keeps per song: EXTREME, MAX and MAX2
+    use ART's four files; 5thMIX and 4thMIX PLUS use compressed TIMs (.cmt) of their own sizes."""
+    out = []
+    for f, k, size, _flags in mixprofile.CURRENT.song_files:
+        if k:
+            out.append((k, f.format(c=""), tuple(size[:2])))
+    return out
+
+
 FILES_PER_SONG = 5                  # all.csq, _th.tim, _ta.tim, _nm.tim, _bk.cmt
 FILE_TABLE_MAX = 3072               # with tools/patch/filetable.py (applied by the build when needed): 3,071 files
 FILE_LIMIT = int(os.environ.get("DDRS_FILE_LIMIT", "3071"))   # override to test a lower limit
@@ -182,6 +192,10 @@ def repair_movie(c, mdb_dir, seed):
     format (4thMIX, 5thMIX) with a generated one. Returns notes."""
     import struct
     valid, popular = _valid_clips(mdb_dir)
+    if not popular:
+        # an engine with no movie clips of this kind (5thMIX, 4thMIX PLUS: 3D dancers, no
+        # movies on the disc): there is nothing to stand in, and the engine ignores the script
+        return ["movie: this engine has no movie clips; the chart's script is left as it is"]
     for i, (typ, body) in enumerate(c.raw):
         if typ != 5:
             continue
@@ -362,7 +376,9 @@ def convert(ws, entry, template="radu"):
         imgs["bk"] = ImageEnhance.Brightness(smimport.fit_cover(imgs["th"], (320, 240)).filter(
             ImageFilter.GaussianBlur(3))).enhance(0.6)
         warnings.append("art: no background in the mix; dimmed banner used")
-    for k, suf, png, size in ART:
+    if "wh" not in imgs:                 # 4thMIX PLUS's wheel banner (192x55)
+        imgs["wh"] = smimport.fit_cover(imgs["th"], (192, 55))
+    for k, suf, size in engine_art():
         ext = os.path.join(src, "extreme", meta["code"] + suf)
         out = os.path.join(built, code + suf)
         if os.path.isfile(ext):
@@ -403,7 +419,7 @@ def convert(ws, entry, template="radu"):
 
     # checks
     problems = []
-    for k, suf, png, size in ART:
+    for k, suf, size in engine_art():
         if not os.path.isfile(os.path.join(built, code + suf)):
             problems.append(f"missing {code}{suf}")
     have = {(ch.style, ch.difficulty) for ch in c.charts}
