@@ -2,7 +2,9 @@
 
   python tools/ddrshine.py extract [--mix MIX] [--iso ISO] [--workspace DIR]
   python tools/ddrshine.py build   [--mix MIX] [--workspace DIR] [--out DIR] [--no-chd]
-  python tools/ddrshine.py test    [--mix MIX] [--out DIR] [--seconds N]
+  python tools/ddrshine.py test    [--mix MIX] [--out DIR] [--seconds N] [--chd DISC.chd --entry N]
+  python tools/ddrshine.py builds  list | save | show | title | rebuild | remove   (saved builds)
+  python tools/ddrshine.py disc    --out X.iso --build NAME ... --stock MIX ...    (a SuperDisc of them)
 
 MIX is extreme (default), max2, 5th or 4thplus (tools/mixes/mixprofile.py; docs/mix-*.md). Defaults: ISO
 Source/clarity-with-stage2-cd.iso (extreme) or Source/clarity-with-stage2-dvd.iso (other mixes),
@@ -653,6 +655,12 @@ def cmd_build(args):
                        check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     if P.id != "extreme":
         report["mix"] = P.id
+    # where checksum.dat sits, so a saved build can be resealed after its CD folders are renamed
+    report["seal"] = {"ck_off": ck_off, "ck_size": ck_entry["size"], "comp": [comp.start, comp.stop]}
+    import builds
+    report["recipe"] = {"workspace": os.path.abspath(ws), "iso": os.path.abspath(manifest["iso"]),
+                        "library": os.path.abspath(library.LIBRARY_FILE or os.path.join(ws, "library.json")),
+                        "options": {k: getattr(args, k, None) for k in builds.RECIPE_OPTS}}
     json.dump(report, open(os.path.join(out, "build-report.json"), "w"), indent=1)
     print(f"built {out}: {len(report['changed'])} changed, {len(report['added'])} added, "
           f"{len(report['removed'])} removed, {len(report['relocated'])} relocated; checksums regenerated")
@@ -663,6 +671,69 @@ def cmd_build(args):
              if fl["added_songs"] else ""))
     for line in p.summary:
         print("  " + line)
+    if getattr(args, "save", None):
+        import builds
+        r = builds.save(args.save, out, title=args.title)
+        print(f"saved build {args.save!r} ({r['title']}): {builds._path(args.save)}; "
+              f"{r['own_cd_bytes'] / 1e6:,.1f} MB of its own CD files")
+
+
+# ---------------------------------------------------------------- saved builds and discs
+
+def cmd_builds(args):
+    import builds
+    if args.action == "list":
+        rows = builds.list_builds()
+        if args.json:
+            print(json.dumps(rows, indent=1))
+            return
+        for r in rows:
+            print(f"{r['name']:24} {r['engine']:8} {r['title']:28} +{r['added_songs']}/-{r['removed_songs']} songs  "
+                  f"{r['size'] / 1e6:,.0f} MB  {r['saved']}")
+        if not rows:
+            print("no saved builds (build --save NAME)")
+    elif args.action == "save":
+        if not args.out:
+            raise SystemExit("builds save NAME --out BUILD_FOLDER [--title TITLE]")
+        r = builds.save(args.name, args.out, title=args.title)
+        print(f"saved build {args.name!r} ({r['title']}): {builds._path(args.name)}; "
+              f"{r['own_cd_bytes'] / 1e6:,.1f} MB of its own CD files")
+    elif args.action == "show":
+        print(json.dumps(builds.load(args.name), indent=1))
+    elif args.action == "remove":
+        builds.remove(args.name)
+        print(f"removed {args.name}")
+    elif args.action == "title":
+        builds.set_title(args.name, args.title)
+        print(f"{args.name}: menu title {args.title!r}")
+    elif args.action == "rebuild":
+        out = args.out or os.path.join(SOURCE, "build-rebuild")
+        argv = builds.rebuild_argv(args.name, out)
+        print("python tools/ddrshine.py " + " ".join(argv))
+        subprocess.run([sys.executable, os.path.abspath(__file__)] + argv, check=True)
+
+
+def cmd_disc(args):
+    import builds
+    items = [f"build:{b}" for b in (args.build or [])]
+    if args.order:
+        items = args.order
+    else:
+        items += [f"stock:{s}" for s in (args.stock or [])]
+    last = [0]
+
+    def progress(done, total):
+        pct = int(100 * done / max(total, 1))
+        if pct >= last[0] + 5:
+            last[0] = pct
+            print(f"progress {pct}%", flush=True)
+    r = builds.make_disc(items, args.out, chd=not args.no_chd, mame_dir=MAME_DIR, progress=progress)
+    print("menu:")
+    for i, m in enumerate(r["menu"]):
+        print(f"  {i:2} {m['title']:28} {m['onboard']} {m['card'] or '-'}")
+    for n in r["notes"]:
+        print("  " + n)
+    print(f"wrote {r['iso']} ({r['bytes'] / 1e9:.2f} GB)" + (f" and {r['chd']}" if r.get("chd") else ""))
 
 
 # ---------------------------------------------------------------- test
@@ -680,7 +751,15 @@ def cmd_test(args):
               "-video", "none", "-nothrottle", "-sound", "none", "-skip_gameinfo"]
     env = dict(os.environ)
     print(f"installing {P.name} from the build...")
-    env.update(DDRS_STOP="900", DDRS_MIX_PRESSES=str(P.menu_presses))
+    presses = P.menu_presses
+    if getattr(args, "entry", None) is not None:
+        # a disc from `disc`: its .json next to the image lists the installer menu
+        meta = os.path.splitext(chd)[0] + ".json"
+        if not os.path.exists(meta):
+            raise SystemExit(f"--entry needs {meta} (written by the disc command)")
+        import installer
+        presses = installer.presses_for(args.entry, len(json.load(open(meta))["menu"]))
+    env.update(DDRS_STOP="900", DDRS_MIX_PRESSES=str(presses))
     subprocess.run(common + ["-snapname", "inst_%i", "-autoboot_script", os.path.join(lua, "install.lua")],
                    cwd=MAME_DIR, env=env, check=True, capture_output=True, timeout=1200)
     print("power cycling (DIP 4 on, test held)...")
@@ -823,6 +902,24 @@ def main():
     b.add_argument("--songcap", type=int, metavar="N",
                    help="patch the program for up to N songs (Extreme 248..505, tools/patch/idcap.py; "
                         "MAX2 120..179, tools/patch/max2_idcap.py)")
+    b.add_argument("--save", metavar="NAME",
+                   help="keep this build as Source/builds/NAME for discs (tools/builds.py, docs/workflow.md)")
+    b.add_argument("--title", help="with --save: its SuperDisc menu title (default: NAME in capitals)")
+    bs = sub.add_parser("builds", help="saved builds: list / save / show / remove / title / rebuild")
+    bs.add_argument("action", choices=["list", "save", "show", "remove", "title", "rebuild"])
+    bs.add_argument("name", nargs="?")
+    bs.add_argument("title", nargs="?")
+    bs.add_argument("--json", action="store_true")
+    bs.add_argument("--out", help="save: the build folder to keep; rebuild: where to build (default Source/build-rebuild)")
+    dc = sub.add_parser("disc", help="bundle saved builds and stock mixes into one SuperDisc")
+    dc.add_argument("--out", required=True, help="the .iso to write (a .chd and a .json are written next to it)")
+    dc.add_argument("--build", action="append", help="a saved build (repeatable; menu order)")
+    dc.add_argument("--stock", action="append", help="a SuperDisc mix: " + ", ".join(
+        ["3rdkorea", "3rdplus", "4thplus", "5th", "max", "max2", "extreme0", "extreme", "euromix1", "euromix2",
+         "dr", "dct", "solo2000"]) + " (repeatable; after the builds)")
+    dc.add_argument("--order", nargs="+", metavar="ITEM",
+                    help="the whole menu in order instead: build:NAME and stock:ID items")
+    dc.add_argument("--no-chd", action="store_true")
     lb = sub.add_parser("library", help="list / add / remove / keep (undo a stock removal) / refresh / restore songs")
     lb.add_argument("action", choices=["list", "add", "add-mix", "remove", "keep", "refresh", "restore"])
     lb.add_argument("items", nargs="*", help="StepMania song folders (add) or song codes")
@@ -857,6 +954,7 @@ def main():
     t.add_argument("--song-id", type=int, help="like --song, by song id (e.g. a duplicate record)")
     t.add_argument("--wav", action="store_true", help="record the play boot's audio to <out>/play.wav")
     t.add_argument("--script", help="Lua script for the play boot (default tools/mame/lua/play.lua)")
+    t.add_argument("--entry", type=int, help="with --chd of a disc from `disc`: install this menu entry (0 = first)")
     t.add_argument("--chd", help="disc to boot instead of <out>/ddrshine.chd (e.g. a stock disc; give --mix)")
     for sp in (x, b, lb, t):
         sp.add_argument("--mix", choices=sorted(mixprofile.PROFILES),
@@ -864,6 +962,13 @@ def main():
                              "workspace/out folder (a workspace remembers its mix)")
     a = p.parse_args()
     global P
+    if a.cmd in ("builds", "disc"):
+        if a.cmd == "builds" and a.action != "list" and not a.name:
+            raise SystemExit(f"builds {a.action}: give a build name")
+        if a.cmd == "builds" and a.action == "title" and not a.title:
+            raise SystemExit("builds title NAME TITLE")
+        {"builds": cmd_builds, "disc": cmd_disc}[a.cmd](a)
+        return
     suffix = "" if a.mix in (None, "extreme") else f"-{a.mix}"
     if getattr(a, "workspace", None) is None:
         a.workspace = DEFAULT_WS + suffix

@@ -14,6 +14,8 @@
     <button data-tab="theme">Theme</button>
     <button data-tab="build">Build</button>
     <button data-tab="play">Play test</button>
+    <button data-tab="saved">Saved builds</button>
+    <button data-tab="disc">Disc</button>
   </nav>
   <label class="engine" title="Which game program the workspace builds (its own workspace each)">Engine
     <select id="engine"></select></label>
@@ -67,11 +69,50 @@
         title="Extreme 248-505, MAX2 120-179: patch the program for more songs"></label>
       <label class="check"><input type="checkbox" id="b-speed"> Add x0.25 to the speed menu (EXTREME)</label>
       <label class="check"><input type="checkbox" id="b-nochd"> Skip the CHD (faster; can't test in MAME)</label>
+      <label class="check"><input type="checkbox" id="b-save"> Save it for discs as
+        <input id="b-save-name" placeholder="name" size="14"> titled <input id="b-save-title" placeholder="MENU TITLE" size="18" maxlength="28"></label>
       <button id="btn-build" class="primary">Build</button>
       <p class="hint">Uses the library, remaster folder and (if ticked) theme edits from the workspace.</p>
     </div>
     <h2 class="sub">Builds</h2>
     <div id="builds" class="builds"></div>
+  </section>
+
+  <!-- SAVED BUILDS -->
+  <section id="tab-saved" class="tab">
+    <div class="card form">
+      <h2>Save a build</h2>
+      <p class="hint">A saved build keeps its flash images, the CD files it changed and the recipe that made it,
+        so it can go on a disc with other builds (Disc tab) or be rebuilt later.</p>
+      <label>Build folder <select id="s-from"></select></label>
+      <label>Name <input id="s-name" placeholder="omnimix-2026"></label>
+      <label>Installer menu title <input id="s-title" maxlength="28" placeholder="DDR OMNIMIX"></label>
+      <button id="btn-save" class="primary">Save</button>
+    </div>
+    <h2 class="sub">Saved builds</h2>
+    <div id="saved" class="builds"></div>
+  </section>
+
+  <!-- DISC -->
+  <section id="tab-disc" class="tab">
+    <div class="disc-cols">
+      <div class="card">
+        <h2>Available</h2>
+        <h3 class="mini">Saved builds</h3><div id="d-saved" class="pick"></div>
+        <h3 class="mini">SuperDisc mixes</h3><div id="d-stock" class="pick"></div>
+      </div>
+      <div class="card">
+        <h2>Installer menu <small id="d-count" class="hint"></small></h2>
+        <ol id="d-menu" class="menu-list"></ol>
+        <label>Disc name <input id="d-name" value="superdisc"></label>
+        <label class="check"><input type="checkbox" id="d-nochd"> Skip the CHD (can't test in MAME)</label>
+        <div class="row"><button id="btn-disc" class="primary">Build disc</button></div>
+        <p class="hint">Up to 16 entries. Each saved build gets its own CD folders, so several builds of one
+          engine can share the disc. Burn the ISO to a DVD-R or boot the CHD in MAME.</p>
+      </div>
+    </div>
+    <h2 class="sub">Discs</h2>
+    <div id="discs" class="builds"></div>
   </section>
 
   <!-- PLAY -->

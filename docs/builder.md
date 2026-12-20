@@ -96,6 +96,12 @@ A 3rd-era look on a newer engine would need hand-made mappings between texture n
 | `--unlocks all\|stock` | extreme | `all`: everything unlocked (Clarity's default); `stock`: Extreme's play-count unlocks ([unlocks.md](unlocks.md)) |
 | `--theme MIX\|FOLDER` | all | See above |
 
+## Saved builds and discs
+
+`build --save NAME` (or `builds save`) keeps a build under `Source/builds/NAME`. `disc` bundles
+saved builds and SuperDisc mixes into one installer disc, each build with its own CD folders.
+See docs/superdisc.md (how the installer works) and docs/workflow.md (the end-to-end steps).
+
 ## The app
 
 `app/` (see [app/README.md](../app/README.md)) offers:

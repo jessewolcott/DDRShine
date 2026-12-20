@@ -30,6 +30,8 @@ $$("nav button").forEach(b => b.onclick = () => {
   $$(".tab").forEach(t => t.classList.toggle("active", t.id === "tab-" + b.dataset.tab));
   if (b.dataset.tab === "theme") loadTheme();
   if (b.dataset.tab === "build" || b.dataset.tab === "play") loadBuilds();
+  if (b.dataset.tab === "saved") loadBuilds().then(loadSaved);
+  if (b.dataset.tab === "disc") { loadSaved(); loadDiscs(); }
 });
 
 // ------------------------------------------------------------------ library
@@ -252,7 +254,84 @@ async function loadBuilds() {
 }
 $("#btn-build").onclick = () => runJob({ kind: "build", name: $("#b-name").value, unlocks: $("#b-unlocks").value,
   theme: $("#b-theme").value, songcap: Number($("#b-songcap").value) || 0, speedMenu: $("#b-speed").checked,
-  noChd: $("#b-nochd").checked });
+  noChd: $("#b-nochd").checked,
+  save: $("#b-save").checked ? ($("#b-save-name").value || $("#b-name").value) : "", title: $("#b-save-title").value });
+
+// ------------------------------------------------------------------ saved builds
+const STOCK_TITLES = { "3rdkorea": "DDR 3rdMIX Ver.KOREA2", "3rdplus": "DDR 3rdMIX PLUS", "4thplus": "DDR 4thMIX PLUS",
+  "5th": "DDR 5thMIX", max: "DDR MAX", max2: "DDR MAX 2", extreme0: "DDR EXTREME", extreme: "EXTREME PRO",
+  euromix1: "DS EuroMIX", euromix2: "DS EuroMIX 2", dr: "DS feat DISNEY'S RAVE", dct: "DS feat DREAMS COME TRUE",
+  solo2000: "DDR SOLO 2000" };
+S.saved = []; S.stock = []; S.menu = [];
+const mb = (n) => (n / 1e6).toLocaleString(undefined, { maximumFractionDigits: 0 }) + " MB";
+async function loadSaved() {
+  try { const r = await api("/api/saved"); S.saved = r.saved; S.stock = r.stock; } catch (e) { toast(e.message, true); return; }
+  $("#s-from").innerHTML = S.builds.map(b => `<option>${esc(b.name)}</option>`).join("");
+  $("#saved").innerHTML = S.saved.map(r => `<div class="build"><div class="h"><b>${esc(r.name)}</b>
+      <small>${esc(r.engine_name)} · ${r.added_songs} added, ${r.removed_songs} removed · ${mb(r.size)} · saved ${esc(r.saved)}</small></div>
+      <div class="row"><span class="t">Menu title: <b>${esc(r.title)}</b></span><span class="grow"></span>
+      <button class="ghost small" data-retitle="${esc(r.name)}">Retitle</button>
+      <button class="ghost small" data-rebuild="${esc(r.name)}" title="Build again from its recipe (current workspace files)">Rebuild</button>
+      <button class="ghost small danger" data-del="${esc(r.name)}">Delete</button></div>
+      <small class="hint">${Object.entries(r.options || {}).filter(([, v]) => v !== null && v !== false)
+        .map(([k, v]) => esc(k + "=" + v)).join(" · ") || "default options"}</small></div>`).join("")
+    || `<p class="hint">Nothing saved yet. Build, then save it here (or tick "Save it" on the Build tab).</p>`;
+  $$("[data-del]").forEach(b => b.onclick = () => confirm(`Delete saved build ${b.dataset.del}?`) &&
+    runJob({ kind: "saved-remove", name: b.dataset.del }));
+  $$("[data-rebuild]").forEach(b => b.onclick = () => runJob({ kind: "rebuild", name: b.dataset.rebuild }));
+  $$("[data-retitle]").forEach(b => b.onclick = () => {
+    const t = prompt("Installer menu title (up to 28 characters)", S.saved.find(r => r.name === b.dataset.retitle)?.title || "");
+    if (t) runJob({ kind: "saved-title", name: b.dataset.retitle, title: t });
+  });
+  renderPick();
+}
+$("#btn-save").onclick = () => {
+  if (!$("#s-name").value) return toast("Give the saved build a name", true);
+  runJob({ kind: "save", from: $("#s-from").value, name: $("#s-name").value, title: $("#s-title").value });
+};
+
+// ------------------------------------------------------------------ disc
+function renderPick() {
+  const inMenu = new Set(S.menu);
+  $("#d-saved").innerHTML = S.saved.map(r => `<button data-add="build:${esc(r.name)}" ${inMenu.has("build:" + r.name) ? "disabled" : ""}>
+      <span>${esc(r.title)}</span><small>${esc(r.name)} · ${esc(r.engine)}</small></button>`).join("")
+    || `<p class="hint">No saved builds.</p>`;
+  $("#d-stock").innerHTML = S.stock.map(m => `<button data-add="stock:${m}" ${inMenu.has("stock:" + m) ? "disabled" : ""}>
+      <span>${esc(STOCK_TITLES[m] || m)}</span><small>stock</small></button>`).join("");
+  $$("[data-add]").forEach(b => b.onclick = () => { if (S.menu.length < 16) { S.menu.push(b.dataset.add); renderPick(); } });
+  const title = (it) => it.startsWith("build:") ? (S.saved.find(r => "build:" + r.name === it)?.title || it.slice(6))
+    : STOCK_TITLES[it.slice(6)] || it;
+  $("#d-menu").innerHTML = S.menu.map((it, i) => `<li><div class="row"><span><span class="t">${esc(title(it))}</span>
+      <small>${it.startsWith("build:") ? "saved build " + esc(it.slice(6)) : "stock"}</small></span>
+      <span><button class="ghost small" data-up="${i}" ${i ? "" : "disabled"}>↑</button>
+      <button class="ghost small" data-down="${i}" ${i < S.menu.length - 1 ? "" : "disabled"}>↓</button>
+      <button class="ghost small danger" data-rm="${i}">✕</button></span></div></li>`).join("")
+    || `<p class="hint">Pick builds and mixes on the left.</p>`;
+  $("#d-count").textContent = `${S.menu.length} / 16`;
+  const mv = (i, j) => { [S.menu[i], S.menu[j]] = [S.menu[j], S.menu[i]]; renderPick(); };
+  $$("[data-up]").forEach(b => b.onclick = () => mv(+b.dataset.up, +b.dataset.up - 1));
+  $$("[data-down]").forEach(b => b.onclick = () => mv(+b.dataset.down, +b.dataset.down + 1));
+  $$("[data-rm]").forEach(b => b.onclick = () => { S.menu.splice(+b.dataset.rm, 1); renderPick(); });
+}
+async function loadDiscs() {
+  let discs = [];
+  try { discs = (await api("/api/discs")).discs; } catch (e) { toast(e.message, true); return; }
+  $("#discs").innerHTML = discs.map(d => `<div class="build"><div class="h"><b>${esc(d.name)}</b>
+      <small>${(d.bytes / 1e9).toFixed(2)} GB · made ${esc(d.made)}</small></div>
+      <ol class="menu-list">${d.menu.map(m => `<li><span class="t">${esc(m.title)}</span> <small>${esc(m.onboard)}</small></li>`).join("")}</ol>
+      <div class="row"><a class="btn ghost small" href="/download?disc=${encodeURIComponent(d.name)}">Download ISO</a>
+      ${d.chd ? `<a class="btn ghost small" href="/download?disc=${encodeURIComponent(d.name)}&type=chd">Download CHD</a>` : ""}
+      <button class="ghost small" data-reuse="${esc(d.name)}">Edit menu from this</button></div></div>`).join("")
+    || `<p class="hint">No discs yet.</p>`;
+  $$("[data-reuse]").forEach(b => b.onclick = () => {
+    const d = discs.find(x => x.name === b.dataset.reuse);
+    S.menu = [...d.items]; $("#d-name").value = d.name; renderPick();
+  });
+}
+$("#btn-disc").onclick = () => {
+  if (!S.menu.length) return toast("Add at least one entry to the menu", true);
+  runJob({ kind: "disc", name: $("#d-name").value, items: S.menu, noChd: $("#d-nochd").checked });
+};
 
 // ------------------------------------------------------------------ play
 function fillSongSelect() {
@@ -309,6 +388,8 @@ es.onmessage = (ev) => {
       toast(`${m.job.title}: ${m.job.state}`, m.job.state !== "done");
       if (m.job.kind === "library") { refreshStatus(); loadSongs(); }
       if (["build", "test", "synctest"].includes(m.job.kind)) loadBuilds();
+      if (["build", "saved"].includes(m.job.kind)) loadSaved();
+      if (m.job.kind === "disc") loadDiscs();
       if (m.job.kind === "theme") { refreshStatus(); loadTheme(); }
     }
   }
@@ -346,5 +427,6 @@ if (!S.status.workspaceExists) toast("No workspace yet: run  python tools/ddrshi
 await loadSongs();
 // deep links: #song=radu  #tab=theme
 const h = new URLSearchParams(location.hash.slice(1));
+if (h.get("menu")) S.menu = h.get("menu").split(",");   // #tab=disc&menu=build:a,stock:max2 (screenshots)
 if (h.get("tab")) $(`nav button[data-tab="${h.get("tab")}"]`)?.click();
 if (h.get("song")) openSong(h.get("song"));
