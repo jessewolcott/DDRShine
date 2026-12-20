@@ -73,7 +73,17 @@ its data to the stock count. That's probably per-slot course state such as ranki
 marks, but it isn't traced.
 
 So a ported course **takes the place of a dropped EXTREME course**: its course number and menu
-slot. Verified: TRICK dropped, NEARLY = 130 in its slot 8, chosen and played in MAME. Going past
+slot.
+
+**Verified in MAME** (`Source/agents/courses/b2`, `swap4.png`): TRICK dropped and NEARLY = 130 put in
+its slot 8. The Challenge course list shows the course with NEARLY's five songs: LONG TRAIN RUNNIN',
+SO FABULOUS SO FIERCE, LOOK AT US, HIGHER and A MINUTE. Three of them are songs added from MAX2.
+Stage 1 plays to the result screen.
+
+**The course's name and banner stay the dropped course's.** The list and result screen say TRICK.
+EXTREME draws course names and banners from textures tied to the course number (`cosNN`), not from
+the name string in the file. The fix is new name and banner textures through the theme or
+workspace files; that isn't done yet. Going past
 the stock counts needs that structure traced and grown, plus:
 - the `< 0x3f` bound in about 20 course routines;
 - the pointer table and the per-course byte array after it (`+0x104`);
