@@ -346,6 +346,8 @@ def plan(ws, mp3_tab_bytes):
                 like = next((x for x in ents if chr(x[5]) == letter and x is not e), None)
                 if like is not None:
                     e[13:24] = like[13:24]
+                    if prio >= 0x80:        # keep a streamed preview streamed: the copy above would
+                        e[14] = prio        # make it preload, and many added songs overflow the cache
             ents.append(e)
             p.add_dats[f"{_mp3_name(e)}.DAT"] = (open(os.path.join(built, fname), "rb").read(), keys)
         p.summary.append(f"+ {code}  {meta['title']} / {meta.get('artist') or meta.get('mix_name', '')}  "

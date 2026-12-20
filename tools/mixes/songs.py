@@ -43,7 +43,7 @@ def roots():
     if env:
         out += [p for p in env.split(os.pathsep) if p]
     out.append(SONGS)
-    out += sorted(glob.glob(os.path.join(SOURCE, "agents", "*", "export")))
+    out.append(os.path.join(SOURCE, "exports"))
     seen, res = set(), []
     for p in out:
         k = os.path.normcase(os.path.abspath(p))
