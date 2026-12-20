@@ -35,9 +35,9 @@ SERIES = {1: 0x200, 2: 0x400, 3: 0x800, 4: 0x1000, 5: 0x2000, 6: 0x4000, 7: 0x80
 SOLO_BIT, SPINOFF_BIT = 0x20000, 0x400000
 SOLO = {"solo2000", "solobass", "solo"}
 FILES_PER_SONG = 5                  # all.csq, _th.tim, _ta.tim, _nm.tim, _bk.cmt
-FILE_TABLE_MAX = 0x7FF              # FUN_8002b0c0 reads at most 2047 entries (docs/mixes-newer.md)
-FILE_LIMIT = int(os.environ.get("DDRS_FILE_LIMIT", "1666"))   # most flash files a build is known to boot
-                                    # with (b5); 1,791 hung at BOOT CHECK. Raise when FILETABLE lands.
+FILE_TABLE_MAX = 3072               # with tools/patch/filetable.py (applied by the build when needed): 3,071 files
+FILE_LIMIT = int(os.environ.get("DDRS_FILE_LIMIT", "3071"))   # override to test a lower limit
+                                    # (the old BOOT CHECK hang was the 12-sector /DAT read: docs/file-table.md)
 
 
 def mix_class(mix):
@@ -56,6 +56,7 @@ def origin_bit(versions):
 # the stock previews keep their room; a full track may then be up to about 2.4 MB.
 MAX_FULL_BYTES = 2_400_000
 PREVIEW_STREAMED = 0xFF
+PREVIEW_KBPS = 112          # stock previews' rate; used when a preview must be re-encoded
 EXPORT_LAG_MS = 38.0        # stock songs' onset lag (tools/disc/onsets.py STOCK_LAG_MS): exports keep stock audio
 SYNC_TOLERANCE_MS = 45.0
 
@@ -235,6 +236,23 @@ def generated_script(c, popular, seed, every=8, clips=4):
     return body
 
 
+def sample_rate(path):
+    out = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "a:0", "-show_entries", "stream=sample_rate",
+                          "-of", "csv=p=0", path], capture_output=True, text=True).stdout.strip()
+    return int(out) if out.isdigit() else None
+
+
+def encode_aligned(src, dst, kb):
+    """Encode `src` to a 44.1 kHz MP3 at `kb` kbit/s keeping its timing in the game: ffmpeg decodes the
+    raw stream from sample 0 (no tag, so no delay skipped), and the encode starts LAME_DELAY samples
+    early without an Info frame (smimport.render_audio's rule), so the game's raw decode of the new
+    file lines up with its raw decode of the old one. Also the resampler for 32 kHz sources: stock
+    audio is all 44.1 kHz, and MAME stops when the I/O board switches rates mid-stream."""
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", src, "-ac", "2", "-ar", "44100",
+                    "-af", f"aresample=44100,atrim=start_sample={smimport.LAME_DELAY},asetpts=N/SR/TB",
+                    "-c:a", "libmp3lame", "-b:a", f"{kb}k", "-write_xing", "0", dst], check=True)
+
+
 def reencode_to_fit(src, dst, limit):
     """Re-encode an untagged arcade MP3 so it's at most `limit` bytes, keeping its timing: ffmpeg
     decodes the raw stream from sample 0 (no tag, so no delay skipped), and the encode starts
@@ -246,9 +264,7 @@ def reencode_to_fit(src, dst, limit):
     for kb in (160, 144, 128, 112, 96, 80, 64):
         if dur * kb * 1000 / 8 + 4096 > limit:
             continue
-        subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", src, "-ac", "2", "-ar", "44100",
-                        "-af", f"aresample=44100,atrim=start_sample={smimport.LAME_DELAY},asetpts=N/SR/TB",
-                        "-c:a", "libmp3lame", "-b:a", f"{kb}k", "-write_xing", "0", dst], check=True)
+        encode_aligned(src, dst, kb)
         if os.path.getsize(dst) <= limit:
             return kb
     raise ValueError(f"{src}: can't fit {limit} bytes")
@@ -329,14 +345,21 @@ def convert(ws, entry, template="radu"):
 
     # audio
     full_src = os.path.join(src, "full.mp3")
-    if os.path.getsize(full_src) > MAX_FULL_BYTES:
+    full_rate = sample_rate(full_src)
+    if os.path.getsize(full_src) > MAX_FULL_BYTES or full_rate != 44100:
         kb = reencode_to_fit(full_src, os.path.join(built, "full.mp3"), MAX_FULL_BYTES)
-        warnings.append(f"audio: the full track ({os.path.getsize(full_src) // 1024} KB) is bigger than the preload "
-                        f"budget allows; re-encoded at {kb} kbps (same timing)")
+        why = (f"is bigger than the preload budget allows ({os.path.getsize(full_src) // 1024} KB)"
+               if os.path.getsize(full_src) > MAX_FULL_BYTES else f"is {full_rate} Hz")
+        warnings.append(f"audio: the full track {why}; re-encoded at 44.1 kHz, {kb} kbps (same timing)")
     else:
         shutil.copyfile(full_src, os.path.join(built, "full.mp3"))
-    if os.path.isfile(os.path.join(src, "preview.mp3")):
-        shutil.copyfile(os.path.join(src, "preview.mp3"), os.path.join(built, "preview.mp3"))
+    prev_src = os.path.join(src, "preview.mp3")
+    if os.path.isfile(prev_src) and sample_rate(prev_src) != 44100:
+        encode_aligned(prev_src, os.path.join(built, "preview.mp3"), PREVIEW_KBPS)
+        warnings.append(f"audio: the preview is {sample_rate(prev_src)} Hz; re-encoded at 44.1 kHz, "
+                        f"{PREVIEW_KBPS} kbps (same timing)")
+    elif os.path.isfile(prev_src):
+        shutil.copyfile(prev_src, os.path.join(built, "preview.mp3"))
     else:
         st, ln = float(meta.get("preview_start", 30.0)), float(meta.get("preview_length", 15.0))
         subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", f"{st:.3f}", "-t", f"{ln:.3f}", "-i",
@@ -403,26 +426,65 @@ def _sectors(n):
     return (n + 0x7FF) // 0x800 * 0x800
 
 
-def song_flash_bytes(built):
-    """Card bytes of one built song (uncompressed, sector-rounded: an upper bound)."""
-    return sum(_sectors(os.path.getsize(os.path.join(built, f))) for f in os.listdir(built)
-               if f == "all.csq" or f.endswith((".tim", ".cmt")))
+EST_SONG_BYTES = 76 * 1024          # average stored cost of an imported song (measured over 134: 74.6 KB)
+
+
+def song_flash_parts(built, code=None):
+    """What one built song costs on the flash as the build stores it: each song file compressed when
+    the engine profile's flags say so, rounded up to whole 2 KB sectors. {kind: bytes, "total": ...}"""
+    import konami_lz
+    code = code or os.path.basename(os.path.dirname(os.path.abspath(built)))
+    parts = {"total": 0}
+    for f, _art, _size, flags in mixprofile.CURRENT.song_files:
+        name = f.format(c=code)
+        path = os.path.join(built, name)
+        if not os.path.isfile(path):
+            continue
+        data = open(path, "rb").read()
+        if flags & 0xFF == 1:
+            data = konami_lz.compress(data)
+        kind = name.replace(code, "").lstrip("_").split(".")[0] or name
+        parts[kind] = _sectors(len(data))
+        parts["total"] += parts[kind]
+    return parts
+
+
+def song_flash_bytes(built, code=None):
+    return song_flash_parts(built, code)["total"]
+
+
+def card_free(ws, lib):
+    """PC card bytes the build can use before the songs already added: free (all-0xFF, untabled)
+    sectors of the base card image, plus the files of the stock songs the library removes."""
+    P = mixprofile.CURRENT
+    man = json.load(open(os.path.join(ws, "manifest.json"), encoding="utf-8"))
+    img = open(os.path.join(ws, "base", P.card), "rb").read()
+    used = set()
+    for e in man["files"]:
+        if e["device"] == 1:
+            used.update(range(e["sector"], e["sector"] + (e["size"] + 0x7FF) // 0x800))
+    ff = b"\xff" * 0x800
+    free = sum(0x800 for s in range(len(img) // 0x800) if s not in used and img[s * 0x800:(s + 1) * 0x800] == ff)
+    gone = {f"data/mdb/{c}/" for c in lib["remove"]}
+    freed = sum(_sectors(e["size"]) for e in man["files"]
+                if e["device"] == 1 and any((e.get("path") or "").startswith(g) for g in gone))
+    return free + freed
 
 
 def limits(ws, lib, max_songs=MAX_SONGS):
-    """What is left of each limit before the songs already in the library: dict of counts."""
+    """What is left of each limit before the songs already in the library: dict of counts/bytes."""
     import library
     man = json.load(open(os.path.join(ws, "manifest.json"), encoding="utf-8"))
-    card_end = max(e["sector"] * 0x800 + e["size"] for e in man["files"] if e["device"] == 1)
     n_songs = sum(1 for r in library.stock_mdb(ws).songs() if r.code not in lib["remove"]) + len(lib["add"])
     used = 0
     for a in lib["add"]:
         b = os.path.join(ws, "library", a["code"], "built")
-        if os.path.isdir(b):
-            used += song_flash_bytes(b)
+        used += song_flash_bytes(b, a["code"]) if os.path.isdir(b) else EST_SONG_BYTES
+    n_removed_files = FILES_PER_SONG * len(lib["remove"])
     return dict(songs=max_songs - n_songs,
-                files=min(FILE_LIMIT, FILE_TABLE_MAX - 1) - len(man["files"]) - FILES_PER_SONG * len(lib["add"]),
-                card=CARD_BYTES - card_end - used)
+                files=min(FILE_LIMIT, FILE_TABLE_MAX - 1) - len(man["files"]) + n_removed_files
+                - FILES_PER_SONG * len(lib["add"]),
+                card=card_free(ws, lib) - used)
 
 
 def add_mix(ws, root, mixes=None, prefer="newest", include_stock=False, dry_run=False, limit=None,
@@ -459,8 +521,7 @@ def add_mix(ws, root, mixes=None, prefer="newest", include_stock=False, dry_run=
     # the limits, checked in fill order; the card estimate for a song not yet built is the export's size
     full = None
     for i, (meta, d) in enumerate(chosen):
-        need = sum(_sectors(os.path.getsize(os.path.join(d, f))) for f in os.listdir(d)
-                   if f == "all.csq" or f.endswith(".png")) // 2      # PNG -> TIM is ~half; refined after convert
+        need = EST_SONG_BYTES                       # refined after convert, from the built files
         full = full or ("song cap" if left["songs"] < 1 else "flash file table" if left["files"] < FILES_PER_SONG
                         else "PC card space" if left["card"] < need else None)
         if full:
@@ -479,7 +540,13 @@ def add_mix(ws, root, mixes=None, prefer="newest", include_stock=False, dry_run=
     report["limits_after"] = left
     if not dry_run:
         taken = {r.code for r in m.records} | {a["code"] for a in lib["add"]}
+        card_left = limits(ws, lib, max_songs)["card"]
+        card_full = False
         for meta, d in chosen:
+            if card_full:
+                report["left_out"].append(dict(song=f"{meta['mix']}/{meta['code']}", title=meta["title"],
+                                               reason="PC card space"))
+                continue
             code = meta["code"] if meta["code"] not in taken and re.fullmatch(r"[a-z][a-z0-9]{3}", meta["code"]) \
                 else library.make_code(meta["title"], taken, ws)
             taken.add(code)
@@ -492,6 +559,16 @@ def add_mix(ws, root, mixes=None, prefer="newest", include_stock=False, dry_run=
                 report["added"].append(dict(code=code, from_=f"{meta['mix']}/{meta['code']}", error=str(e)))
                 shutil.rmtree(os.path.join(ws, "library", code), ignore_errors=True)
                 continue
+            cost = song_flash_parts(os.path.join(ws, "library", code, "built"), code)
+            if cost["total"] > card_left:
+                log(f"  ! {meta['mix']}/{meta['code']}: needs {cost['total'] // 1024} KB of PC card, "
+                    f"{max(0, card_left) // 1024} KB left; stopping here")
+                report["left_out"].append(dict(song=f"{meta['mix']}/{meta['code']}", title=meta["title"],
+                                               reason="PC card space", bytes=cost["total"]))
+                shutil.rmtree(os.path.join(ws, "library", code), ignore_errors=True)
+                card_full = True
+                continue
+            card_left -= cost["total"]
             lib["add"].append(entry)
             library.save(ws, lib)
             report["added"].append(dict(code=code, from_=f"{meta['mix']}/{meta['code']}", title=meta["title"],

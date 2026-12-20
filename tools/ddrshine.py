@@ -238,6 +238,36 @@ def _allocate(free_sorted, count):
     return None
 
 
+SONG_FILE_KINDS = (("_bk", "bk"), ("_th", "th"), ("_ta", "ta"), ("_nm", "nm"), ("all.csq", "csq"))
+
+
+def flash_report(files, imgs, used, add_files):
+    """Free space left on each flash device, and what each added song costs there (stored bytes,
+    sector-rounded, by file kind). Written to build-report.json "flash"."""
+    card_hi = min(len(imgs[1]), int(os.environ.get("DDRS_CARD_LIMIT", "0"), 0) or len(imgs[1])) // SECTOR
+    free = {"onboard": len(_free_runs(imgs[0], used[0], ONBOARD_RESERVED_BELOW, ONBOARD_RESERVED_FROM)) * SECTOR,
+            "card": len(_free_runs(imgs[1], used[1], 0, card_hi)) * SECTOR}
+    songs = {}
+    for name in add_files:
+        parts = name.split("/")
+        if len(parts) != 4 or parts[:2] != ["data", "mdb"]:
+            continue
+        f = files.get(khash(name))
+        if not f or f["stored"] is None:
+            continue
+        kind = next((k for suf, k in SONG_FILE_KINDS if suf in parts[3]), "other")
+        n = (len(f["stored"]) + SECTOR - 1) // SECTOR * SECTOR
+        d = songs.setdefault(parts[2], {"total": 0})
+        d[kind] = d.get(kind, 0) + n
+        d["total"] += n
+    avg = {}
+    for d in songs.values():
+        for k, v in d.items():
+            avg[k] = avg.get(k, 0) + v
+    avg = {k: round(v / len(songs)) for k, v in avg.items()} if songs else {}
+    return {"free": free, "added_songs": len(songs), "per_song_avg": avg, "per_song": songs}
+
+
 def _store(data: bytes, flags: int) -> bytes:
     if flags & 0xFF == 1:
         data = compress(data)
@@ -377,7 +407,8 @@ def cmd_build(args):
             continue
         dev, img, n = f["device"], imgs[f["device"]], pages(len(f["stored"]))
         sec = f["sector"]
-        if sec is None or any(s in used[dev] for s in range(sec, sec + n)) or \
+        if sec is None or f["path"] in os.environ.get("DDRS_FORCE_RELOCATE", "").split(",") or \
+                any(s in used[dev] for s in range(sec, sec + n)) or \
                 (sec + n) * SECTOR > len(img) or (dev == 0 and sec + n > ONBOARD_RESERVED_FROM) or \
                 (dev == 1 and (sec + n) * SECTOR > (int(os.environ.get("DDRS_CARD_LIMIT", "0"), 0) or len(img))):
             lo = ONBOARD_RESERVED_BELOW if dev == 0 else 0
@@ -393,6 +424,8 @@ def cmd_build(args):
         used[dev].update(range(sec, sec + n))
         img[sec * SECTOR:sec * SECTOR + len(f["stored"])] = f["stored"]
         f["sector"], f["size"] = sec, len(f["stored"])
+
+    report["flash"] = flash_report(files, imgs, used, p.add_files)
 
     # 4. the file table, sorted by hash, ended by an all-zero entry
     table = b"".join(struct.pack("<IHHII", h, f["sector"], f["device"], f["flags"], f["size"])
@@ -547,6 +580,11 @@ def cmd_build(args):
     json.dump(report, open(os.path.join(out, "build-report.json"), "w"), indent=1)
     print(f"built {out}: {len(report['changed'])} changed, {len(report['added'])} added, "
           f"{len(report['removed'])} removed, {len(report['relocated'])} relocated; checksums regenerated")
+    fl = report["flash"]
+    print(f"flash free: onboard {fl['free']['onboard'] / 1024:,.0f} KB, PC card {fl['free']['card'] / 1024:,.0f} KB"
+          + (f"; {fl['added_songs']} added songs cost {fl['per_song_avg']['total'] / 1024:,.1f} KB each on average ("
+             + ", ".join(f"{k} {v / 1024:.1f}" for k, v in fl['per_song_avg'].items() if k != "total") + " KB)"
+             if fl["added_songs"] else ""))
     for line in p.summary:
         print("  " + line)
 
