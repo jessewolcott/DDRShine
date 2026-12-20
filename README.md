@@ -1,0 +1,117 @@
+# ⚠️ This is FAN MADE SOFTWARE for a 30 YEAR OLD COMPUTER. USE AT YOUR OWN RISK. DON'T MESSAGE ME. NO WARRANTY EXPRESSED, IMPLIED, HINTED AT, OR DREAMED ABOUT. YOU'RE ON YOUR OWN.
+
+---
+
+# DDRShine
+
+DDRShine is a build engine for Dance Dance Revolution on Konami's System 573 arcade
+hardware. Starting from your own copies of the DDR Extreme and SuperDisc discs, it builds new
+mixes that install and run on the original cabinet, and it tests them headless in MAME before
+anything gets near a real machine.
+
+You pick an **engine** (the game program), a **song list** and a **theme**, and DDRShine builds
+it. You can put up to 16 builds on one installer disc and flash any of them from the
+cabinet's menu.
+
+| | |
+|---|---|
+| ![Select Music opening in the version sort on an omnimix build](docs/images/game-select-version-sort.png) | ![The installer menu on a DDRShine disc, with two saved builds and stock MAX2](docs/images/installer-menu.png) |
+| *An omnimix build: Select Music opens in the version sort, and every mix has its folder.* | *A multi-build installer disc: two saved builds and stock DDRMAX2.* |
+| ![DDRMAX 6thMIX's engine wearing EXTREME's title screen](docs/images/max-engine-extreme-theme-title.png) | ![Rankings showing the OMNI default name](docs/images/game-omni-ranking.png) |
+| *DDRMAX's engine wearing EXTREME's theme.* | *Default rankings read OMNI on omnimix builds.* |
+
+## Features
+
+- **Omnimix:**
+  - every song from 4thMIX PLUS, 5thMIX, DDRMAX, DDRMAX2 and the EuroMIX/Solo mixes, exported from the SuperDisc DVD with its charts, audio and art, and added to EXTREME (all 203 extra songs fit);
+  - imported licensed songs land in RANDOM DANCEMANIA, and the Random Nonstop courses pick from the whole library.
+- **Five engines:** EXTREME, DDRMAX2, DDRMAX, 5thMIX and 4thMIX PLUS can each be built with any song list. "Restore stock list from…" starts from any mix's songs.
+- **Themes across engines:** put one mix's menus and title on another engine. EXTREME, MAX2 and MAX swap almost completely; 5th and 4th Plus partly ([docs/builder.md](docs/builder.md)).
+- **StepMania import:** convert `.sm` song folders into DDR charts, audio, banners and backgrounds ([docs/sm-import.md](docs/sm-import.md)).
+- **Program patches.** Each one is checked, and stock builds stay byte-identical:
+  - EXTREME's song cap goes from 248 to 505, and MAX2's from 119 to 179;
+  - the flash file table grows to 3,071 entries;
+  - song backgrounds can load from the CD, so big libraries fit on the PC card;
+  - the default name for new scores and the preset rankings becomes OMNI;
+  - Select Music opens in the version sort;
+  - x0.25 is added to the speed menu, and the mods hidden in courses are exposed ([docs/mods.md](docs/mods.md)).
+- **Remaster:** better audio, art and movies for stock songs, with charts and timing unchanged.
+- **Saved builds and installer discs:**
+  - save a build by name;
+  - bundle saved builds and stock mixes into a SuperDisc-style DVD with up to 16 menu entries;
+  - test a disc in MAME by installing any menu entry ([docs/superdisc.md](docs/superdisc.md)).
+- **A local web app** for all of it.
+
+## The app
+
+`node app/server.mjs`, then open http://127.0.0.1:5730. It only listens on your own machine.
+
+![Library: every song as its banner](docs/images/app-library.png)
+
+| | |
+|---|---|
+| ![A song's preview, charts and groove radar](docs/images/app-song.png) | ![Build tab](docs/images/app-build.png) |
+| *Open a song for its preview, charts, groove radar and movie timeline.* | *Build with a theme, the song cap, speed menu, and save it for discs.* |
+| ![Saved builds](docs/images/app-saved.png) | ![Disc tab: order the installer menu](docs/images/app-disc.png) |
+| *Saved builds: their recipe, size and menu title.* | *Pick saved builds and stock mixes, order the menu, and build the disc.* |
+
+More in [app/README.md](app/README.md).
+
+## Requirements
+
+- **Python 3.10+** with Pillow (`pip install pillow`).
+- **ffmpeg** on `PATH`, for audio and movie conversion.
+- **Node 18+**, for the app.
+- **MAME**, built with this repo's System 573 dev-target patch, for testing ([tools/mame/README.md](tools/mame/README.md)).
+- **Your own, legally obtained** DDR Extreme disc image, SuperDisc DVD image and System 573 BIOS. **None of these are included, linked or provided here, and they never will be.** Put them in `Source/` (git-ignored).
+
+## Quick start
+
+```sh
+# 1. Unpack your disc into a workspace (Source/workspace)
+python tools/ddrshine.py extract
+
+# 2. Add songs: other mixes' songs, or StepMania folders
+python tools/ddrshine.py library add-mix <export root>   # see docs/mix-export.md
+python tools/ddrshine.py library add path/to/stepmania/song
+
+# 3. Build and test in MAME
+python tools/ddrshine.py build --out Source/build/omni --save omni --title "DDR OMNIMIX"
+python tools/ddrshine.py test  --out Source/build/omni --song radu
+
+# 4. Put saved builds on an installer disc
+python tools/ddrshine.py disc --out Source/discs/mine.iso --build omni --stock max2
+```
+
+Or do all of it from the app. The full path, from a song list to installing on a cabinet
+(DIP switch 4, holding TEST, the PC card), is in **[docs/workflow.md](docs/workflow.md)**.
+
+## Repository layout
+
+| Path | What's there |
+|---|---|
+| `tools/ddrshine.py` | The command line: `extract`, `library`, `build`, `builds`, `disc`, `test`. |
+| `tools/disc/` | Formats: flash filesystem, music database, charts, audio, textures, movies, ISO, installer. |
+| `tools/mixes/` | The SuperDisc's mixes: song export and import, engine profiles, themes, version selector. |
+| `tools/patch/` | Program patches (song cap, file table, art from CD, default name, sort, speed, CD folders). |
+| `tools/mame/` | The MAME dev-target patch and the Lua scripts that drive headless tests. |
+| `app/` | The local web app. |
+| `docs/` | Everything we worked out. Start at [docs/README.md](docs/README.md). |
+| `Source/` | **Not in git.** Your disc images and BIOS, the extracted game, builds, saved builds, discs and MAME runs. |
+
+The engine is tracked in git. Builds and anything extracted from a disc are not.
+
+## Docs
+
+[docs/README.md](docs/README.md) catalogues every doc and tool: disc formats, each engine, each
+patch, themes, song import, the installer disc and MAME testing.
+
+## Legal
+
+DDRShine is an unofficial fan project. It isn't affiliated with, endorsed by or connected to
+Konami. Dance Dance Revolution, DDR, BEMANI, System 573 and the related names and logos are
+trademarks of Konami Digital Entertainment. This repository has no game code, data, audio or
+art of Konami's beyond the screenshots above, which show the games running under MAME.
+Use it only with hardware and discs you own.
+
+Again: **no warranty. You're on your own.**

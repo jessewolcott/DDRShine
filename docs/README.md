@@ -1,0 +1,138 @@
+# DDRShine docs: everything we worked out and built
+
+DDRShine builds new DDR mixes for Konami System 573 arcade hardware. These pages record what
+we learned about the games, and how each tool and patch uses it. Start with
+[workflow.md](workflow.md) for the end-to-end path, or [builder.md](builder.md) for the model
+(engine × song list × theme).
+
+Facts marked *observed* were seen in MAME or in the data; *inferred* means read from the code but
+not exercised. Addresses are for the EXTREME PRO + Clarity program unless a page says otherwise.
+
+## Workflow and the app
+
+| Doc | What it covers |
+|---|---|
+| [workflow.md](workflow.md) | Song list → theme → build → save → disc → MAME or burn → cabinet install (DIP 4, hold TEST). |
+| [builder.md](builder.md) | The build model: pick an engine, a song list (any mix's stock list as a starting point) and a theme. `ddrshine.py build`, `library restore --from MIX`, `build --theme`. |
+| [../app/README.md](../app/README.md) | The local web app (`node app/server.mjs`): Library, Theme, Build, Play test, Saved builds, Disc. |
+
+## Discs and formats
+
+| Doc | What it covers |
+|---|---|
+| [disc-map.md](disc-map.md) | What's on the EXTREME and SuperDisc discs, which files the game reads, and how. `tools/disc/map_disc.py`. |
+| [mdb.md](mdb.md) | The music database (`data/mdb/mdb.bin`): records, ratings, groove radar, flags. `tools/disc/mdb.py`. |
+| [movies.md](movies.md) | Background movies (`MOV/*.SBS`): format, how songs pick them, encoding new ones. `tools/disc/sbs.py`, `songmovie.py`. |
+| [file-table.md](file-table.md) | The flash file table and CD directory limits, and the patch that raises them to 3,071 files. `tools/patch/filetable.py`, `build --filetable`. |
+| [superdisc.md](superdisc.md) | The SuperDisc installer (`PSX.EXE`): its menu table, limits, install path, and how we write discs of our own. `tools/disc/installer.py`, `isowrite.py`, `ddrshine.py disc`. |
+
+## Engines and mixes
+
+| Doc | What it covers |
+|---|---|
+| [mix-max2.md](mix-max2.md) | DDRMAX2 7thMIX as a build target, its song cap (raised to 179 with `--songcap`), Marvelous and modifiers. |
+| [mix-max.md](mix-max.md) | DDRMAX 6thMIX as a build target (`--mix max`); 42 songs, swap only. |
+| [mix-5th.md](mix-5th.md) | DDR 5thMIX builder; swap only. |
+| [mix-4thplus.md](mix-4thplus.md) | DDR 4thMIX PLUS builder; uncategorised songs go in ALL MUSIC. |
+| [mixes-newer.md](mixes-newer.md) | How 4thMIX PLUS to EuroMIX 2 store songs, and exporting them. `tools/mixes/newer.py`. |
+| [mixes-older.md](mixes-older.md) | The 3rd-era mixes: keys, chart format, sync. `tools/mixes/older.py`. |
+| [mixes-early.md](mixes-early.md) | The early spin-offs (Disney's Rave, Dreams Come True) and the disc's loose files. `tools/mixes/early.py`. |
+| [mix-export.md](mix-export.md) | The common export format every extractor writes and `library add-mix` imports. |
+
+## Patches and game behaviour
+
+| Doc | What it covers |
+|---|---|
+| [song-cap.md](song-cap.md) | What limits EXTREME's song count, and the patch that raises it from 248 to 505. `tools/patch/idcap.py`, `build --songcap`. |
+| [art-from-cd.md](art-from-cd.md) | Loading song backgrounds from the CD so all 203 extra songs fit. `tools/patch/artcd.py`, `--art-cd auto`. |
+| [mods.md](mods.md) | Modifiers and judgments in EXTREME and MAX2, the hidden course-only mods, x0.25 speed (`--speed-menu`), Select Music's default sort (`--default-sort`), and how the Random Nonstop courses pick songs. |
+| [unlocks.md](unlocks.md) | EXTREME's unlock system under Clarity. |
+
+## Songs and import
+
+| Doc | What it covers |
+|---|---|
+| [sm-import.md](sm-import.md) | Converting StepMania songs into DDR charts, audio and art. `tools/disc/smimport.py`. |
+| [remaster.md](remaster.md) | Better audio, art and movies for stock songs, same charts and timing. `tools/remaster.py`. |
+
+## Art and themes
+
+| Doc | What it covers |
+|---|---|
+| [theme.md](theme.md) | The game's 151 UI textures: export, edit, rebuild. `tools/theme.py`. |
+| [builder.md](builder.md) | Theme mapping between engines, and how much of each theme carries over. `tools/mixes/themes.py`. |
+
+## MAME testing
+
+| Doc | What it covers |
+|---|---|
+| [../tools/mame/README.md](../tools/mame/README.md) | Building MAME with the dev-target patch and the Lua scripts that install, boot, navigate and screenshot a build. |
+| [workflow.md](workflow.md) | `ddrshine.py test` options, including `--chd` and `--entry` for installer discs. |
+
+## Tools
+
+### Patches (`tools/patch/`)
+
+Every patch checks the words it changes and has a `check` command. Stock builds stay byte-identical.
+
+| Module | What it does |
+|---|---|
+| `artcd.py` | Loads a song texture from `/MOV/` on the CD when it isn't in flash. |
+| `cdfolders.py` | Renames the CD folders a program reads, so several builds of one engine share a disc. |
+| `defname.py` | Changes the default ranking name ("DDR") for new entries and the preset rankings, e.g. to OMNI. |
+| `filetable.py` | Raises EXTREME's flash file table and CD directory limits. |
+| `idcap.py` | EXTREME song-id capacity past 248 (up to 505). |
+| `max2_idcap.py` | MAX2 song-id capacity past 119 (up to 179). |
+| `max2_idscan.py` | Inventory of MAX2's song-id uses, behind `max2_idcap.py`. |
+| `songcap.py` | EXTREME song-capacity patches (the tables `idcap.py` moves). |
+| `sortdefault.py` | Which sort EXTREME's Select Music opens in. |
+| `speed.py` | Adds x0.25 to EXTREME's speed menu. |
+
+### Mixes (`tools/mixes/`)
+
+| Module | What it does |
+|---|---|
+| `superdisc.py` | The SuperDisc DVD: one disc, many mixes; keys, record sizes, reading files. |
+| `mixprofile.py` | Engine profiles (EXTREME, MAX2, MAX, 5th, 4th Plus): layouts, addresses, limits. |
+| `newer.py` | Exports the newer mixes' songs (4thMIX PLUS to EuroMIX 2). |
+| `newer_audiocheck.py` | Finds a song's preview and full track in a MAME recording. |
+| `newer_disc.py` | Read-only SuperDisc access for the newer-mix tools. |
+| `older.py` | Exports the 3rd-era mixes' songs. |
+| `older_check.py` | Checks an export: audio decodes, the chart fits, steps sit on beats. |
+| `older_keys.py` | Recovers 573 digital-audio keys by known plaintext. |
+| `older_sync.py` | Measures the 3rd-era exports' sync against Extreme's versions. |
+| `early.py`, `early_iffs.py` | The early spin-offs' songs and their flash filesystem. |
+| `mix_import.py` | Imports mix exports into a workspace library (`library add-mix`). |
+| `songs.py` | Every mix's songs in one catalogue. |
+| `version.py` | Version selector: a library made of one or more mixes' stock lists. |
+| `themes.py` | Theme catalogue and mapping one mix's theme onto another engine. |
+| `courses.py` | Nonstop/Oni course files. |
+
+### Disc and formats (`tools/disc/`)
+
+`ddrfs.py` (flash filesystem), `mdb.py` (music database), `csq.py`/`csq2sm.py` (charts),
+`k573mp3.py` (audio encryption), `konami_lz.py` (compression), `tim.py` (textures),
+`sbs.py`/`songmovie.py` (movies), `checksum.py` (flash checksums), `iso9660.py`/`isowrite.py`
+(ISO read and write), `installer.py` (SuperDisc menu), `smimport.py`/`smcheck.py` (StepMania
+import), `onsets.py`/`radar.py` (chart alignment and groove radar), `map_disc.py`.
+
+### Top level (`tools/`)
+
+`ddrshine.py` is the command line (`extract`, `library`, `build`, `builds`, `disc`, `test`).
+`library.py`, `builds.py`, `theme.py`, `remaster.py`, `synctest.py` and `appdata.py` (the app's
+data) sit behind it.
+
+## Timeline
+
+- **2026-12-18:** MAME built with a dev target; the cabinet's BIOS and the EXTREME install booted.
+- **2026-12-19:**
+  - extract/build/test pipeline;
+  - the music database, movies and charts decoded;
+  - StepMania import;
+  - the SuperDisc DVD mapped and every mix's songs exported;
+  - song-cap and file-table patches;
+  - MAX2, MAX, 5th and 4th Plus engines;
+  - theme mapping;
+  - x0.25 speed, OMNI default name, default sort, random courses;
+  - backgrounds from the CD (all 203 extra songs fit);
+  - saved builds and multi-build installer discs.

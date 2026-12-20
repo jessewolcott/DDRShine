@@ -296,6 +296,7 @@ def cmd_build(args):
     ws, out = args.workspace, args.out
     if getattr(args, "library", None):
         library.LIBRARY_FILE = os.path.abspath(args.library)
+    library.OPEN_ON = getattr(args, "open_on", None)
     if not P.clarity:
         for opt, val in (("--songcap", args.songcap is not None and P.id != "max2"),
                          ("--unlocks stock", args.unlocks == "stock"), ("--speed-menu", args.speed_menu),
@@ -906,6 +907,8 @@ def main():
                    help="add x0.25 (the TRICK course's speed) to Select Option's speed row (tools/patch/speed.py)")
     b.add_argument("--library", metavar="FILE",
                    help="build from this library file instead of <workspace>/library.json (read only)")
+    b.add_argument("--open-on", metavar="CODE", help="EXTREME: Select Music opens on this song alone "
+                   "(the \"new\" opening list holds only it; for tests)")
     b.add_argument("--art-cd", choices=["auto", "off", "added", "all"], default="auto",
                    help="EXTREME: load song backgrounds (_bk) from the CD instead of flash, for added "
                         "songs or every song; frees about 37 KB of flash per song (tools/patch/artcd.py)")
