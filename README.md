@@ -38,6 +38,7 @@ cabinet's menu.
   - song backgrounds can load from the CD, so big libraries fit on the PC card;
   - the default name for new scores and the preset rankings becomes OMNI;
   - Select Music opens in the version sort;
+  - memory cards and the edit-data flash card are forced off, on every engine, so cards never load or save scores and edits for the wrong song ids ([docs/memcard.md](docs/memcard.md));
   - x0.25 is added to the speed menu, and the mods hidden in courses are exposed ([docs/mods.md](docs/mods.md)).
 - **MARVELOUS timing on MAX2, MAX and 5thMIX:** the tightest timing window gets its own MARVELOUS judgment sprite. It's display only; scoring is unchanged.
 - **Course ports (groundwork):** tools to port MAX2 and EuroMIX2 Nonstop and Oni courses into EXTREME. Stock courses are never replaced, and no slot past the stock count is verified safe yet, so no course can be added today ([docs/courses.md](docs/courses.md)).
@@ -96,6 +97,7 @@ What doesn't work, or hasn't been checked. Details in the linked docs.
   - MAX 300 is too big for 4th Plus: its chart with 4th Plus's couple and battle charts (23,588 bytes) is over the largest stock chart there, so the build refuses it ([docs/testing.md](docs/testing.md)).
   - HYSTERIA, COW GIRL and MEMORIES have charts that run past the end of their audio.
   - Two 5thMIX banner files (iwas, seve) fail to decode; those songs get a text banner ([docs/mix-5th.md](docs/mix-5th.md)).
+- **Memory cards are off in any changed-library build** (`--memcard auto`; `--memcard stock` keeps the operator setting). There is no card save for omnimix scores; rankings stay on the cabinet. MAME has no card reader, so the card prompt itself was never seen there ([docs/memcard.md](docs/memcard.md)).
 - **Untested on real hardware:** everything is tested in MAME. The installer disc, its MDEC menu video, and load times for song backgrounds read from the CD haven't been tried on a cabinet.
 - **Screenshots** in this README and the docs show Konami's art from games running in MAME.
 

@@ -563,6 +563,16 @@ def cmd_build(args):
                                      "(tools/patch/defname.py)")
         elif args.default_name is not None:
             raise SystemExit(f"--default-name: {P.name} keeps its default name elsewhere (tools/patch/defname.py)")
+    memcard = getattr(args, "memcard", "auto") or "auto"
+    if memcard == "auto":
+        lib_mc = library.load(ws)
+        memcard = "off" if (lib_mc["add"] or lib_mc["remove"]) else "stock"
+    if memcard == "off":
+        sys.path.insert(0, os.path.join(REPO, "tools", "patch"))
+        import nocard
+        engine = nocard.apply(imgs[0], P.id)
+        report["changed"].append(f"program: memory cards and edit flash card forced off ({engine}; "
+                                 "tools/patch/nocard.py)")
     ck_off = ck_entry["sector"] * SECTOR
     old_ck = bytes(imgs[0][ck_off:ck_off + ck_entry["size"]])
     table_end = TABLE_START + len(table) + 16
@@ -931,6 +941,10 @@ def main():
     b.add_argument("--default-name", metavar="NAME",
                    help="score name given to players who enter none (1-4 characters; EXTREME, MAX, MAX2). "
                         "Default: OMNI when the library differs from stock, otherwise the game's DDR")
+    b.add_argument("--memcard", choices=("auto", "off", "stock"), default="auto",
+                   help="PlayStation memory cards and the edit-data flash card (all engines). auto: forced off "
+                        "when the library adds or removes songs (card saves are indexed by song id), else stock; "
+                        "off: always forced off; stock: the operator setting (tools/patch/nocard.py, docs/memcard.md)")
     b.add_argument("--marvelous", action="store_true",
                    help="MAX2, MAX, 5th: show steps within EXTREME's MARVELOUS window (+-2 ticks) as MARVELOUS "
                         "(tools/patch/marvelous.py)")
