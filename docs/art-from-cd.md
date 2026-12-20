@@ -93,6 +93,13 @@ Under `Source/agents/bgcd/`:
   - The harness needs `DDRS_COIN_AT=260 DDRS_WAIT_SELECT=1 DDRS_START_UNTIL=1e9`, because
     this install takes longer than the profile's fixed timings allow.
 
+- `b-203`: the full omnimix (stock + 203 added songs, 444 backgrounds on the CD), built as a
+  test with `--default-sort new --open-on zipa`. Zip-A Dee-Doo-Dah (id 476) played on LIGHT:
+  the patch read `/MOV/ZIPA_BK.CMT`, the RAM buffer equals the built `zipa_bk.cmt` byte for
+  byte (77,344 bytes), and the stage shows the song's own background (`zipa_play.png`).
+  Harness: `DDRS_COIN_AT=330 DDRS_WAIT_SELECT=1 DDRS_SELECT_DELAY=8 DDRS_START_UNTIL=1e9
+  DDRS_POKE=800f00b0=1@452`.
+
 ## Risks
 
 - The read is synchronous, as the boot code's is, and runs at stage set-up. The stage starts a
