@@ -80,6 +80,9 @@ end
 local right_at = {}
 for v in (os.getenv("DDRS_RIGHT_AT") or ""):gmatch("[^,]+") do table.insert(right_at, tonumber(v)) end
 local dumps = 0
+-- DDRS_FAST_NAV=1: press right every 0.25 s (DDRS_RIGHT_EVERY overrides) so `test --song` reaches songs
+-- deep in a long wheel before the select timer ends; it stops on the frame the target is highlighted.
+local right_every = tonumber(os.getenv("DDRS_RIGHT_EVERY") or (os.getenv("DDRS_FAST_NAV") == "1" and "0.25" or "1.5"))
 emu.register_frame_done(function()
   local t = manager.machine.time:as_double()
   if hold_until > 0 and t < hold_until and not held then test:set_value(1); held = true end
@@ -109,7 +112,7 @@ emu.register_frame_done(function()
       if opts:sub(1, 1) == "H" then start_until = next_start - 0.5 end
       mash_from = opt_t + opt_every * #opts + 12 end
   end
-  if t >= r_from and t < r_until and t >= next_right then press(right, t, 0.12); next_right = t + tonumber(os.getenv("DDRS_RIGHT_EVERY") or "1.5") end
+  if t >= r_from and t < r_until and t >= next_right then press(right, t, 0.12); next_right = t + right_every end
   if t >= mash_from then
     mash_frame = mash_frame + 1
     local v = (mash_frame % 4 < 2) and 1 or 0

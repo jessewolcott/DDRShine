@@ -475,6 +475,16 @@ def cmd_build(args):
         import speed
         speed.apply(imgs[0])
         report["changed"].append("program: Select Option speed x0.25 (TRICK course's code 0; tools/patch/speed.py)")
+    sort = args.default_sort
+    if sort == "auto":
+        lib0 = library.load(ws)
+        sort = "version" if P.clarity and (lib0["add"] or lib0["remove"]) else "new"
+    if sort != "new":
+        if not P.clarity:
+            raise SystemExit(f"--default-sort patches the EXTREME (Clarity) program; not available for {P.name}")
+        import sortdefault
+        sortdefault.apply(imgs[0], sort)
+        report["changed"].append(f"program: Select Music opens in the {sort} sort (tools/patch/sortdefault.py)")
     name = args.default_name
     if name is None:
         lib_now = library.load(ws)
@@ -757,6 +767,10 @@ def main():
                    help="build even if the previews no longer fit the preload cache (for measurements)")
     b.add_argument("--unlocks", choices=("all", "stock"), default="all",
                    help="all: Clarity's everything-unlocked (default); stock: Extreme's play-count unlocks")
+    b.add_argument("--default-sort", choices=["auto", "new", "version", "abc", "bpm", "popular"],
+                   default="auto",
+                   help="the sort Select Music opens in (EXTREME). auto: version when the library adds or "
+                        "removes songs, else the stock 'new songs first' (tools/patch/sortdefault.py)")
     b.add_argument("--default-name", metavar="NAME",
                    help="score name given to players who enter none (1-4 characters; EXTREME, MAX, MAX2). "
                         "Default: OMNI when the library differs from stock, otherwise the game's DDR")
