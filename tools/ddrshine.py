@@ -932,7 +932,7 @@ def main():
                    help="score name given to players who enter none (1-4 characters; EXTREME, MAX, MAX2). "
                         "Default: OMNI when the library differs from stock, otherwise the game's DDR")
     b.add_argument("--marvelous", action="store_true",
-                   help="MAX2, MAX: show steps within EXTREME's MARVELOUS window (+-2 ticks) as MARVELOUS "
+                   help="MAX2, MAX, 5th: show steps within EXTREME's MARVELOUS window (+-2 ticks) as MARVELOUS "
                         "(tools/patch/marvelous.py)")
     b.add_argument("--courses", default="stock", metavar="stock|omni|FILE",
                    help="EXTREME: put MAX2/EuroMIX2 courses into the slots of dropped EXTREME courses (omni = report only; "

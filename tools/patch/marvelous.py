@@ -30,8 +30,9 @@ BASE = 0x80010000
 PROG = 0x80800                       # onboard image offset of BASE
 
 
-def off(addr):
-    return PROG + addr - BASE
+def off(addr, e=None):
+    """Onboard image offset of program address `addr` (5th's game program sits elsewhere: e["base"])."""
+    return (e or {}).get("base", PROG) + addr - BASE
 
 
 # ---------------------------------------------------------------- MIPS encoding
@@ -179,6 +180,47 @@ def stubs_max(a, e):
 def sw(rt, o, rs): return _i(43, rs, rt, o)
 
 
+def stubs_5th(a, e):
+    """5th: as MAX, but the judge's index is s2 and the judged note record s4 (note time +8, hit time
+    +0xa), the stock store after the hook keeps v0 (`sh v0,0xce(s1)`); drawer type s3, width s7,
+    height s6 (18-pixel rows: V = type * 18 - 18)."""
+    u, v, _ = e["sprite"]
+    a.label("judge")
+    a(addiu("v0", "s2", 1))
+    a.br("bne", "s2", "zero", "jback")
+    a(NOP, lh("v1", 8, "s4"), lh("a0", 0xa, "s4"), NOP, subu("v1", "a0", "v1"), addiu("v1", "v1", 2),
+      sltiu("v1", "v1", 5))
+    a.br("beq", "v1", "zero", "jback")
+    a(NOP, addiu("v0", "zero", MARV_TYPE))
+    a.label("jback")
+    a(j(e["judge_back"]), NOP)
+    a.label("draw")
+    a(sll("v0", "s3", 2), addiu("s6", "zero", 0x11), addiu("v1", "zero", MARV_TYPE))
+    a.br("bne", "s3", "v1", "dnorm")
+    a(NOP)
+    a.la_hi("v1", "width")
+    a.lw_lo("s7", "v1", "width")
+    a(j(e["draw_back"]), NOP)
+    a.label("dnorm")
+    a(lui("v1", hi(e["widths"])), addiu("v1", "v1", lo(e["widths"])), addu("v0", "v0", "v1"),
+      lw("s7", 0, "v0"), j(e["draw_back"]), NOP)
+    # submit: replaces sll v0,s3,2 .. addiu a3,a3,-0x12 (v1 = widths; a2/a3 = texture U/V)
+    a.label("submit")
+    a(lw("a0", 0x50, "sp"), lw("t0", 0x24, "sp"), addu("a1", "s5", "zero"), addiu("v0", "zero", MARV_TYPE))
+    a.br("bne", "s3", "v0", "snorm")
+    a(NOP)
+    a.la_hi("v0", "width")
+    a.lw_lo("v0", "v0", "width")
+    a(addiu("a2", "a2", u), addiu("a3", "a3", v - 1), sw("v0", 0x10, "sp"), j(e["submit_back"]), NOP)
+    a.label("snorm")
+    a(sll("v0", "s3", 2), addu("v0", "v0", "v1"), lw("v0", 0, "v0"), NOP, sw("v0", 0x10, "sp"),
+      sll("v0", "s3", 3), addu("v0", "v0", "s3"), sll("v0", "v0", 1), addu("a3", "a3", "v0"),
+      addiu("a3", "a3", -0x12), j(e["submit_back"]), NOP)
+    a.label("width")
+    a(0)
+    return [("draw_hook", "draw", NOP), ("submit_hook", "submit", NOP)]
+
+
 # Per engine: hook addresses and the stock words there. Only engines listed here are supported.
 ENGINES = {
     "max2": {
@@ -205,12 +247,27 @@ ENGINES = {
         "sprite": (36, 50, 70),       # rows 144-239 hold the difficulty badges: the free 70x16 at (36,50)
         "stubs": stubs_max,
     },
+    "5th": {
+        # 5G's game program is at flash 0x60000 (PS-X EXE header there), so it sits at 0x60800.
+        "base": 0x60800,
+        "judge_hook": 0x80080534, "judge_stock": (0xa62200cc, 0x26420001),   # sh v0,0xcc(s1); addiu v0,s2,1
+        "judge_keep": 0xa62200cc, "judge_back": 0x8008053c, "type_off": 0xce, "type_reg": None,
+        "draw_hook": 0x8005b440, "draw_stock": (0x3c038001, 0x2463415c),     # lui v1,0x8001; addiu v1,v1,0x415c
+        "draw_back": 0x8005b458,
+        "submit_hook": 0x8005b6d4, "submit_stock": (0x00131080, 0x00431021),  # sll v0,s3,2; addu v0,v0,v1
+        "submit_back": 0x8005b704,
+        "widths": 0x8001415c,
+        "best_note_sp": None,
+        "cave": 0x8001ebd0, "cave_size": 592,     # the same unused recolour routine
+        "sprite": (0, 219, 128),      # rows 215-239 of gmob_25 are empty (rows are 18 pixels)
+        "stubs": stubs_5th,
+    },
 }
 
 
 def _cave_stock_ok(img, e):
     """The cave must still be the stock routine (not ours, not someone else's patch)."""
-    w = struct.unpack_from("<4I", img, off(e["cave"]))
+    w = struct.unpack_from("<4I", img, off(e["cave"], e))
     return w[0] == 0x27bdfd78            # addiu sp,sp,-0x288: the recolour routine's prologue
 
 
@@ -236,7 +293,7 @@ def _hooks(e):
 def find_engine(img):
     for mix, e in ENGINES.items():
         names = _hooks(e)
-        cur = {n: struct.unpack_from("<2I", img, off(e[n + "_hook"])) for n in names}
+        cur = {n: struct.unpack_from("<2I", img, off(e[n + "_hook"], e)) for n in names}
         if all(cur[n] == e[n + "_stock"] for n in names) and _cave_stock_ok(img, e):
             return mix, "stock"
         if all(cur[n][0] >> 26 == 2 and (((cur[n][0] & 0x3ffffff) << 2) | 0x80000000) - e["cave"] in
@@ -251,10 +308,10 @@ def apply(img, width):
         raise ValueError(f"marvelous: no supported stock engine found ({st})")
     e = ENGINES[mix]
     hooks, judge, words = code(e, width)
-    struct.pack_into(f"<{len(words)}I", img, off(e["cave"]), *words)
-    struct.pack_into("<2I", img, off(e["judge_hook"]), j(judge), e["judge_keep"])
+    struct.pack_into(f"<{len(words)}I", img, off(e["cave"], e), *words)
+    struct.pack_into("<2I", img, off(e["judge_hook"], e), j(judge), e["judge_keep"])
     for key, addr, delay in hooks:
-        struct.pack_into("<2I", img, off(e[key]), j(addr), delay)
+        struct.pack_into("<2I", img, off(e[key], e), j(addr), delay)
     return mix
 
 

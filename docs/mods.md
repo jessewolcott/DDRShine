@@ -214,14 +214,14 @@ small patch gives it. EXTREME (or EXTREME PRO) is the engine that has it.
 
 ## Marvelous on older engines (`build --marvelous`)
 
-`tools/patch/marvelous.py` adds MARVELOUS as a **display** judgment to MAX2 and MAX (both
-verified in MAME: the attract demo shows MARVELOUS!! next to PERFECT and GREAT, below).
+`tools/patch/marvelous.py` adds MARVELOUS as a **display** judgment to MAX2, MAX and 5th
+(all verified in MAME: the attract demo shows MARVELOUS!! next to PERFECT and GREAT, below).
 
 | | EXTREME | MAX2 | MAX | 5th |
 |---|---|---|---|---|
-| Window tables (early, late; 1/120 s ticks) | `0x800155b8` / `0x800155d4`: -2/+2, -4/+4, -13/+11, -19/+17, -23/+27 | `0x800155dc` / `0x800155f4`: the same without the first tier | `0x800154b4` / `0x800154cc`: same as MAX2 | `0x800e53cc`: PERFECT -5/+5, then as MAX2 |
-| Judgment shown | player +0xe2 = index + 1 (1 MARVELOUS) | player +0xda = index + 1 (1 PERFECT); judge `0x800748fc` | player +0xce; judge `0x8007124c` | not traced (see below) |
-| Judgment sprite | row `(type-1)*16` of `gpct/dance/gmob_25`, width table | same; widths `0x80013d1c`, drawer `0x8004f928` | same; widths `0x80013c8c`, drawer `0x8004f6b0` | |
+| Window tables (early, late; 1/120 s ticks) | `0x800155b8` / `0x800155d4`: -2/+2, -4/+4, -13/+11, -19/+17, -23/+27 | `0x800155dc` / `0x800155f4`: the same without the first tier | `0x800154b4` / `0x800154cc`: same as MAX2 | `0x800158e0`: same as MAX2 |
+| Judgment shown | player +0xe2 = index + 1 (1 MARVELOUS) | player +0xda = index + 1 (1 PERFECT); judge `0x800748fc` | player +0xce; judge `0x8007124c` | player +0xce; judge `0x80080534` (index s2, note s4) |
+| Judgment sprite | row `(type-1)*16` of `gpct/dance/gmob_25`, width table | same; widths `0x80013d1c`, drawer `0x8004f928` | same; widths `0x80013c8c`, drawer `0x8004f6b0` | 18-pixel rows of `gmob_25`; widths `0x8001415c`, drawer `0x8005b2f0` |
 
 What the patch does on MAX2:
 
@@ -250,18 +250,24 @@ What differs on MAX (`0x80021e88`, the same unused recolour routine; three hooks
 
 ![MAX MARVELOUS](images/marvelous-max-1.png)
 
+What differs on 5th (`0x8001ebd0`, the same unused routine; three hooks as on MAX):
+
+* **Where the program is.** `5G` holds two programs. The game is the `PS-X EXE` at flash
+  `0x60000` (loaded at `0x80010000`, so address A is at offset `0x60800 + A - 0x80010000`, not
+  `0x80800` as on MAX/MAX2). A second, headerless program at `0x150800` has a similar judge with
+  a PERFECT window of -5..+5; it isn't the one the game runs (patching it changed nothing in MAME).
+* **Judge:** the index is s2 and the judged note record s4 (note time +8, hit time +0xa). The
+  demo's judgments come from a separate random path (`0x8007f800`) but reach the same store.
+* **Sprite:** judgment rows are 18 pixels (`V = type * 18 - 18`, height 17); rows 215-239 of
+  `gmob_25` are empty, so the full 96-pixel sprite goes at (0, 219).
+
+![5th MARVELOUS](images/marvelous-5th-1.png)
+
 Not done:
 
-* **Results screen and score:** MAX2 counts MARVELOUS steps as PERFECT. A MARVELOUS results row
+* **Results screen and score:** all three engines count MARVELOUS steps as PERFECT. A MARVELOUS results row
   needs a new counter (the per-player struct has no room), a row in `rslob_25`/`orsob_25` and the
   row code: the full port in "What a Marvelous port to MAX2 would take" above.
-* **5th:** blocked on finding its program. `5G` is not laid out like MAX/MAX2 (`PS-X EXE` at
-  `0x80000`, loaded at `0x80010000`): its only EXE header is at offset `0x24`, a `0x5c000`-byte
-  loader for `0x80300000`. The game program is loaded from somewhere else (another flash file
-  or the CD), so the "window table" above is only a byte pattern at flash offset `0x155bcc`
-  (int32 -5,-13,-19,-23 / 5,11,17,27). Nothing in the bytes at `0x80800` refers to it,
-  directly, by `lui` pair or `gp` (`0x800dee10`). Next step: find the loader's target file, then
-  the judge, as for MAX.
 
 ## Select Music sorts (`build --default-sort`)
 
