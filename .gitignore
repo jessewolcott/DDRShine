@@ -1,2 +1,19 @@
+# DDRShine is an engine: only the tools, the app and the docs are tracked.
+# Nothing made from Konami's data goes in git: no disc images, flash images,
+# extracted files, builds or discs. Bring your own (see README.md).
+
+# Data folder: your disc images, the extracted game, builds, saved builds,
+# discs, MAME runs and the downloaded MIPS toolchain.
 /Source/
+
+# Disc and flash images, wherever they end up
+*.iso
+*.chd
+*.cue
+*.img
+*.bin
+
+# Python / Node
 __pycache__/
+*.pyc
+node_modules/
