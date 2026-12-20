@@ -76,7 +76,12 @@ Under `Source/agents/bgcd/`:
     sectors on the disc.
   - Play went on with no hitch.
 - `b-big`: stock + 134 omnimix songs, `--songcap 505 --art-cd all`, with 375 backgrounds on the CD.
-  The play test of an added song (cott) is described below.
+  - It installs and boots. The attract demo loads `/MOV/IDOI_BK.CMT` from the CD (RAM dump
+    `ram_0011`, first run) and shows its background.
+  - Select Music opens with the big list and plays two stages to the result screen, then game
+    over, with no hang (`sheet.png`; those were BEGINNER stages, which don't use `_bk`).
+  - The harness needs `DDRS_COIN_AT=260 DDRS_WAIT_SELECT=1 DDRS_START_UNTIL=1e9`, because
+    this install takes longer than the profile's fixed timings allow.
 
 ## Risks
 
@@ -84,4 +89,6 @@ Under `Source/agents/bgcd/`:
   few frames later than it would from flash.
 - Real hardware's drive is slower than MAME's, but it's the same path the game uses for movies
   and audio.
+- No added song has been played on LIGHT or above in MAME: their `_bk` is checked only by the
+  same code path, as stock songs and the demo were.
 - `FUN_8001e79c` was judged unreachable by static checks plus MAME runs, not by a full trace.
