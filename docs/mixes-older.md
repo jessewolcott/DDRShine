@@ -12,8 +12,8 @@ the mix export format (`docs/mix-export.md`), ready for `library add-mix`:
 
 ```
 python tools/mixes/older.py list   --mix 3rdplus
-python tools/mixes/older.py export --mix 3rdplus 3rdkorea euromix1 solo2000   # -> Source/agents/oldmix/export
-python tools/mixes/older_check.py Source/agents/oldmix/export                 # decode, length and sync check
+python tools/mixes/older.py export --mix 3rdplus 3rdkorea euromix1 solo2000   # -> Source/exports
+python tools/mixes/older_check.py Source/exports                           # decode, length and sync check
 ```
 
 Identification comes from the programs' strings (`3rdMIX`, `KOREAN MUSICS A..D`, `GN894EAA`,
