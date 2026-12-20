@@ -127,6 +127,10 @@ emu.register_frame_done(function()
     opt_i = opt_i + 1; opt_t = t + opt_every; nextshot = math.min(nextshot, t + opt_every * 0.7)
   end
   while #right_at > 0 and t >= right_at[1] do press(right, t, 0.12); table.remove(right_at, 1) end
+  for _, k in ipairs(pokes) do
+    if not k[4] and t >= k[3] then manager.machine.devices[":maincpu"].spaces["program"]:write_u8(k[1], k[2]); k[4] = true
+      print(string.format("ddrshine: poke %08x = %02x at %.1f s", k[1], k[2], t)) end
+  end
   while #taps > 0 and t >= taps[1] do press(arrows[2], t, 0.06); table.remove(taps, 1) end
   if play_base then
     while ni <= #notes and t >= play_base + notes[ni][1] do
