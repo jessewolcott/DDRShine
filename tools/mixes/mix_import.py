@@ -421,7 +421,8 @@ def limits(ws, lib, max_songs=MAX_SONGS):
         if os.path.isdir(b):
             used += song_flash_bytes(b)
     return dict(songs=max_songs - n_songs,
-                files=min(FILE_LIMIT, FILE_TABLE_MAX - 1) - len(man["files"]) - FILES_PER_SONG * len(lib["add"]),
+                files=min(FILE_LIMIT, FILE_TABLE_MAX - 1) - len(man["files"]) - FILES_PER_SONG * len(lib["add"])
+                + FILES_PER_SONG * sum(1 for c in lib["remove"] if library.stock_mdb(ws).find(c)),   # build drops them
                 card=CARD_BYTES - card_end - used)
 
 

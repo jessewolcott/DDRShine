@@ -1,0 +1,221 @@
+"""Theme catalogue: every mix's UI textures, and mapping one mix's theme onto another engine.
+
+Each mix binds its UI textures through a 48-byte-record table: data/tex/rembind.bin (4thMIX
+PLUS and later) or data/all/texbind.bin (3rd-era mixes); every name N is the flash file
+data/N.cmt (an LZ-compressed PlayStation TIM). Mixes of one engine family share names: MAX2
+has 122 of Extreme's 151 (109 the same size), MAX 109, EuroMIX 2 88, 5th 60, 4th PLUS 35;
+3rd-era mixes use their own names (pctpanim/..., pct256/...) and share none.
+
+  python tools/mixes/themes.py export MIX [--out Source/themes]   a mix's textures as PNGs
+  python tools/mixes/themes.py export-all                         every mix on the DVD
+  python tools/mixes/themes.py map MIX|DIR --workspace WS --out DIR  a theme folder for WS's engine
+  python tools/mixes/themes.py coverage MIX --workspace WS        what maps, per screen
+
+`build --theme MIX` (or a folder made by `export`) maps the theme onto the workspace's engine at
+build time: every engine texture with a same-name, same-size texture in the source theme takes
+the source's pixels (reduced to the engine texture's colour count if needed); the rest stay
+the engine's own. Multi-palette textures (fonts, hold arrows) are mapped only when the palette
+counts match.
+"""
+import argparse
+import json
+import os
+import shutil
+import struct
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, ".."))
+sys.path.insert(0, os.path.join(HERE, "..", "disc"))
+
+import mixprofile  # noqa: E402
+import theme  # noqa: E402
+
+THEMES = os.environ.get("DDRSHINE_THEMES") or os.path.join(mixprofile.SOURCE, "themes")
+BINDS = ("data/tex/rembind.bin", "data/all/texbind.bin")
+
+
+def _png(t, path):
+    from PIL import Image
+    if t["bpp"] == 2:
+        px = [theme.to_rgba(c) for c in struct.unpack_from(f"<{t['width'] * t['h']}H", t["pix"])]
+    else:
+        pal0 = theme.palettes(t)[0]
+        px = [theme.to_rgba(pal0[i]) for i in theme.indices(t)]
+    im = Image.new("RGBA", (t["width"], t["h"]))
+    im.putdata(px)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    im.save(path)
+
+
+def export_mix(mix, out_root=THEMES, log=print):
+    """PNGs of a mix's UI textures straight from the DVD's flash images (no workspace needed)."""
+    import superdisc
+    m = superdisc.Mix(mix)
+    bind = next((b for b in BINDS if m.has(b)), None)
+    if bind is None:
+        raise SystemExit(f"{mix}: no texture bind table (rembind/texbind)")
+    out = os.path.join(out_root, mix)
+    os.makedirs(out, exist_ok=True)
+    index, missing = {}, []
+    for tid, x, y, w, h, depth, name in theme.bind_table(m.read(bind)):
+        path = next((p for p in (f"data/{name}.cmt", f"data/{name}.tim") if m.has(p)), None)
+        if path is None:
+            missing.append(name)
+            continue
+        try:
+            t = theme.parse_tim(m.read(path))
+        except Exception as e:  # noqa: BLE001
+            missing.append(f"{name} ({type(e).__name__})")
+            continue
+        _png(t, os.path.join(out, name + ".png"))
+        rec = {"file": name + ".png", "id": tid, "vram": [x, y, w, h], "bpp": [4, 8, 16][t["bpp"]],
+               "size": [t["width"], t["h"]]}
+        if t["clut"] and len(theme.palettes(t)) > 1:
+            from PIL import Image
+            pals = theme.palettes(t)
+            sw = Image.new("RGBA", (len(pals[0]), len(pals)))
+            sw.putdata([theme.to_rgba(c) for p in pals for c in p])
+            sw.save(os.path.join(out, name + ".palettes.png"))
+            rec["palettes"] = len(pals)
+        index[name] = rec
+    json.dump({"source": "mix", "mix": mix, "mix_name": superdisc.MIXES[mix]["name"], "bind": bind,
+               "textures": index, "unreadable": missing},
+              open(os.path.join(out, "theme.json"), "w"), indent=1)
+    log(f"{mix}: {len(index)} textures -> {out}" + (f" ({len(missing)} unreadable)" if missing else ""))
+    return out
+
+
+def source_dir(arg):
+    """A theme argument (mix id or folder) as a folder with a mix theme.json."""
+    if os.path.isdir(arg):
+        return arg
+    d = os.path.join(THEMES, arg)
+    if not os.path.isfile(os.path.join(d, "theme.json")):
+        export_mix(arg)
+    return d
+
+
+def is_engine_theme(d):
+    """A folder from `theme.py export` (edited PNGs over the engine's own stock export)."""
+    p = os.path.join(d, "theme.json")
+    return os.path.isfile(p) and json.load(open(p)).get("source") == "stock"
+
+
+def screen(name):
+    parts = name.split("/")
+    return "/".join(parts[:2]) if len(parts) > 2 else parts[0]
+
+
+def map_theme(src, ws, out, log=print):
+    """Make `out` an engine theme folder for ws (theme.py format) carrying src's textures where
+    they fit. Returns the coverage report (also written to out/coverage.json)."""
+    src = source_dir(src)
+    sj = json.load(open(os.path.join(src, "theme.json")))
+    if sj.get("source") == "stock":
+        raise SystemExit(f"{src} is already an engine theme folder: give it to build --theme directly")
+    if os.path.isdir(out):
+        shutil.rmtree(out)
+    eng = theme.export(ws, out)
+    stex = sj["textures"]
+    cov, mapped, skipped = {}, [], []
+    for name, rec in eng.items():
+        sc = cov.setdefault(screen(name), {"textures": 0, "mapped": 0})
+        sc["textures"] += 1
+        s = stex.get(name)
+        if s is None:
+            continue
+        if tuple(s["size"]) != tuple(rec["size"]):
+            skipped.append(f"{name}: size {s['size']} vs {rec['size']}")
+            continue
+        if rec.get("palettes") or s.get("palettes"):
+            if rec.get("palettes") != s.get("palettes"):
+                skipped.append(f"{name}: palettes {s.get('palettes')} vs {rec.get('palettes')}")
+                continue
+        png = os.path.join(out, rec["file"])
+        stock_tim = open(os.path.join(ws, "files", rec["flash"]), "rb").read()
+        shutil.copyfile(os.path.join(src, s["file"]), png)
+        if rec.get("palettes"):
+            shutil.copyfile(os.path.join(src, name + ".palettes.png"), os.path.join(out, name + ".palettes.png"))
+        try:
+            try:
+                theme.encode(png, stock_tim, os.path.join(out, name + ".palettes.png") if rec.get("palettes") else None)
+            except theme.ThemeError:
+                if rec.get("palettes"):
+                    raise
+                theme.fit(png, stock_tim)          # too many colours for the engine's texture
+                theme.encode(png, stock_tim)
+        except Exception as e:  # noqa: BLE001
+            skipped.append(f"{name}: {e}")
+            _restore(ws, out, name, rec)               # put the engine's own back
+            continue
+        mapped.append(name)
+        sc["mapped"] += 1
+    report = {"source": src, "mix": sj.get("mix"), "engine": mixprofile.CURRENT.id,
+              "engine_textures": len(eng), "source_textures": len(stex), "mapped": len(mapped),
+              "screens": cov, "skipped": skipped, "mapped_names": mapped}
+    json.dump(report, open(os.path.join(out, "coverage.json"), "w"), indent=1)
+    log(f"theme {sj.get('mix') or src} on {mixprofile.CURRENT.id}: {len(mapped)}/{len(eng)} textures mapped, "
+        f"{len(skipped)} same-name textures skipped")
+    return report
+
+
+def _restore(ws, out, name, rec):
+    t = theme.parse_tim(open(os.path.join(ws, "files", rec["flash"]), "rb").read())
+    _png(t, os.path.join(out, rec["file"]))
+    if rec.get("palettes"):
+        from PIL import Image
+        pals = theme.palettes(t)
+        sw = Image.new("RGBA", (len(pals[0]), len(pals)))
+        sw.putdata([theme.to_rgba(c) for p in pals for c in p])
+        sw.save(os.path.join(out, name + ".palettes.png"))
+
+
+def for_build(arg, ws, build_out, log=print):
+    """build --theme ARG: an engine theme folder as is, or a mix id / mix theme folder mapped
+    onto the workspace's engine into <build_out>/theme-mapped."""
+    if os.path.isdir(arg) and is_engine_theme(arg):
+        return arg
+    out = os.path.join(build_out, "theme-mapped")
+    map_theme(arg, ws, out, log)
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    e = sub.add_parser("export")
+    e.add_argument("mix")
+    e.add_argument("--out", default=THEMES)
+    ea = sub.add_parser("export-all")
+    ea.add_argument("--out", default=THEMES)
+    for name in ("map", "coverage"):
+        sp = sub.add_parser(name)
+        sp.add_argument("theme")
+        sp.add_argument("--workspace", required=True)
+        sp.add_argument("--out")
+    a = ap.parse_args()
+    if a.cmd == "export":
+        export_mix(a.mix, a.out)
+    elif a.cmd == "export-all":
+        import superdisc
+        for mix, info in superdisc.MIXES.items():
+            if mix in ("extreme0",):
+                continue
+            try:
+                export_mix(mix, a.out)
+            except (SystemExit, Exception) as err:  # noqa: BLE001
+                print(f"{mix}: {err}")
+    else:
+        mixprofile.activate(mixprofile.for_workspace(a.workspace))
+        out = a.out or os.path.join(THEMES, ".mapped", f"{os.path.basename(a.theme.rstrip('/'))}-on-"
+                                                       f"{mixprofile.CURRENT.id}")
+        rep = map_theme(a.theme, a.workspace, out)
+        if a.cmd == "coverage":
+            for sc, v in sorted(rep["screens"].items()):
+                print(f"  {sc:24} {v['mapped']:3}/{v['textures']}")
+
+
+if __name__ == "__main__":
+    main()
