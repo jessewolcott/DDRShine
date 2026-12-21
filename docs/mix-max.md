@@ -62,6 +62,14 @@ Verified in MAME (`Source/agents/maxcap/b60/boot_sheet.png`): 42 stock + 18 MAX2
 
 New songs use LOVIN' YOU as their template and get flags 0x40018. The first try used CANDY, whose low flag byte includes the hidden bit 0x80, so the new song never appeared on the wheel.
 
+## Attract demo
+
+The attract demo plays one of seven songs picked at random from a pointer table at `0x80010b58`
+(roov, nori, then, wwwb, twil, byeb, witc; `FUN_800258ac`, `rand() % 7`, scene `0x800d9758` = `0x25`).
+A demo pick whose song the library removed is a NULL song: the screen stays black with FREE PLAY.
+The build writes a kept song over each removed code (`library.DEMO_TABLES`), repeating kept songs when
+there are fewer of them than removed slots; `ddrmax300` (MAX 300 only) points all seven at `maxx`.
+
 ## Verified (MAME, 2026-12-19)
 
 | Build | Result | Evidence (`Source/agents/fivemix/`) |

@@ -152,13 +152,30 @@ Earlier (2026-12-20, contact-sheet review): Run on 2026-12-20 against `main` plu
 | `omni-max2-155` | MAX2 omnimix: 155 songs (the most verified) | 155 | yes | yes | - | yes | yes | yes | PASS | EuroMIX 2 songs (BE TOGETHER, BUMBLE BEE, butterfly) on MAX2's wheel; ABSOLUTE CLEARED, 2nd stage played; OMNI rankings |  |
 | `omni-max` | MAX filled to 119 songs | 119 | yes | yes | - | yes | yes | **NO** | PASS | MAX2 and 5thMIX songs on MAX's wheel; LOVIN' YOU played |  |
 | `restore-extreme-from-max2` | EXTREME engine with MAX2's stock song list | 135 | yes | yes | - | yes | yes | **NO** | PASS | version folders (DDR 1st..MAX2); a stage played |  |
-| `restore-max2-from-extreme` | MAX2 engine with EXTREME's stock song list (to its cap) | 105 | yes | yes | - | yes | yes | **NO** | PASS | a stage played |  |
+| `restore-max2-from-extreme` | MAX2 engine with EXTREME's stock song list (to its cap) | 105 | yes | yes | - | yes | yes | yes | PASS | rerun 2026-12-21 after the attract-demo fix (below): ABSOLUTE played, stage ended; 3 runs in a row |  |
 | `restore-extreme-from-5th` | EXTREME engine with 5thMIX's stock song list | 122 | yes | yes | - | yes | yes | **NO** | PASS | a stage played |  |
 | `swap-5th` | 5thMIX song swap: one stock song out, one MAX song in | 122 | yes | yes | - | yes | yes | yes | PASS | MAX 300 on 5thMIX's wheel and played | youn out, maxx in |
 | `swap-4thplus` | 4thMIX PLUS song swap: one stock song out, one MAX song in | 150 | yes | yes | - | yes | yes | yes | PASS | a stage played | youn out, cand in |
 | `opt-extreme-speed-sort` | EXTREME, x0.25 speed menu + abc default sort | 241 | yes | yes | - | yes | **NO** | **NO** | PASS | Select Music opens in ABC sort; a song played to the Result screen |  |
 
 ### Bugs the battery found (fixed)
+
+- **MAX2 hung in the attract demo when the library dropped a demo song.** MAX2's attract plays one
+  of five songs from a table at `0x80010b00` (tran, long, secr, waka, thew). The library patch only
+  replaced removed demo songs on EXTREME (its table is at `0x80010b04`), so a MAX2 build without
+  `tran` or `thew` (`restore-max2-from-extreme` drops both) loaded a NULL song: the scene variable
+  stuck at `0x25` and the screen stayed black with FREE PLAY for the rest of the run, before any
+  coin. Whether a run hit it depended on boot timing (a faster boot reaches the demo before the
+  title loop), which is why it looked intermittent. `library.DEMO_TABLES` now holds both engines'
+  tables and the build writes a kept song over each removed one (`tran -> teng, thew -> abso` here).
+  MAX has the same thing with seven songs at `0x80010b58` (roov, nori, then, wwwb, twil, byeb, witc):
+  `FUN_800258ac` copies the seven pointers to the stack, picks `rand() % 7` (multiply by `0x24924925`)
+  and sets the scene to `0x25`. It is in `DEMO_TABLES` too. 5thMIX and 4thMIX PLUS have no such table
+  (no run of pointers to song codes in their programs). When a build keeps fewer songs than the
+  removed demo slots, the slots repeat the kept songs (`ddrmax300`, MAX 300 only: all seven -> `maxx`).
+  Verified 2026-12-21: rebuilt `ddrmax300` booted 500 s with no input
+  (`Source/agents/maxdemo/b-max300/boot_sheet.png`); the scene went title loop -> demo `0x25` -> `0x27`
+  -> rankings three times, each demo playing MAX 300. `stock-max` and `omni-max` rerun: PASS.
 
 - **Filling MAX or MAX2 overflowed the I/O board's preload cache.** An added song's preview is
   meant to stream (mp3_tab priority `0xFF`), but on engines other than EXTREME the importer
