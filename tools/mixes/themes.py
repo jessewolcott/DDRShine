@@ -33,6 +33,7 @@ sys.path.insert(0, os.path.join(HERE, "..", "disc"))
 
 import mixprofile  # noqa: E402
 import theme  # noqa: E402
+import theme_rects  # noqa: E402
 
 THEMES = os.environ.get("DDRSHINE_THEMES") or os.path.join(mixprofile.SOURCE, "themes")
 BINDS = ("data/tex/rembind.bin", "data/all/texbind.bin")
@@ -125,12 +126,30 @@ def map_theme(src, ws, out, log=print):
     for name, rec in eng.items():
         sc = cov.setdefault(screen(name), {"textures": 0, "mapped": 0})
         sc["textures"] += 1
+        if theme_rects.keep_own(mixprofile.CURRENT.id, name, sj.get("mix")):
+            skipped.append(f"{name}: laid out differently (theme_rects.KEEP_OWN)")
+            continue
+        pairs = theme_rects.lookup(mixprofile.CURRENT.id, name, sj.get("mix"))
+        if pairs is not None:                       # an atlas laid out differently: sprite by sprite
+            png = os.path.join(out, rec["file"])
+            theme_rects.compose(png, src, name, pairs).save(png)
+            if _encode_or_restore(ws, out, name, rec, skipped):
+                mapped.append(name)
+                renamed.append(f"{name}: {len(pairs)} sprite rectangles")
+                sc["mapped"] += 1
+            continue
         sname = counterpart(name, stex)
         s = stex.get(sname) if sname else None
         if s is None:
             if name in BLANK_UNMAPPED and _blank(ws, out, name, rec):
                 mapped.append(name)
                 sc["mapped"] += 1
+            elif (mixprofile.CURRENT.id, name) in theme_rects.NEUTRAL:
+                png = os.path.join(out, rec["file"])
+                theme_rects.neutral(png).save(png)
+                if _encode_or_restore(ws, out, name, rec, skipped):
+                    mapped.append(name)
+                    sc["mapped"] += 1
             continue
         scale = tuple(s["size"]) != tuple(rec["size"])
         if scale and not resizable(name, s, rec):
@@ -167,6 +186,19 @@ def map_theme(src, ws, out, log=print):
         if sname != name:
             renamed.append(f"{sname} -> {name}")
         sc["mapped"] += 1
+    for (eng_id, name), rects in theme_rects.BLANK_RECTS.items():
+        rec = eng.get(name)
+        if eng_id != mixprofile.CURRENT.id or rec is None:
+            continue
+        from PIL import Image
+        png = os.path.join(out, rec["file"])
+        im = Image.open(png).convert("RGBA")
+        for r in rects:
+            im.paste((0, 0, 0, 0), r)
+        im.save(png)
+        if _encode_or_restore(ws, out, name, rec, skipped) and name not in mapped:
+            mapped.append(name)
+            cov[screen(name)]["mapped"] += 1
     report = {"source": src, "mix": sj.get("mix"), "engine": mixprofile.CURRENT.id,
               "engine_textures": len(eng), "source_textures": len(stex), "mapped": len(mapped),
               "screens": cov, "skipped": skipped, "mapped_names": mapped, "resized": resized,
@@ -189,6 +221,24 @@ HAND_MAP = {
 # fully transparent (the themed background shows through) when a theme is mapped. EXTREME's lime
 # header stripe under the Select Music title bar (slashes and all) is one.
 BLANK_UNMAPPED = {"gpct/select/selb2_16"}
+
+
+def _encode_or_restore(ws, out, name, rec, skipped):
+    """Check a composed single-palette picture encodes (fitting its colours if needed); on failure
+    put the engine's own back."""
+    png = os.path.join(out, rec["file"])
+    stock_tim = open(os.path.join(ws, "files", rec["flash"]), "rb").read()
+    try:
+        try:
+            theme.encode(png, stock_tim)
+        except theme.ThemeError:
+            theme.fit(png, stock_tim)
+            theme.encode(png, stock_tim)
+        return True
+    except Exception as e:  # noqa: BLE001
+        skipped.append(f"{name}: {e}")
+        _restore(ws, out, name, rec)
+        return False
 
 
 def _blank(ws, out, name, rec):
