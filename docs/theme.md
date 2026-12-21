@@ -162,7 +162,7 @@ Lime header stripe (2026-12-20, `Source/agents/greenbar`): EXTREME draws `gpct/s
 (640×16, lime with white slashes) under the Select Music title bar. MAX2, MAX and 5th have no such
 texture, so themed builds kept it. `themes.BLANK_UNMAPPED` now writes engine-only decorations like
 this one fully transparent when a theme is mapped (the themed background shows through); unthemed
-EXTREME builds are untouched. The small "2P" tag at its left edge is a separate texture and stays.
+EXTREME builds are untouched. The small tag at its left edge (EXTREME's 1P cell of `mslic_25`, MAX/MAX2's "2P" there) is now cleared too.
 Checked on the battery sheets for theme-extreme+max2/max/5th: no other screen draws it.
 
 ![EXTREME engine, MAX2 theme: lime stripe before and after](images/greenbar-extreme-max2-select.png)
@@ -184,7 +184,7 @@ Remaining:
 ## Theme swap gallery
 
 Every theme swap checked in MAME, one screen per column, from current-code battery runs
-(`Source/agents/greenbar`, `themefit`, `uicheck`; those run folders were cleaned up on 2026-12-20, and the images here are what was kept). All shots are 640×480: 320×240 frames are
+(`Source/agents/themefix/a2` for the shots refreshed after the sprite-rectangle fixes; older ones from `greenbar`, `themefit`, `uicheck`). All shots are 640×480: 320×240 frames are
 doubled nearest-neighbour. A dash means the battery's path doesn't reach that screen on that engine.
 
 | Engine | Theme | Title | Select Difficulty / Character / Genre | Select Music | Gameplay | Result / Ranking |
@@ -199,15 +199,51 @@ doubled nearest-neighbour. A dash means the battery's path doesn't reach that sc
 
 More screens: MAX + EXTREME [Select Style](images/theme-max-extreme-style.png); 5thMIX + EXTREME [How to Play](images/theme-5th-extreme-howto.png), [Select Style](images/theme-5th-extreme-style.png).
 
-Seen in the gallery (not fixed yet):
+Sprite-rectangle fixes (2026-12-20, `tools/mixes/theme_rects.py`, `tools/battery.py --root
+Source/agents/themefix/a2`, all seven theme cases). Atlases that keep their name and size but
+move their sprites are now mapped sprite by sprite (`RECTS`), kept as the engine's own when no
+table exists (`KEEP_OWN`), drawn dark grey when the theme has no counterpart and EXTREME's white
+clashes (`NEUTRAL`), or have single sprites cleared (`BLANK_RECTS`). See `docs/builder.md` "Themes".
 
-- EXTREME + MAX2: the result groove panel is EXTREME's white panel, and the rank label above it overlaps.
-- EXTREME + MAX: same white groove panel with overlapping labels above it; the Result header shows a stray fragment before "Result"; the "No" rank row shows empty yellow boxes.
-- EXTREME + 5thMIX: same white groove panel; the "INTERNET RANKING" panel and the MAX COMBO row are cut off; the rank row shows stray sprites.
-- MAX2 + EXTREME and MAX + EXTREME: Select Music's option row (DARK…) and the radar captions sit where MAX2/MAX put them.
-- MAX + EXTREME: Select Difficulty's cards overlap their captions; the Best Ranking header is clipped at the top and keeps the DDR name; Select Style's background has a streak of noise.
-- 5thMIX + EXTREME: the song wheel has green/yellow stripes over the 5th bars; Best Ranking's left column is garbled; How to Play uses EXTREME's tiled background while the rest stays 5th's. The title is still 5th's Dancemania card.
-- 4thMIX PLUS + EXTREME: only the title is EXTREME's; every other screen is 4th Plus's.
+| Was | Fix |
+|---|---|
+| EXTREME + MAX2/MAX/5th Result: wrong judgment labels, stray sprites, "No" row of empty boxes, INTERNET RANKING panel cut off, SINGLE/BONUS where EXTREME has MAX COMBO | `rslob_25` mapped sprite by sprite (PERFECT..O.K., SCORE, MAX COMBO, DOUBLE, No Data, gauge bars, the three digit sets cell by cell); MARVELOUS, FAST, SLOW stay EXTREME's |
+| EXTREME + MAX2 white groove panel, rank label overlapping | MAX2's 1P and 2P panels (`rslw1_16`, `rslw2_16`) put into the two halves of EXTREME's stacked panel |
+| EXTREME + MAX/5th white groove panel | no counterpart: drawn dark grey (`NEUTRAL`) |
+| EXTREME + MAX header fragment before "Select Music" | `selob_25` title rows moved from MAX's x 48 to EXTREME's x 64 |
+| "2P" tag on the blanked lime Select Music strip | the 1P-tag cell of `mslic_25` cleared on themed EXTREME builds |
+| 5th + EXTREME green/yellow stripes over the wheel, garbled difficulty box | `mslob_25` keeps 5th's own |
+| 5th + EXTREME Best Ranking garbled left column | `scrob_25` keeps 5th's own |
+| 5th + EXTREME gameplay: "FreeZe" in the stage-tag spot, score read "0 10 10 10" | `gmob_25` keeps 5th's own; `mfrm_25` score digits mapped cell by cell (16 px cells from EXTREME's 10 px) |
+| MAX + EXTREME Select Difficulty cards over their captions | `dslob_25`, `dstxt_25` keep MAX's own (also MAX2, and EXTREME from either) |
+| MAX + EXTREME Best Ranking header clipped, DDR name | `scrob_25` keeps MAX's own |
+| MAX2 + EXTREME option row "DARK DARK DARK…", radar captions overlapping | `mslic_25` mini option labels mapped cell by cell (MAX2's empty slot stays), `mstxt_25` captions re-pitched 28 → 24 px |
+
+![EXTREME engine, MAX2 theme: Result](images/themefix-extreme-max2-result.png)
+![EXTREME engine, MAX theme: Result](images/themefix-extreme-max-result.png)
+![EXTREME engine, 5thMIX theme: Result](images/themefix-extreme-5th-result.png)
+![EXTREME engine, MAX theme: Select Music](images/themefix-extreme-max-select.png)
+![MAX2 engine, EXTREME theme: Select Music](images/themefix-max2-extreme-select.png)
+![MAX engine, EXTREME theme: Select Difficulty](images/themefix-max-extreme-difficulty.png)
+![MAX engine, EXTREME theme: Best Ranking](images/themefix-max-extreme-ranking.png)
+![5thMIX engine, EXTREME theme: Select Music](images/themefix-5th-extreme-select.png)
+![5thMIX engine, EXTREME theme: Best Ranking](images/themefix-5th-extreme-ranking.png)
+![5thMIX engine, EXTREME theme: gameplay](images/themefix-5th-extreme-gameplay.png)
+
+Checked and not theme bugs:
+
+- MAX + EXTREME Select Style "noise streak": stock MAX shows the same wave-sliced dancer mid-animation (`Source/agents/battery/stock-max`).
+- 4thMIX PLUS + EXTREME score `0000000888`: stock 4th PLUS shows the same in the same run (`stock-4thplus`).
+- 5thMIX + EXTREME "title still 5th's": the frame is 5th's Dancemania/intercord credit card, not the title; `title_25` is mapped. The battery never captures 5th's title logo itself.
+
+Still open:
+
+- EXTREME + MAX Result/Select header: a small "?" box left of the title remains (not from `selob_25`'s icon cells; source texture not found yet).
+- MARVELOUS, FAST, SLOW, "No Data" and DATA/1P on EXTREME's Result stay EXTREME-styled (the other mixes have no such sprites).
+- MAX + EXTREME Best Ranking: MAX's own "BEST RANKING" header sprite sits over the title painted into EXTREME's background (`scrbk_16`).
+- MAX2/MAX + EXTREME: radar captions sit where MAX2/MAX place them (engine layout), now with the right text in each.
+- 4thMIX PLUS + EXTREME: only title, fonts and How to Play are themed; 4th PLUS's screens use other texture names (needs `HAND_MAP` entries or rectangle tables per screen).
+- Atlases still without tables keep the engine's own, so those screens look like the engine's mix: Select Difficulty/Style, Best Ranking and 5th's select atlas.
 
 ## Texture inventory
 

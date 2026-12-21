@@ -62,6 +62,7 @@ How mapping works (`tools/mixes/themes.py`):
 - Each engine texture looks for a **counterpart** in the source mix: the same name, an entry in `HAND_MAP`, or the same name with the other depth suffix (`mslta_16` ↔ `mslta_25`).
 - A counterpart a few pixels off (≤4 in each direction, e.g. `mslb1_16` 360×40 ↔ 360×38, `showt_25` 160×43 ↔ 160×42) is **cropped or padded** at the top-left, not scaled, so its sprites stay where the engine's UVs expect them.
 - Otherwise a counterpart of another size is **scaled** only if its aspect ratio is within 10% of the engine's. A texture whose shape changed (`kslob_25` 320×240 ↔ 320×112, `rslw1_16` 160×128 ↔ 152×250, `pntob_16`, `oslwi_16`, `kslwi_16`, MAX's `dsl*_25` 192×168) is an atlas with another layout; squashing it misplaced every sprite, so it keeps the engine's own. Scaling keeps alpha binary (no half-transparent fringe turned into STP colour). Font and text atlases (`tim/…`, `lang/…` apart from the logo and `showt`) and multi-palette textures are never scaled. See `docs/theme.md` "Theme swaps: fit".
+- **Atlases laid out differently** under the same name and size (EXTREME's result atlas `rslob_25` starts with MARVELOUS and spaces its digits 24 px apart; MAX2's starts with PERFECT, 20 px) are mapped **sprite by sprite** from the rectangle tables in `tools/mixes/theme_rects.py` (`RECTS`): the engine's own picture is the base and each source sprite is pasted into the cell where the engine samples it; sprites the source lacks stay the engine's. Tables exist for the EXTREME result atlas and groove panel (from MAX2, MAX, 5th), MAX's screen titles, the option mini-labels and radar captions (EXTREME ↔ MAX2/MAX), and 5th's gameplay score digits. Atlases known to differ with no table yet keep the engine's own (`KEEP_OWN`: Select Difficulty, Select Style, Best Ranking, the series logos, 5th's select and judgment atlases). `NEUTRAL` textures with no counterpart that clash with every theme (EXTREME's white groove panel) are drawn dark grey, and `BLANK_RECTS` clears single engine sprites (the 1P tag on EXTREME's blanked lime stripe).
 - The groove radar (`mslgr_*`) is fitted by its drawn area: the source's ring is scaled onto the engine's ring, since the engine plots its polygon at its own radius.
 - Colours are reduced to the engine texture's depth when needed. Palettes are copied when their counts match.
 - Everything else keeps the engine's own texture. If a texture fails to encode, the engine's own texture is put back.
@@ -79,13 +80,13 @@ Each row is a theme and each column is the engine it was mapped onto:
 
 | Theme ↓ / engine → | extreme | max2 | max | 5th | 4thplus |
 |---|---|---|---|---|---|
-| extreme | — | 118/130 | 104/112 | 59/146 | 34/241 |
-| max2 | 119/151 | — | 106/112 | 59/146 | 34/241 |
-| max | 105/151 | 106/130 | — | 61/146 | 35/241 |
+| extreme | — | 112/130 | 98/112 | 54/146 | 33/241 |
+| max2 | 114/151 | — | 106/112 | 59/146 | 34/241 |
+| max | 100/151 | 106/130 | — | 61/146 | 35/241 |
 | 5th | 60/151 | 59/130 | 61/112 | — | 38/241 |
 | 4thplus | 35/151 | 34/130 | 35/112 | 38/146 | — |
 
-Rerun 2026-12-20 with `themes.py coverage` against `Source/refs/ws-<engine>`. The fit rules (atlases with another shape keep the engine's own, a few pixels off is cropped, not scaled) lowered some figures slightly from the previous run; the textures dropped had been squashed and looked wrong. The greenbar change (EXTREME's `selb2_16` blanked) doesn't count as a mapped texture.
+Rerun 2026-12-20 with `themes.py coverage` against `Source/refs/ws-<engine>`. The fit rules (atlases with another shape keep the engine's own, a few pixels off is cropped, not scaled) lowered some figures slightly from the previous run; the textures dropped had been squashed and looked wrong. The greenbar change (EXTREME's `selb2_16` blanked) doesn't count as a mapped texture. The EXTREME row and the max2/max cells of the EXTREME column were recounted after the sprite-rectangle change (2026-12-20): atlases now kept as the engine's own (`KEEP_OWN`) no longer count as mapped.
 
 Before scaling and counterpart names, the extreme column was 109 / 98 / 58 / 32. The low figures on the 5th and 4thplus engines reflect real differences: those engines have many screens (and 4th Plus a whole 3rd-era-style set of fonts) that newer mixes don't have under any name. Those screens keep the engine's own look.
 
