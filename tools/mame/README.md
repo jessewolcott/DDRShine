@@ -28,6 +28,10 @@ disc dumps.
   screen; `S` Start; `U`/`D`/`L`/`R` arrows; `<`/`>` menu buttons (P1 Button 1/2), which change EXTREME's choices (docs/mods.md);
   `W` wait), with a snapshot after each:
   `DDRS_OPTIONS=HWWWWDRRRWWS DDRS_OPT_AT=0 DDRS_OPT_EVERY=0.5` (see `docs/mods.md`).
+- `lua/stagecost.lua`: load with `DDRS_EXTRA_LUA` under navigate.lua. Prints the play-state block
+  (highlighted song, its flags, stages per credit, stages used, event mode) on every change; set
+  `DDRS_STAGE_BASE`, `DDRS_FLAGS_OFF` and `DDRS_LONG_BIT` per engine (values in the file). Used for
+  the long-version check in `docs/mdb.md`.
 - `lua/play.lua`: the play boot. It sets DIP switch 4 to "Flash ROM" (ON), can
   hold TEST during early boot, and takes screenshots.
 - `lua/probe.lua`: tries a list of candidate inputs on a screen and takes a
