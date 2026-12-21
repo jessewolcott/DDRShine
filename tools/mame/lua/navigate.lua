@@ -87,6 +87,9 @@ end
 local right_at = {}
 for v in (os.getenv("DDRS_RIGHT_AT") or ""):gmatch("[^,]+") do table.insert(right_at, tonumber(v)) end
 local dumps = 0
+local nav_done, last_name = false, nil
+-- DDRS_SCROLL_FOR: seconds of scrolling allowed after Select Music opens (default 240)
+local scroll_for = tonumber(os.getenv("DDRS_SCROLL_FOR") or "240")
 local lap_first, lap_recent, lap_ids, lap_n, lap_last = {}, {}, {}, 0, nil
 -- DDRS_STATE_ADDR / DDRS_STATE_BITS / DDRS_STATES: the game's scene variable (hex address, 8/16/32 bits)
 --   and "value=name,..." for the scenes to name (per mix in tools/mixes/mixprofile.py). Each change to a
@@ -121,11 +124,14 @@ emu.register_frame_done(function()
   end
   if coins_left > 0 and t >= next_coin then press(coin, t, 0.4); coins_left = coins_left - 1; next_coin = t + 1.0
     if coins_left == 0 then coined = true; next_start = t + 2 end end
-  if coined and t >= next_start and t < start_until and not (t >= r_from - select_delay - 0.5 and t < r_until + 0.5) then press(start, t, 0.3); next_start = next_start + start_every end
+  -- with a scene variable, no Start on Select Music until the target is found or given up (Start there picks)
+  local hold_start = STATE and last_name == "select" and target > 0 and not nav_done
+  if coined and t >= next_start and t < start_until and not hold_start and not (t >= r_from - select_delay - 0.5 and t < r_until + 0.5) then press(start, t, 0.3); next_start = next_start + start_every end
   local in_select = nil
   if STATE then
     local s = scene()
     local name = state_names[s]
+    last_name = name
     for _, k in ipairs(scene_pokes) do
       if s == k[1] then manager.machine.devices[":maincpu"].spaces["program"]:write_u8(k[2], k[3]) end
     end
@@ -144,6 +150,7 @@ emu.register_frame_done(function()
     local v = selected()
     if v ~= 0xffff and v ~= 0xffffffff and v ~= 0 and in_select ~= false then
       r_from = t + select_delay; next_right = r_from
+      r_until = math.max(r_until, r_from + scroll_for)  -- a late Select Music (big library) still gets its scroll
       print(string.format("ddrshine: song select open at %.1f s (highlighted %d)", t, v))
     end
   end
@@ -158,13 +165,13 @@ emu.register_frame_done(function()
       elseif lap_n > 8 and table.concat(lap_recent, ",") == table.concat(lap_first, ",") then
         print(string.format("ddrshine: song %d not on the wheel (a full lap of %d entries) at %.1f s", target, lap_n - 4, t))
         print("ddrshine: wheel ids " .. table.concat(lap_ids, ",", 1, lap_n - 4))
-        r_until = t; next_start = t + 1.0; mash_from = t + 15
+        r_until = t; next_start = t + 1.0; mash_from = t + 15; nav_done = true
       end
     end
   end
   if target > 0 and t >= r_from and t < r_until and selected() == target then
     print(string.format("ddrshine: song %d highlighted at %.1f s", target, t))
-    r_until = t; next_start = t + 1.0; mash_from = t + 15; start_until = t + 40
+    r_until = t; next_start = t + 1.0; mash_from = t + 15; start_until = t + 40; nav_done = true
     if play_file then play_base = t + play_delay; mash_from = 1e9 end
     for k = 0, harder - 1 do
       table.insert(taps, t + 0.4 + 0.8 * k); table.insert(taps, t + 0.55 + 0.8 * k)
