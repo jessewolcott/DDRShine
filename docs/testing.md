@@ -168,7 +168,14 @@ Earlier (2026-12-20, contact-sheet review): Run on 2026-12-20 against `main` plu
   coin. Whether a run hit it depended on boot timing (a faster boot reaches the demo before the
   title loop), which is why it looked intermittent. `library.DEMO_TABLES` now holds both engines'
   tables and the build writes a kept song over each removed one (`tran -> teng, thew -> abso` here).
-  MAX (`0x80010b58`?), 5thMIX and 4thMIX PLUS have not been checked for the same table.
+  MAX has the same thing with seven songs at `0x80010b58` (roov, nori, then, wwwb, twil, byeb, witc):
+  `FUN_800258ac` copies the seven pointers to the stack, picks `rand() % 7` (multiply by `0x24924925`)
+  and sets the scene to `0x25`. It is in `DEMO_TABLES` too. 5thMIX and 4thMIX PLUS have no such table
+  (no run of pointers to song codes in their programs). When a build keeps fewer songs than the
+  removed demo slots, the slots repeat the kept songs (`ddrmax300`, MAX 300 only: all seven -> `maxx`).
+  Verified 2026-12-21: rebuilt `ddrmax300` booted 500 s with no input
+  (`Source/agents/maxdemo/b-max300/boot_sheet.png`); the scene went title loop -> demo `0x25` -> `0x27`
+  -> rankings three times, each demo playing MAX 300. `stock-max` and `omni-max` rerun: PASS.
 
 - **Filling MAX or MAX2 overflowed the I/O board's preload cache.** An added song's preview is
   meant to stream (mp3_tab priority `0xFF`), but on engines other than EXTREME the importer

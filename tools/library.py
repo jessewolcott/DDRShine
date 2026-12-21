@@ -51,6 +51,9 @@ DEMO_TABLE, DEMO_COUNT = 0x80010b04, 5   # attract demo: 5 pointers to song code
 DEMO_TABLES = {
     "extreme": (DEMO_TABLE, ["laco", "spee", "idoi", "hype", "ddre"]),
     "max2": (0x80010b00, ["tran", "long", "secr", "waka", "thew"]),
+    # MAX: seven pointers; FUN_800258ac copies them to the stack and indexes by rand() % 7
+    # (multiply by 0x24924925), then sets scene 0x800d9758 = 0x25. 5th and 4th PLUS have no table.
+    "max": (0x80010b58, ["roov", "nori", "then", "wwwb", "twil", "byeb", "witc"]),
 }
 PROGRAM_FILE_OFFSET = 0x80800            # the program's 0x80010000 in the onboard image
 UNLOCK_STORE = 0x8003a7fc   # Clarity's boot hook: sw 0xffffffff to the unlock mask 0x8014ba9c
@@ -273,6 +276,7 @@ class Plan:
         self.add_dats = {}           # "NAME.DAT" -> (plain mp3 bytes, (k1, k2, k3))
         self.patch_suns = False      # disable Clarity's record-141 write
         self.demo_table = DEMO_TABLE
+        self.demo_count = DEMO_COUNT
         self.demo_codes = {}         # attract demo songs the library removed -> kept songs in their place
         self.movies = {}             # "NAME.SBS" (in MOV/) -> clip bytes
         self.problems = []
@@ -377,6 +381,7 @@ def plan(ws, mp3_tab_bytes):
 
     if P.id in DEMO_TABLES:
         p.demo_table = DEMO_TABLES[P.id][0]
+        p.demo_count = len(DEMO_TABLES[P.id][1])
         p.demo_codes = demo_replacements(m, DEMO_TABLES[P.id][1])
     if P.clarity:
         # Select Music opens on the songs with the "new in EXTREME" bit (0x100); with none, the wheel
@@ -477,10 +482,10 @@ def _plan_movies(ws, lib, m, p):
         p.summary.append(f"  {code}: video in {k} clip{'s' if k > 1 else ''} ({', '.join(names)})")
 
 
-def demo_codes(img, table=DEMO_TABLE) -> list:
+def demo_codes(img, table=DEMO_TABLE, count=DEMO_COUNT) -> list:
     """The attract demo's song codes, read from the program in an onboard image."""
     out = []
-    for i in range(DEMO_COUNT):
+    for i in range(count):
         ptr = struct.unpack_from("<I", img, PROGRAM_FILE_OFFSET + table - 0x80010000 + 4 * i)[0]
         off = PROGRAM_FILE_OFFSET + ptr - 0x80010000
         out.append(bytes(img[off:off + 8]).split(b"\0")[0].decode("ascii"))
@@ -493,16 +498,22 @@ def demo_replacements(m, stock) -> dict:
     old code string, so it is no longer than it."""
     have = {r.code for r in m.songs()}
     pool = [r.code for r in m.songs() if r.code not in stock and len(r.code) <= 4]
+    kept = [c for c in stock if c in have] + pool
     out = {}
+    i = 0
     for c in stock:
-        if c not in have and pool:
-            out[c] = pool.pop(0)
+        if c not in have:
+            if pool:
+                out[c] = pool.pop(0)
+            elif kept:   # fewer songs than demo slots (e.g. a one-song build): repeat kept ones
+                out[c] = kept[i % len(kept)]
+                i += 1
     return out
 
 
-def patch_demo(img: bytearray, mapping: dict, table=DEMO_TABLE):
+def patch_demo(img: bytearray, mapping: dict, table=DEMO_TABLE, count=DEMO_COUNT):
     """Write each replacement code over the removed demo song's code string in the program."""
-    for i in range(DEMO_COUNT):
+    for i in range(count):
         ptr = struct.unpack_from("<I", img, PROGRAM_FILE_OFFSET + table - 0x80010000 + 4 * i)[0]
         off = PROGRAM_FILE_OFFSET + ptr - 0x80010000
         old = bytes(img[off:off + 8]).split(b"\0")[0].decode("ascii")
