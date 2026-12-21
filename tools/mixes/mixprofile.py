@@ -83,10 +83,11 @@ PROFILES = {
         audio_dir="DAT", movie_dir="MOV", menu_presses=1, clarity=True, template="radu",
         new_flags=0x100, max_records=399, max_song_id=248, max_save_index=248, max_file_size=0xC800,
         mp3_cap=500, max_chart_size=0,
-        # highlighted song u32 (0xffffffff outside Select Music); scene u16 at 0x800f0028 (SCENES)
+        # highlighted song u32 (0xffffffff outside Select Music); scene u16 at 0x800f0028 (SCENES).
+        # LIGHT is poked on Select Difficulty: BEGINNER's wheel has only its 84 beginner songs.
         nav=dict(DDRS_SELECTED_ADDR="800ebf44", DDRS_SELECTED_BITS="32", DDRS_COIN_AT="110",
                  DDRS_START_EVERY="3", DDRS_WAIT_SELECT="1", DDRS_RIGHT_UNTIL="400", DDRS_RIGHT_EVERY="0.3",
-                 DDRS_STATE_ADDR="800f0028", **SCENES)),
+                 DDRS_STATE_ADDR="800f0028", DDRS_SCENE_POKE="d:800f00b0=1", **SCENES)),
     "max2": Profile(
         id="max2", long_flag=0x20, name="DDRMAX2 7thMIX", disc=DVD, onboard="7G", card="7C", key=67,
         record=108, radar_slots=3, rating_slots=("basic", "difficult", "expert"),

@@ -97,6 +97,13 @@ local STATE = tonumber(os.getenv("DDRS_STATE_ADDR") or "", 16)
 local STATE_BITS = tonumber(os.getenv("DDRS_STATE_BITS") or "16")
 local state_names, last_state = {}, nil
 for v, n in (os.getenv("DDRS_STATES") or ""):gmatch("(%x+)=(%w+)") do state_names[tonumber(v, 16)] = n end
+-- DDRS_SCENE_POKE: "SCENE:ADDR=BYTE,..." (hex): write the byte every frame while the scene variable holds
+--   SCENE. EXTREME uses "d:800f00b0=1": LIGHT on Select Difficulty, whose pad presses don't register in
+--   MAME; on BEGINNER its wheel holds only the 84 beginner songs.
+local scene_pokes = {}
+for sc, a, v in (os.getenv("DDRS_SCENE_POKE") or ""):gmatch("(%x+):(%x+)=(%x+)") do
+  table.insert(scene_pokes, {tonumber(sc, 16), tonumber(a, 16), tonumber(v, 16)})
+end
 local function scene()
   local mem = manager.machine.devices[":maincpu"].spaces["program"]
   if STATE_BITS == 8 then return mem:read_u8(STATE) elseif STATE_BITS == 32 then return mem:read_u32(STATE) end
@@ -119,6 +126,9 @@ emu.register_frame_done(function()
   if STATE then
     local s = scene()
     local name = state_names[s]
+    for _, k in ipairs(scene_pokes) do
+      if s == k[1] then manager.machine.devices[":maincpu"].spaces["program"]:write_u8(k[2], k[3]) end
+    end
     in_select = name == "select"
     if s ~= last_state then
       last_state = s
