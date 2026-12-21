@@ -108,7 +108,30 @@ MAME run; set `BATTERY_WS` to give a battery run its own workspaces when another
 
 ### Latest results
 
-Run on 2026-12-20 against `main` plus this branch's fixes; 22 cases, 21 pass.
+Verdicts read from RAM, no review (2026-12-20, `--root Source/agents/harness/battery`): the cases
+that earlier needed a person to read their contact sheet, plus every stock case. 14 cases, 14 pass;
+the sheets were checked and agree (the target song highlighted, played, its Result where shown).
+The other cases (`omni-max2` and its 155-song twin, `restore-extreme-from-max2`,
+`restore-max2-from-extreme`, the swaps) keep their earlier results, below the table.
+
+| Case | What | Songs | library | build | stock bytes | install+boot | select music | song reached | played | stage end | Result | Scenes seen | Notes |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `stock-extreme` | EXTREME, stock | 241 | yes | yes | yes | yes | yes | yes | yes | yes | PASS | select > play > stageend > result (Result shown) | 8GP 4154 bytes (checksum block 4154), 8C same |
+| `stock-max2` | MAX2, stock | 116 | yes | yes | yes | yes | yes | yes | yes | yes | PASS | select > play > stageend > result (Result shown) | 7G 3625 bytes (checksum block 3625), 7C same |
+| `stock-max` | MAX, stock | 42 | yes | yes | yes | yes | yes | yes | yes | yes | PASS | select > play > stageend | 6G 3888 bytes (checksum block 3888), 6C same |
+| `stock-5th` | 5thMIX, stock | 122 | yes | yes | yes | yes | yes | yes | yes | yes | PASS | select > play > stageend | 5G 3890 bytes (checksum block 3890), 5C same |
+| `stock-4thplus` | 4thMIX PLUS, stock | 150 | yes | yes | yes | yes | yes | yes | yes | yes | PASS | select > play > stageend | 4PG 3625 bytes (checksum block 3625), 4PC same |
+| `theme-extreme+max2` | EXTREME engine, MAX2 theme | 241 | yes | yes | - | yes | yes | yes | yes | yes | PASS | select > play > stageend > result (Result shown) |  |
+| `theme-extreme+max` | EXTREME engine, MAX theme | 241 | yes | yes | - | yes | yes | yes | yes | yes | PASS | select > play > stageend > result (Result shown) |  |
+| `theme-extreme+5th` | EXTREME engine, 5thMIX theme | 241 | yes | yes | - | yes | yes | yes | yes | yes | PASS | select > play > stageend > result (Result shown) |  |
+| `theme-max+extreme` | MAX engine, EXTREME theme | 42 | yes | yes | - | yes | yes | yes | yes | yes | PASS | select > play > stageend |  |
+| `theme-5th+extreme` | 5thMIX engine, EXTREME theme | 122 | yes | yes | - | yes | yes | yes | yes | yes | PASS | select > play > stageend |  |
+| `omni-extreme` | EXTREME omnimix: stock + every exported song, songcap 505 | 444 | yes | yes | - | yes | yes | yes | yes | yes | PASS | select > play > stageend > result (Result shown) |  |
+| `omni-max` | MAX filled to 119 songs | 119 | yes | yes | - | yes | yes | yes | yes | yes | PASS | select > play > stageend |  |
+| `restore-extreme-from-5th` | EXTREME engine with 5thMIX's stock song list | 122 | yes | yes | - | yes | yes | yes | yes | yes | PASS | select > play > stageend > result (Result shown) |  |
+| `opt-extreme-speed-sort` | EXTREME, x0.25 speed menu + abc default sort | 241 | yes | yes | - | yes | - | - | - | - | PASS |  |  |
+
+Earlier (2026-12-20, contact-sheet review): Run on 2026-12-20 against `main` plus this branch's fixes; 22 cases, 21 pass.
 
 | Case | What | Songs | library | build | stock bytes | install+boot | select music | song reached | Result | Seen on the contact sheet | Notes |
 |---|---|---|---|---|---|---|---|---|---|---|---|
