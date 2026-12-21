@@ -87,6 +87,31 @@ end
 local right_at = {}
 for v in (os.getenv("DDRS_RIGHT_AT") or ""):gmatch("[^,]+") do table.insert(right_at, tonumber(v)) end
 local dumps = 0
+local nav_done, last_name = false, nil
+-- DDRS_SCROLL_FOR: seconds of scrolling allowed after Select Music opens (default 240)
+local scroll_for = tonumber(os.getenv("DDRS_SCROLL_FOR") or "240")
+local lap_first, lap_recent, lap_ids, lap_n, lap_last = {}, {}, {}, 0, nil
+-- DDRS_STATE_ADDR / DDRS_STATE_BITS / DDRS_STATES: the game's scene variable (hex address, 8/16/32 bits)
+--   and "value=name,..." for the scenes to name (per mix in tools/mixes/mixprofile.py). Each change to a
+--   named scene prints "ddrshine: state <name> at <t> s (0x<v>, highlighted <id>)", other values
+--   "ddrshine: scene 0x<v> at <t> s"; entering "play" also prints "ddrshine: playing song <id> at <t> s".
+--   With DDRS_WAIT_SELECT the wheel counts as open only in the "select" scene. tools/battery.py reads these.
+local STATE = tonumber(os.getenv("DDRS_STATE_ADDR") or "", 16)
+local STATE_BITS = tonumber(os.getenv("DDRS_STATE_BITS") or "16")
+local state_names, last_state = {}, nil
+for v, n in (os.getenv("DDRS_STATES") or ""):gmatch("(%x+)=(%w+)") do state_names[tonumber(v, 16)] = n end
+-- DDRS_SCENE_POKE: "SCENE:ADDR=BYTE,..." (hex): write the byte every frame while the scene variable holds
+--   SCENE. EXTREME uses "d:800f00b0=1": LIGHT on Select Difficulty, whose pad presses don't register in
+--   MAME; on BEGINNER its wheel holds only the 84 beginner songs.
+local scene_pokes = {}
+for sc, a, v in (os.getenv("DDRS_SCENE_POKE") or ""):gmatch("(%x+):(%x+)=(%x+)") do
+  table.insert(scene_pokes, {tonumber(sc, 16), tonumber(a, 16), tonumber(v, 16)})
+end
+local function scene()
+  local mem = manager.machine.devices[":maincpu"].spaces["program"]
+  if STATE_BITS == 8 then return mem:read_u8(STATE) elseif STATE_BITS == 32 then return mem:read_u32(STATE) end
+  return mem:read_u16(STATE)
+end
 -- DDRS_FAST_NAV=1: press right every 0.25 s (DDRS_RIGHT_EVERY overrides) so `test --song` reaches songs
 -- deep in a long wheel before the select timer ends; it stops on the frame the target is highlighted.
 local right_every = tonumber(os.getenv("DDRS_RIGHT_EVERY") or (os.getenv("DDRS_FAST_NAV") == "1" and "0.25" or "1.5"))
@@ -99,17 +124,54 @@ emu.register_frame_done(function()
   end
   if coins_left > 0 and t >= next_coin then press(coin, t, 0.4); coins_left = coins_left - 1; next_coin = t + 1.0
     if coins_left == 0 then coined = true; next_start = t + 2 end end
-  if coined and t >= next_start and t < start_until and not (t >= r_from - select_delay - 0.5 and t < r_until + 0.5) then press(start, t, 0.3); next_start = next_start + start_every end
+  -- with a scene variable, no Start on Select Music until the target is found or given up (Start there picks)
+  local hold_start = STATE and last_name == "select" and target > 0 and not nav_done
+  if coined and t >= next_start and t < start_until and not hold_start and not (t >= r_from - select_delay - 0.5 and t < r_until + 0.5) then press(start, t, 0.3); next_start = next_start + start_every end
+  local in_select = nil
+  if STATE then
+    local s = scene()
+    local name = state_names[s]
+    last_name = name
+    for _, k in ipairs(scene_pokes) do
+      if s == k[1] then manager.machine.devices[":maincpu"].spaces["program"]:write_u8(k[2], k[3]) end
+    end
+    in_select = name == "select"
+    if s ~= last_state then
+      last_state = s
+      if name then
+        print(string.format("ddrshine: state %s at %.1f s (0x%x, highlighted %d)", name, t, s, selected()))
+        if name == "play" then print(string.format("ddrshine: playing song %d at %.1f s", selected(), t)) end
+      else
+        print(string.format("ddrshine: scene 0x%x at %.1f s", s, t))
+      end
+    end
+  end
   if wait_select and r_from > 1e8 and coined then
     local v = selected()
-    if v ~= 0xffff and v ~= 0xffffffff and v ~= 0 then
+    if v ~= 0xffff and v ~= 0xffffffff and v ~= 0 and in_select ~= false then
       r_from = t + select_delay; next_right = r_from
+      r_until = math.max(r_until, r_from + scroll_for)  -- a late Select Music (big library) still gets its scroll
       print(string.format("ddrshine: song select open at %.1f s (highlighted %d)", t, v))
+    end
+  end
+  -- a full lap of the wheel without the target: it isn't on the wheel (locked, or filtered out). A lap
+  -- is the first four ids seen coming round again in order (one id can sit in several folders).
+  if target > 0 and t >= r_from and t < r_until then
+    local v = selected()
+    if v ~= lap_last and v ~= 0xffff and v ~= 0xffffffff then
+      lap_last = v; lap_n = lap_n + 1; table.insert(lap_ids, v)
+      table.insert(lap_recent, v); if #lap_recent > 4 then table.remove(lap_recent, 1) end
+      if #lap_first < 4 then table.insert(lap_first, v)
+      elseif lap_n > 8 and table.concat(lap_recent, ",") == table.concat(lap_first, ",") then
+        print(string.format("ddrshine: song %d not on the wheel (a full lap of %d entries) at %.1f s", target, lap_n - 4, t))
+        print("ddrshine: wheel ids " .. table.concat(lap_ids, ",", 1, lap_n - 4))
+        r_until = t; next_start = t + 1.0; mash_from = t + 15; nav_done = true
+      end
     end
   end
   if target > 0 and t >= r_from and t < r_until and selected() == target then
     print(string.format("ddrshine: song %d highlighted at %.1f s", target, t))
-    r_until = t; next_start = t + 1.0; mash_from = t + 15; start_until = t + 40
+    r_until = t; next_start = t + 1.0; mash_from = t + 15; start_until = t + 40; nav_done = true
     if play_file then play_base = t + play_delay; mash_from = 1e9 end
     for k = 0, harder - 1 do
       table.insert(taps, t + 0.4 + 0.8 * k); table.insert(taps, t + 0.55 + 0.8 * k)

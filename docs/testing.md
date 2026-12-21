@@ -49,14 +49,53 @@ What each column means:
 - **build**: `ddrshine.py build` succeeded.
 - **stock bytes**: stock cases only; the same comparison as the stock check.
 - **install+boot**: the SuperDisc-style install and the power cycle in MAME finished.
-- **select music**: the harness saw Select Music open (its highlighted-song address changed).
+- **select music**: the game's scene variable reached Select Music (or, on a mix without one,
+  the highlighted-song address left 0xffff).
 - **song reached**: the harness highlighted the case's target song and pressed START.
+- **played**: the scene variable entered the stage with the target song selected.
+- **stage end**: the stage ended (CLEARED or FAILED, scene 5). A hang never gets there.
 
-**Result** is PASS when everything up to the boot worked and either the harness reached the
-target song or a person saw a stage played on the contact sheet (the "seen" column, from
-`Source/agents/battery/review.json`). The harness signals are weaker than the sheets: EXTREME's
-log doesn't report Select Music opening, and a target far down the wheel often isn't reached
-before the timer picks a song, so most cases are judged from their sheets.
+**Result** is PASS when no step failed and, for a case with a target song, the harness saw it
+highlighted, played and its stage end, all read from RAM by `navigate.lua`; contact sheets
+are for looking, not for the verdict. "Scenes seen" says "(Result shown)" when the Result screen
+followed; the harness mashes arrows, so a stage is often FAILED and, on a first stage, goes to GAME
+OVER instead. `review.json` notes, if present, are only shown. `--report` re-reads each case's
+`build/mame_play.log`.
+
+### How the harness reads the game state
+
+Every engine keeps its current screen in one u16, the *scene* variable. The values are the same on
+all five engines (title 0x1e, caution 0x1c, Select Style 9, Select Difficulty 0xd, Select Music
+0xc, how-to-play demo 3, stage intro 1, the stage 4, CLEARED/FAILED 5, Result 6; 5thMIX's Select
+Character is 0xb). The addresses came from MAME RAM dumps (EXTREME, MAX, 5thMIX) and from the
+program: it is the address with the most `sh` stores of those constants (MAX2, 4thMIX PLUS).
+
+| Mix | Scene (u16) | Highlighted song |
+|---|---|---|
+| EXTREME | `0x800f0028` | `0x800ebf44` (u32) |
+| MAX2 | `0x800e68d8` | `0x800e68f6` |
+| MAX | `0x800d9758` | `0x800d4754` |
+| 5thMIX | `0x800d8c88` | `0x800d8ca0` |
+| 4thMIX PLUS | `0x800e8640` | `0x800e8656` |
+
+`tools/mixes/mixprofile.py` passes them as `DDRS_STATE_ADDR` / `DDRS_STATES`; `navigate.lua` logs
+`ddrshine: state <name> at <t> s`, `ddrshine: scene 0x<v> at <t> s` for unnamed screens, and
+`ddrshine: playing song <id>`. It starts scrolling only once the scene is Select Music, presses no
+Start there until the target is highlighted (a big wheel can show no highlighted id for a while),
+allows `DDRS_SCROLL_FOR` seconds (240) of scrolling from whenever Select Music opens, scrolls
+every 0.3 s (a 444-song wheel fits in the select timer), and stops with
+`ddrshine: song <id> not on the wheel` after a full lap without the target (a locked song: stock
+MAX's CANDY, so the MAX cases play `fire`; 5thMIX's ABSOLUTE, so its cases play `bril`); the log
+then lists the wheel's ids (`ddrshine: wheel ids ...`).
+
+EXTREME needs two more things. Its Select Difficulty ignores the emulated pad, and BEGINNER plays a
+how-to-play demo, so the profile writes LIGHT (`0x800f00b0` = 1) while that scene is up
+(`DDRS_SCENE_POKE="d:800f00b0=1"`, `SCENE:ADDR=BYTE`). And Select Music opens in its "new" sort, whose
+wheel is only the 84 songs flagged new in EXTREME (0x100); every other sort is folders (highlighted
+id 0xffffffff on a folder) that the harness doesn't open. EXTREME cases therefore target a new song
+(`tayy`, STAY) or build with `--default-sort new --open-on CODE`; `opt-extreme-speed-sort` (abc
+folders) has no target and is judged on build and boot. `DDRS_MAME_TIMEOUT` (seconds, default 3600) bounds each
+MAME run; set `BATTERY_WS` to give a battery run its own workspaces when another runs at once.
 
 ### Cases
 
@@ -69,7 +108,30 @@ before the timer picks a song, so most cases are judged from their sheets.
 
 ### Latest results
 
-Run on 2026-12-20 against `main` plus this branch's fixes; 22 cases, 21 pass.
+Verdicts read from RAM, no review (2026-12-20, `--root Source/agents/harness/battery`): the cases
+that earlier needed a person to read their contact sheet, plus every stock case. 14 cases, 14 pass;
+the sheets were checked and agree (the target song highlighted, played, its Result where shown).
+The other cases (`omni-max2` and its 155-song twin, `restore-extreme-from-max2`,
+`restore-max2-from-extreme`, the swaps) keep their earlier results, below the table.
+
+| Case | What | Songs | library | build | stock bytes | install+boot | select music | song reached | played | stage end | Result | Scenes seen | Notes |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `stock-extreme` | EXTREME, stock | 241 | yes | yes | yes | yes | yes | yes | yes | yes | PASS | select > play > stageend > result (Result shown) | 8GP 4154 bytes (checksum block 4154), 8C same |
+| `stock-max2` | MAX2, stock | 116 | yes | yes | yes | yes | yes | yes | yes | yes | PASS | select > play > stageend > result (Result shown) | 7G 3625 bytes (checksum block 3625), 7C same |
+| `stock-max` | MAX, stock | 42 | yes | yes | yes | yes | yes | yes | yes | yes | PASS | select > play > stageend | 6G 3888 bytes (checksum block 3888), 6C same |
+| `stock-5th` | 5thMIX, stock | 122 | yes | yes | yes | yes | yes | yes | yes | yes | PASS | select > play > stageend | 5G 3890 bytes (checksum block 3890), 5C same |
+| `stock-4thplus` | 4thMIX PLUS, stock | 150 | yes | yes | yes | yes | yes | yes | yes | yes | PASS | select > play > stageend | 4PG 3625 bytes (checksum block 3625), 4PC same |
+| `theme-extreme+max2` | EXTREME engine, MAX2 theme | 241 | yes | yes | - | yes | yes | yes | yes | yes | PASS | select > play > stageend > result (Result shown) |  |
+| `theme-extreme+max` | EXTREME engine, MAX theme | 241 | yes | yes | - | yes | yes | yes | yes | yes | PASS | select > play > stageend > result (Result shown) |  |
+| `theme-extreme+5th` | EXTREME engine, 5thMIX theme | 241 | yes | yes | - | yes | yes | yes | yes | yes | PASS | select > play > stageend > result (Result shown) |  |
+| `theme-max+extreme` | MAX engine, EXTREME theme | 42 | yes | yes | - | yes | yes | yes | yes | yes | PASS | select > play > stageend |  |
+| `theme-5th+extreme` | 5thMIX engine, EXTREME theme | 122 | yes | yes | - | yes | yes | yes | yes | yes | PASS | select > play > stageend |  |
+| `omni-extreme` | EXTREME omnimix: stock + every exported song, songcap 505 | 444 | yes | yes | - | yes | yes | yes | yes | yes | PASS | select > play > stageend > result (Result shown) |  |
+| `omni-max` | MAX filled to 119 songs | 119 | yes | yes | - | yes | yes | yes | yes | yes | PASS | select > play > stageend |  |
+| `restore-extreme-from-5th` | EXTREME engine with 5thMIX's stock song list | 122 | yes | yes | - | yes | yes | yes | yes | yes | PASS | select > play > stageend > result (Result shown) |  |
+| `opt-extreme-speed-sort` | EXTREME, x0.25 speed menu + abc default sort | 241 | yes | yes | - | yes | - | - | - | - | PASS |  |  |
+
+Earlier (2026-12-20, contact-sheet review): Run on 2026-12-20 against `main` plus this branch's fixes; 22 cases, 21 pass.
 
 | Case | What | Songs | library | build | stock bytes | install+boot | select music | song reached | Result | Seen on the contact sheet | Notes |
 |---|---|---|---|---|---|---|---|---|---|---|---|

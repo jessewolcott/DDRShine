@@ -786,6 +786,10 @@ def cmd_disc(args):
 
 
 # ---------------------------------------------------------------- test
+# wall-clock limit per MAME run; a busy machine (several emulators at once) runs well under real time
+MAME_TIMEOUT = int(os.environ.get("DDRS_MAME_TIMEOUT", "3600"))
+
+
 def cmd_test(args):
     out = os.path.abspath(args.out)
     chd = os.path.abspath(args.chd) if args.chd else os.path.join(out, "ddrshine.chd")
@@ -813,7 +817,7 @@ def cmd_test(args):
             env["DDRS_CONFIRM"] = "1"
     env.update(DDRS_STOP="900", DDRS_MIX_PRESSES=str(presses))
     subprocess.run(common + ["-snapname", "inst_%i", "-autoboot_script", os.path.join(lua, "install.lua")],
-                   cwd=MAME_DIR, env=env, check=True, capture_output=True, timeout=1200)
+                   cwd=MAME_DIR, env=env, check=True, capture_output=True, timeout=MAME_TIMEOUT)
     print("power cycling (DIP 4 on, test held)...")
     env.update(DDRS_TEST_HOLD="8", DDRS_STOP=str(args.seconds), DDRS_SHOT_EVERY=os.environ.get("DDRS_SHOT_EVERY", "15"))
     script = os.path.abspath(args.script) if args.script else os.path.join(lua, "play.lua")
@@ -833,7 +837,7 @@ def cmd_test(args):
         for k, v in P.nav.items():
             env.setdefault(k, v)
     r = subprocess.run(common + extra + ["-snapname", "play_%i", "-autoboot_script", script],
-                       cwd=MAME_DIR, env=env, check=True, capture_output=True, timeout=1200, text=True)
+                       cwd=MAME_DIR, env=env, check=True, capture_output=True, timeout=MAME_TIMEOUT, text=True)
     open(os.path.join(out, "mame_play.log"), "w").write(r.stdout + r.stderr)
     from PIL import Image
     shots = sorted(f for f in os.listdir(snaps) if f.startswith("play_"))
