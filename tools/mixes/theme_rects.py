@@ -15,7 +15,13 @@ cells the engine samples: the result screen's judgment rows, digit cells and lab
 src is a rectangle in the source mix's texture of the same name, (other_texture, rectangle)
 for a sprite stored in another texture, or None to clear the engine's sprite (transparent).
 A source sprite smaller than its cell is pasted centred, unscaled; a larger one is scaled to the
-cell keeping its aspect (nearest neighbour, keeping the pixel art sharp).
+cell keeping its aspect (nearest neighbour, keeping the pixel art sharp). A third element picks
+another fit: STRETCH scales the sprite to the whole cell (card art, labels and captions whose
+aspect nearly matches), PAD fills the cell with the sprite's corner colour and scales the sprite
+to fit inside it (a caption bar of another shape).
+
+DIFFSEL holds the Select Difficulty tables, (engine, texture, source) -> pairs, built from each
+mix's sprite positions (_DL labels, _DOK OK sprites, _DPL player badges, _DP/_DC captions).
 
 NEUTRAL: engine textures with no counterpart in the source mix whose stock colours clash with
 any other theme (EXTREME's white groove-radar panel on the result screen). With a theme mapped
@@ -77,6 +83,71 @@ _TX_X = [(0, 28 * i + 2, 120, 28 * i + 26) for i in range(5)]
 _TX_M2 = [(0, 24 * i, 120, 24 * i + 24) for i in range(5)]
 _TX_INFO = (0, 166, 120, 240)
 
+STRETCH, PAD = "stretch", "pad"
+
+# --- Select Difficulty (gpct/select/dslob_25, lang/japa/dstxt_25, the dsl??_25 cards) ------------
+# Each mix lays its difficulty atlas out its own way. Mapped by meaning: LIGHT, STANDARD, HEAVY in all
+# three; MAX2's oni (NONSTOP CHALLENGE, the oni kanji) stands for EXTREME's CHALLENGE (same kanji) and
+# back. EXTREME's BEGINNER and NONSTOP, and MAX2's oni under MAX, have no counterpart and stay the
+# engine's own, as do each engine's frame pieces, 1P/2P bars and badges the theme has nothing like.
+# Labels (kanji tile + name): EXTREME 176x46 rows LIGHT STANDARD HEAVY CHALLENGE BEGINNER;
+# MAX2 181x46 from y 16, LIGHT STANDARD HEAVY NONSTOP-CHALLENGE;
+# MAX 156x40 from y 96 (top-right corner cut), LIGHT STANDARD HEAVY.
+_DL = {"extreme": [(0, 46 * i, 176, 46 * i + 46) for i in range(5)],
+       "max2": [(0, 16 + 48 * i, 181, 62 + 48 * i) for i in range(4)],
+       "max": [(0, 96 + 40 * i, 156, 136 + 40 * i) for i in range(3)]}
+# OK sprites, 1P then 2P: EXTREME's OK PLAYER tiles, MAX2's O.K. tiles, MAX's slanted O.K. words.
+_DOK = {"extreme": [(184, 172, 252, 240), (252, 172, 320, 240)],
+        "max2": [(252, 104, 320, 172), (252, 172, 320, 240)],
+        "max": [(227, 90, 289, 135), (227, 138, 289, 183)]}
+# Player badges (1P, 2P): MAX2's arrow tiles, MAX's arrow buttons; EXTREME has none.
+_DPL = {"max2": [(184, 104, 252, 172), (184, 172, 252, 240)],
+        "max": [(156, 96, 224, 164), (156, 164, 224, 232)]}
+# Captions (lang/japa/dstxt_25): the "select a difficulty" prompt, then one explanation per level
+# (LIGHT STANDARD HEAVY, then CHALLENGE / oni).
+_DP = {"extreme": (0, 0, 204, 24), "max2": (96, 0, 288, 24), "max": (0, 0, 240, 20)}
+_DC = {"extreme": [(0, 62, 224, 102), (0, 102, 224, 142), (0, 142, 224, 182), (0, 182, 224, 222)],
+       "max2": [(0, 72 + 32 * i, 176, 104 + 32 * i) for i in range(4)],
+       "max": [(0, 20 + 32 * i, 176, 52 + 32 * i) for i in range(3)]}
+_DCARD = {"extreme": (232, 176), "max2": (180, 136), "max": (192, 168)}
+
+
+def _dsl(e, s):
+    """dslob_25 for engine e from theme s: labels and OK sprites by meaning, badges where both have them."""
+    n = min(len(_DL[e]), len(_DL[s]), 4)                    # LIGHT STANDARD HEAVY (+ CHALLENGE/oni)
+    pairs = [(_DL[e][i], _DL[s][i], STRETCH) for i in range(n)]
+    pairs += list(zip(_DOK[e], _DOK[s]))
+    if e in _DPL and s in _DPL:
+        pairs += [(d, r, STRETCH) for d, r in zip(_DPL[e], _DPL[s])]
+    return pairs
+
+
+def _dst(e, s):
+    n = min(len(_DC[e]), len(_DC[s]))
+    pairs = [(_DP[e], _DP[s], PAD)] + [(_DC[e][i], _DC[s][i], STRETCH) for i in range(n)]
+    if (e, s) == ("max2", "extreme"):                       # NEXT / BACK DIFFICULTY from EXTREME's dsnxt_16
+        pairs += [(_M2_NEXT, ("gpct/select/dsnxt_16", _X_NEXT), PAD), (_M2_BACK, ("gpct/select/dsnxt_16", _X_BACK), PAD)]
+    return pairs
+
+
+# NEXT / BACK DIFFICULTY: EXTREME's own texture (dsnxt_16, BACK over NEXT), MAX2's two bars in dstxt_25.
+_X_BACK, _X_NEXT = (0, 0, 128, 32), (0, 32, 128, 64)
+_M2_NEXT, _M2_BACK = (0, 24, 200, 48), (0, 48, 200, 72)
+_DSNXT = [(_X_BACK, ("lang/japa/dstxt_25", _M2_BACK), PAD), (_X_NEXT, ("lang/japa/dstxt_25", _M2_NEXT), PAD)]
+
+
+_DMIX = ("extreme", "max2", "max")
+DIFFSEL = {}
+for _e in _DMIX:
+    for _s in _DMIX:
+        if _e != _s:
+            DIFFSEL[(_e, "gpct/select/dslob_25", _s)] = _dsl(_e, _s)
+            DIFFSEL[(_e, "lang/japa/dstxt_25", _s)] = _dst(_e, _s)
+            if "max" in (_e, _s):       # MAX's cards are squarer; EXTREME <-> MAX2 ones are scaled whole
+                for _c in ("dslli", "dslst", "dslhe"):
+                    DIFFSEL[(_e, f"gpct/select/{_c}_25", _s)] = [((0, 0) + _DCARD[_e], (0, 0) + _DCARD[_s], STRETCH)]
+DIFFSEL[("extreme", "gpct/select/dsnxt_16", "max2")] = _DSNXT
+
 RECTS = {
     ("extreme", "gpct/select/mslic_25"): {"max2": _ICONS + [(_IC_DARK_X, _IC_DARK_M2)], "max": _ICONS},
     ("max2", "gpct/select/mslic_25"): {"extreme": _ICONS + [(_IC_DARK_M2, _IC_DARK_X)]},
@@ -127,10 +198,10 @@ RECTS = {
 # yellow stripes over the wheel); scrob_25 is the Best Ranking atlas (garbled left column); albm0_25
 # is each mix's own series-logo set (EXTREME's would label 5th's songs with the wrong series);
 # gmob_25 holds the gameplay judgment words (5th showed EXTREME's "FreeZe" in its stage-tag cell).
-# Among EXTREME, MAX2 and MAX: Select Difficulty's atlas and caption text (dslob_25, dstxt_25: MAX's
-# cards overlapped their captions), Select Style's atlas and pad sprites (sslob_25, sslop_16: the
-# noise streak on MAX), Best Ranking (scrob_25: header clipped) and the series logos.
-_DMX_PAIRS = ("gpct/select/dslob_25", "lang/japa/dstxt_25", "gpct/select/sslob_25", "gpct/select/sslop_16",
+# Among EXTREME, MAX2 and MAX: Select Style's atlas and pad sprites (sslob_25, sslop_16: the noise
+# streak on MAX), Best Ranking (scrob_25: header clipped) and the series logos. (Select Difficulty's
+# atlas and captions are mapped sprite by sprite: DIFFSEL above.)
+_DMX_PAIRS = ("gpct/select/sslob_25", "gpct/select/sslop_16",
               "gpct/demo/scrob_25", "gpct/select/albm0_25")
 KEEP_OWN = {
     ("5th", "extreme"): {"gpct/select/mslob_25", "gpct/select/sslob_25", "gpct/select/albm0_25",
@@ -158,7 +229,7 @@ def keep_own(engine, name, source):
 
 
 def lookup(engine, name, source):
-    return RECTS.get((engine, name), {}).get(source)
+    return RECTS.get((engine, name), {}).get(source, DIFFSEL.get((engine, name, source)))
 
 
 def compose(base_png, src_dir, name, pairs):
@@ -167,7 +238,8 @@ def compose(base_png, src_dir, name, pairs):
     from PIL import Image
     out = Image.open(base_png).convert("RGBA")
     cache = {}
-    for dst, src in pairs:
+    for dst, src, *mode in pairs:
+        mode = mode[0] if mode else None
         dw, dh = dst[2] - dst[0], dst[3] - dst[1]
         out.paste((0, 0, 0, 0), dst)
         if src is None:
@@ -177,11 +249,20 @@ def compose(base_png, src_dir, name, pairs):
             cache[tex] = Image.open(os.path.join(src_dir, tex + ".png")).convert("RGBA")
         piece = cache[tex].crop(rect)
         sw, sh = piece.size
-        if sw > dw or sh > dh:                       # scaled down to fit, aspect kept
+        if mode == STRETCH:                          # scaled to the whole cell
+            if (sw, sh) != (dw, dh):
+                rgb = piece.convert("RGB").resize((dw, dh), Image.LANCZOS)
+                a = piece.getchannel("A").resize((dw, dh), Image.NEAREST)
+                piece = Image.merge("RGBA", (*rgb.split(), a))
+            out.paste(piece, dst[:2])
+            continue
+        if mode == PAD:                              # the cell filled with the sprite's corner colour
+            out.paste(piece.getpixel((0, 0)), dst)
+        if sw > dw or sh > dh or mode == PAD:        # scaled to fit, aspect kept
             k = min(dw / sw, dh / sh)
             sw, sh = max(1, round(sw * k)), max(1, round(sh * k))
-            piece = piece.resize((sw, sh), Image.NEAREST)
-        out.paste(piece, (dst[0] + (dw - sw) // 2, dst[1] + (dh - sh) // 2))
+            piece = piece.resize((sw, sh), Image.NEAREST if mode is None else Image.LANCZOS)
+        out.paste(piece, (dst[0] + (dw - sw) // 2, dst[1] + (dh - sh) // 2), piece if mode == PAD else None)
     return out
 
 

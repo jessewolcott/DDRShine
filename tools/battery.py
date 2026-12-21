@@ -58,6 +58,8 @@ CASES = [
     case("theme-max2+extreme", "max2", "MAX2 engine, EXTREME theme", build=["--theme", "extreme"], song="abso"),
     case("theme-max+extreme", "max", "MAX engine, EXTREME theme", build=["--theme", "extreme"], song="fire"),
     case("theme-5th+extreme", "5th", "5thMIX engine, EXTREME theme", build=["--theme", "extreme"], song="bril"),
+    case("theme-max2+max", "max2", "MAX2 engine, MAX theme", build=["--theme", "max"], song="abso"),
+    case("theme-max+max2", "max", "MAX engine, MAX2 theme", build=["--theme", "max2"], song="fire"),
     case("theme-4thplus+extreme", "4thplus", "4thMIX PLUS engine, EXTREME theme", build=["--theme", "extreme"],
          song="afro"),
     # ---- song lists

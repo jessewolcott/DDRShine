@@ -172,7 +172,7 @@ Checked on the battery sheets for theme-extreme+max2/max/5th: no other screen dr
 Remaining:
 
 - Atlases with another layout (`rslw1_16`, `kslob_25`, `kslwi_16`, `oslwi_16`, `pntob_16`,
-  `mslwi_16`, MAX's `dsl*_25`) keep the engine's look: the result groove panel on EXTREME+MAX2
+  `mslwi_16`) keep the engine's look (MAX's `dsl*_25` are mapped since 2026-12-21, see Select Difficulty below): the result groove panel on EXTREME+MAX2
   is EXTREME's white panel. Mapping them needs per-sprite rectangles (UV tables from the program).
 - Radar captions (STREAM/VOLTAGE/AIR/FREEZE/CHAOS) and the option labels (DARK…) on MAX2+EXTREME
   sit where the engine places them, which doesn't match the source mix's label art order.
@@ -189,13 +189,17 @@ doubled nearest-neighbour. A dash means the battery's path doesn't reach that sc
 
 | Engine | Theme | Title | Select Difficulty / Character / Genre | Select Music | Gameplay | Result / Ranking |
 |---|---|---|---|---|---|---|
-| EXTREME | MAX2 | <a href="images/theme-extreme-max2-title.png"><img src="images/theme-extreme-max2-title.png" width="160"></a> | — | <a href="images/theme-extreme-max2-select.png"><img src="images/theme-extreme-max2-select.png" width="160"></a> | <a href="images/theme-extreme-max2-gameplay.png"><img src="images/theme-extreme-max2-gameplay.png" width="160"></a> | <a href="images/theme-extreme-max2-result.png"><img src="images/theme-extreme-max2-result.png" width="160"></a> |
-| EXTREME | MAX | <a href="images/theme-extreme-max-title.png"><img src="images/theme-extreme-max-title.png" width="160"></a> | — | <a href="images/theme-extreme-max-select.png"><img src="images/theme-extreme-max-select.png" width="160"></a> | <a href="images/theme-extreme-max-gameplay.png"><img src="images/theme-extreme-max-gameplay.png" width="160"></a> | <a href="images/theme-extreme-max-result.png"><img src="images/theme-extreme-max-result.png" width="160"></a> |
+| EXTREME | MAX2 | <a href="images/theme-extreme-max2-title.png"><img src="images/theme-extreme-max2-title.png" width="160"></a> | <a href="images/theme-extreme-max2-difficulty.png"><img src="images/theme-extreme-max2-difficulty.png" width="160"></a> | <a href="images/theme-extreme-max2-select.png"><img src="images/theme-extreme-max2-select.png" width="160"></a> | <a href="images/theme-extreme-max2-gameplay.png"><img src="images/theme-extreme-max2-gameplay.png" width="160"></a> | <a href="images/theme-extreme-max2-result.png"><img src="images/theme-extreme-max2-result.png" width="160"></a> |
+| EXTREME | MAX | <a href="images/theme-extreme-max-title.png"><img src="images/theme-extreme-max-title.png" width="160"></a> | <a href="images/theme-extreme-max-difficulty.png"><img src="images/theme-extreme-max-difficulty.png" width="160"></a> | <a href="images/theme-extreme-max-select.png"><img src="images/theme-extreme-max-select.png" width="160"></a> | <a href="images/theme-extreme-max-gameplay.png"><img src="images/theme-extreme-max-gameplay.png" width="160"></a> | <a href="images/theme-extreme-max-result.png"><img src="images/theme-extreme-max-result.png" width="160"></a> |
 | EXTREME | 5thMIX | <a href="images/theme-extreme-5th-title.png"><img src="images/theme-extreme-5th-title.png" width="160"></a> | — | <a href="images/theme-extreme-5th-select.png"><img src="images/theme-extreme-5th-select.png" width="160"></a> | <a href="images/theme-extreme-5th-gameplay.png"><img src="images/theme-extreme-5th-gameplay.png" width="160"></a> | <a href="images/theme-extreme-5th-result.png"><img src="images/theme-extreme-5th-result.png" width="160"></a> |
 | MAX2 | EXTREME | — | <a href="images/theme-max2-extreme-difficulty.png"><img src="images/theme-max2-extreme-difficulty.png" width="160"></a> | <a href="images/theme-max2-extreme-select.png"><img src="images/theme-max2-extreme-select.png" width="160"></a> | <a href="images/theme-max2-extreme-gameplay.png"><img src="images/theme-max2-extreme-gameplay.png" width="160"></a> | — |
 | MAX | EXTREME | <a href="images/theme-max-extreme-title.png"><img src="images/theme-max-extreme-title.png" width="160"></a> | <a href="images/theme-max-extreme-difficulty.png"><img src="images/theme-max-extreme-difficulty.png" width="160"></a> | <a href="images/theme-max-extreme-select.png"><img src="images/theme-max-extreme-select.png" width="160"></a> | <a href="images/theme-max-extreme-gameplay.png"><img src="images/theme-max-extreme-gameplay.png" width="160"></a> | <a href="images/theme-max-extreme-ranking.png"><img src="images/theme-max-extreme-ranking.png" width="160"></a> |
 | 5thMIX | EXTREME | <a href="images/theme-5th-extreme-title.png"><img src="images/theme-5th-extreme-title.png" width="160"></a> | <a href="images/theme-5th-extreme-character.png"><img src="images/theme-5th-extreme-character.png" width="160"></a> | <a href="images/theme-5th-extreme-select.png"><img src="images/theme-5th-extreme-select.png" width="160"></a> | <a href="images/theme-5th-extreme-gameplay.png"><img src="images/theme-5th-extreme-gameplay.png" width="160"></a> | <a href="images/theme-5th-extreme-ranking.png"><img src="images/theme-5th-extreme-ranking.png" width="160"></a> |
+| MAX2 | MAX | — | <a href="images/theme-max2-max-difficulty.png"><img src="images/theme-max2-max-difficulty.png" width="160"></a> | — | — | — |
+| MAX | MAX2 | — | <a href="images/theme-max-max2-difficulty.png"><img src="images/theme-max-max2-difficulty.png" width="160"></a> | — | — | — |
 | 4thMIX PLUS | EXTREME | <a href="images/theme-4thplus-extreme-title.png"><img src="images/theme-4thplus-extreme-title.png" width="160"></a> | <a href="images/theme-4thplus-extreme-genre.png"><img src="images/theme-4thplus-extreme-genre.png" width="160"></a> | <a href="images/theme-4thplus-extreme-select.png"><img src="images/theme-4thplus-extreme-select.png" width="160"></a> | <a href="images/theme-4thplus-extreme-gameplay.png"><img src="images/theme-4thplus-extreme-gameplay.png" width="160"></a> | — |
+
+Select Difficulty shots are from `Source/agents/diffsel/final` (2026-12-21; EXTREME sits on BEGINNER, which stays its own: see "Select Difficulty" for the themed LIGHT check). MAX2 + MAX and MAX + MAX2 were added to the battery for that screen; their other screens weren't reviewed. 4thMIX PLUS theming is out of scope.
 
 More screens: MAX + EXTREME [Select Style](images/theme-max-extreme-style.png); 5thMIX + EXTREME [How to Play](images/theme-5th-extreme-howto.png), [Select Style](images/theme-5th-extreme-style.png).
 
@@ -215,7 +219,7 @@ clashes (`NEUTRAL`), or have single sprites cleared (`BLANK_RECTS`). See `docs/b
 | 5th + EXTREME green/yellow stripes over the wheel, garbled difficulty box | `mslob_25` keeps 5th's own |
 | 5th + EXTREME Best Ranking garbled left column | `scrob_25` keeps 5th's own |
 | 5th + EXTREME gameplay: "FreeZe" in the stage-tag spot, score read "0 10 10 10" | `gmob_25` keeps 5th's own; `mfrm_25` score digits mapped cell by cell (16 px cells from EXTREME's 10 px) |
-| MAX + EXTREME Select Difficulty cards over their captions | `dslob_25`, `dstxt_25` keep MAX's own (also MAX2, and EXTREME from either) |
+| MAX + EXTREME Select Difficulty cards over their captions | `dslob_25`, `dstxt_25` keep MAX's own (also MAX2, and EXTREME from either); superseded 2026-12-21: mapped sprite by sprite (Select Difficulty below) |
 | MAX + EXTREME Best Ranking header clipped, DDR name | `scrob_25` keeps MAX's own |
 | MAX2 + EXTREME option row "DARK DARK DARK…", radar captions overlapping | `mslic_25` mini option labels mapped cell by cell (MAX2's empty slot stays), `mstxt_25` captions re-pitched 28 → 24 px |
 
@@ -242,8 +246,62 @@ Still open:
 - MARVELOUS, FAST, SLOW, "No Data" and DATA/1P on EXTREME's Result stay EXTREME-styled (the other mixes have no such sprites).
 - MAX + EXTREME Best Ranking: MAX's own "BEST RANKING" header sprite sits over the title painted into EXTREME's background (`scrbk_16`).
 - MAX2/MAX + EXTREME: radar captions sit where MAX2/MAX place them (engine layout), now with the right text in each.
-- 4thMIX PLUS + EXTREME: only title, fonts and How to Play are themed; 4th PLUS's screens use other texture names (needs `HAND_MAP` entries or rectangle tables per screen).
-- Atlases still without tables keep the engine's own, so those screens look like the engine's mix: Select Difficulty/Style, Best Ranking and 5th's select atlas.
+- 4thMIX PLUS theming is out of scope (decision 2026-12-21): 4th PLUS + EXTREME stays as it is (title, fonts and How to Play themed; its other screens use other texture names and keep 4th PLUS's look). No further theme work is planned for it.
+- Atlases still without tables keep the engine's own, so those screens look like the engine's mix: Select Style, Best Ranking and 5th's select atlas. (Select Difficulty is mapped: next section.)
+
+## Select Difficulty
+
+Mapped sprite by sprite since 2026-12-21 (`tools/mixes/theme_rects.py`, `DIFFSEL`; before, the
+atlases `dslob_25` and `dstxt_25` were `KEEP_OWN`). Each mix's art is used by meaning: every mix
+has LIGHT, STANDARD and HEAVY; MAX2's oni (NONSTOP CHALLENGE, the 鬼 kanji) and EXTREME's
+CHALLENGE (the same kanji) stand for each other; EXTREME's BEGINNER and NONSTOP have no counterpart
+in MAX2 or MAX, and MAX has no oni. A difficulty the theme lacks keeps the engine's own card,
+label and caption. 5thMIX has no Select Difficulty screen (no `dsl*` textures), so pairs with
+5thMIX have nothing to map here.
+
+| Piece | EXTREME | MAX2 | MAX | How it is placed |
+|---|---|---|---|---|
+| Card art (`dslli/dslst/dslhe/dslch_25`) | 232×176 | 180×136 | 192×168 | EXTREME ↔ MAX2 scaled whole (same aspect, as before); to or from MAX stretched to the engine's card (`STRETCH`) |
+| Labels (kanji tile + name, `dslob_25`) | 176×46 rows from y 0: L S H CHALLENGE BEGINNER | 181×46 from y 16: L S H NONSTOP CHALLENGE | 156×40 from y 96: L S H | stretched into the engine's cell |
+| OK sprites, 1P / 2P (`dslob_25`) | OK PLAYER tiles at 184,172 / 252,172 | O.K. tiles at 252,104 / 252,172 | slanted O.K. at 227,90 / 227,138 | fitted, centred |
+| Player badges (`dslob_25`) | none | arrow tiles at 184,104 / 184,172 | arrow buttons at 156,96 / 156,164 | MAX2 ↔ MAX only, stretched |
+| Prompt "難易度を選択してください" (`dstxt_25`) | 204×24 at 0,0 | 192×24 at 96,0 | 240×20 at 0,0 | fitted on the sprite's own bar colour (`PAD`) |
+| Captions per level (`dstxt_25`) | 224×40 from y 62 (BEGINNER above) | 176×32 from y 72 | 176×32 from y 20 | stretched |
+| NEXT / BACK DIFFICULTY | `dsnxt_16` | two bars in `dstxt_25` at 0,24 / 0,48 | none | EXTREME ↔ MAX2, fitted (`PAD`) |
+
+What stays the engine's own, per pair:
+
+| Engine | Theme | Themed | Engine's own |
+|---|---|---|---|
+| EXTREME | MAX2 | LIGHT/STANDARD/HEAVY and CHALLENGE (from MAX2's oni) cards, labels, captions; prompt; OK tiles; NEXT/BACK | BEGINNER and NONSTOP (cards `dslbe/dslno`, labels, captions, `dstx2_25`); the tab bar (`dslo2_25`, `dslo3_25`); frame pieces and 1P/2P bars; the 2P "Dance Dance Revolution EXTREME" panel (`grnbk_16`) |
+| EXTREME | MAX | LIGHT/STANDARD/HEAVY cards, labels, captions; prompt; OK | CHALLENGE (MAX has no oni), BEGINNER, NONSTOP; NEXT/BACK; tab bar, frame, bars, `grnbk_16` |
+| MAX2 | EXTREME | LIGHT/STANDARD/HEAVY and oni (from EXTREME's CHALLENGE) cards, labels, captions; prompt; OK; NEXT/BACK | the orange DIFFICULTY LEVEL bars, EXPLANATION tag, player badges |
+| MAX2 | MAX | LIGHT/STANDARD/HEAVY cards, labels, captions; prompt; OK; player badges | oni (card, label, caption); DIFFICULTY LEVEL bars, EXPLANATION tag; NEXT/BACK |
+| MAX | EXTREME | LIGHT/STANDARD/HEAVY cards, labels, captions; prompt; OK | the panel frame, player badges, the white O.K. |
+| MAX | MAX2 | LIGHT/STANDARD/HEAVY cards, labels, captions; prompt; OK; player badges | the panel frame, the white O.K. |
+
+Checked in MAME (`Source/agents/diffsel`: `before` from `main`, `final` from this change; a 200 s
+boot with a Lua hook that holds Start for 11 s on Select Difficulty and saves a shot every 1.8 s).
+MAX2 and MAX show all three cards at once. EXTREME shows one card, and its cursor can't be moved in
+MAME (neither the pad nor the menu buttons register there; `docs/testing.md`), so the harness
+always sits on BEGINNER, which stays EXTREME's own: the EXTREME rows below add a third frame,
+a check build that puts the themed LIGHT card, label and caption into BEGINNER's slots, to show
+them where the engine draws them.
+
+![EXTREME engine, MAX2 theme: Select Difficulty before, after, LIGHT check](images/diffsel-extreme-max2.png)
+![EXTREME engine, MAX theme: Select Difficulty before, after, LIGHT check](images/diffsel-extreme-max.png)
+![MAX2 engine, EXTREME theme: Select Difficulty before and after](images/diffsel-max2-extreme.png)
+![MAX2 engine, MAX theme: Select Difficulty before and after](images/diffsel-max2-max.png)
+![MAX engine, EXTREME theme: Select Difficulty before and after](images/diffsel-max-extreme.png)
+![MAX engine, MAX2 theme: Select Difficulty before and after](images/diffsel-max-max2.png)
+
+Open on this screen:
+
+- EXTREME's tab bar (`dslo2_25`: small kanji + name per difficulty) and the 2P placeholder panel
+  (`grnbk_16`) stay EXTREME-styled under every theme; the other mixes have no such sprites.
+- MAX2's orange DIFFICULTY LEVEL bars and EXPLANATION tag stay MAX2-styled under EXTREME/MAX.
+- EXTREME's CHALLENGE, NONSTOP and BEGINNER cards are only reachable by moving the cursor, which
+  the harness can't do on EXTREME; they are checked through the mapped atlases and the LIGHT check frame.
 
 ## Texture inventory
 

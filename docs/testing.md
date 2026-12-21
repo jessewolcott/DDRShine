@@ -102,7 +102,7 @@ MAME run; set `BATTERY_WS` to give a battery run its own workspaces when another
 | Group | Cases |
 |---|---|
 | Every engine, stock | `stock-extreme`, `stock-max2`, `stock-max`, `stock-5th`, `stock-4thplus` |
-| Themes across engines | `theme-extreme+max2`, `theme-extreme+max`, `theme-extreme+5th`, `theme-max2+extreme`, `theme-max+extreme`, `theme-5th+extreme`, `theme-4thplus+extreme` |
+| Themes across engines | `theme-extreme+max2`, `theme-extreme+max`, `theme-extreme+5th`, `theme-max2+extreme`, `theme-max+extreme`, `theme-5th+extreme`, `theme-max2+max`, `theme-max+max2` (Select Difficulty pairs, added 2026-12-21; not yet run as full battery cases), `theme-4thplus+extreme` |
 | Song lists | `omni-extreme` (every exported song, `--songcap 505`), `omni-max2` (toward 179), `omni-max2-155`, `omni-max` (119), `restore-extreme-from-max2`, `restore-max2-from-extreme`, `restore-extreme-from-5th`, `swap-5th`, `swap-4thplus` |
 | Options | `opt-extreme-speed-sort` (`--speed-menu`, `--default-sort abc`) |
 
