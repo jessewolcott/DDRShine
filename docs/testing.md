@@ -80,7 +80,9 @@ program: it is the address with the most `sh` stores of those constants (MAX2, 4
 
 `tools/mixes/mixprofile.py` passes them as `DDRS_STATE_ADDR` / `DDRS_STATES`; `navigate.lua` logs
 `ddrshine: state <name> at <t> s`, `ddrshine: scene 0x<v> at <t> s` for unnamed screens, and
-`ddrshine: playing song <id>`. It starts scrolling only once the scene is Select Music, scrolls
+`ddrshine: playing song <id>`. It starts scrolling only once the scene is Select Music, presses no
+Start there until the target is highlighted (a big wheel can show no highlighted id for a while),
+allows `DDRS_SCROLL_FOR` seconds (240) of scrolling from whenever Select Music opens, scrolls
 every 0.3 s (a 444-song wheel fits in the select timer), and stops with
 `ddrshine: song <id> not on the wheel` after a full lap without the target (a locked song: stock
 MAX's CANDY, so the MAX cases play `fire`; 5thMIX's ABSOLUTE, so its cases play `bril`); the log
