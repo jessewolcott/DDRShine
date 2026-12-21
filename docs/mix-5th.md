@@ -51,11 +51,28 @@ Evidence is under `Source/agents/oldbuilders/` (not in git).
 | 0x28 / 0x2c | title / alternate title: offsets into the string table that follows the records |
 
 Flag `0x1000` marks a **long version**, which costs two stages outside event mode (stage check at
-`0x800242f4`; the wheel greys it out on the last stage at `0x8009ad74`). Four stock songs carry it:
+`0x800242f4`). The wheel lists it, marked "LONG VERSION", only when exactly two stages remain
+(`0x8009ad74`): from stage 2 with 3 stages per credit, never on the final stage. Four stock songs carry it:
 HOT LIMIT (`hotl`), B4U glorious style (`lbfo`), DYNAMITE RAVE(Long ver.) (`ldyn`) and OOPS!... I DID
 IT AGAIN(Fired Up Mix) (`oops`), flags `0x3018` against the usual `0x2018`. The export writes
 `"long": true` for them, and an import sets the target's own bit: EXTREME `0x10`, MAX2 and MAX `0x20`.
 4thMIX PLUS has no such bit, so there they cost one stage. Table and addresses: docs/mdb.md "Long versions".
+
+MAME check (2026-12-20), `ldyn` imported into each engine:
+
+| Engine | Long song costs 2 stages? | Where it is listed |
+|---|---|---|
+| 5thMIX (stock) | yes: stages used 0 to 2, stage shows FINAL | only with exactly two stages left |
+| MAX | yes, same as 5thMIX | same as 5thMIX (MAX has the same filter) |
+| MAX2 | yes: stage 2 of 3, used 1 to 3, "Final Stage" | every stage; on the final stage it costs 1 |
+| EXTREME | yes: stage 2 of 3, used 1 to 3, Select Music and stage show Final | every stage; on the final stage it costs 1 |
+| 4thMIX PLUS | no (static: no flag test), costs 1 | every stage |
+
+The 5thMIX long charts are too big for MAX's chart limit, so `library` refuses them there for now
+(docs/mdb.md). Pictures: `images/longver-5th.png`, `images/longver-max.png`, `images/longver-max2.png`,
+`images/longver-extreme.png`.
+
+![5thMIX: ldyn on stage 1 of 2 (FINAL) and its stage; below, every song flagged long with 3 stages (empty wheel) and a stock 3-stage credit](images/longver-5th.png)
 
 No radar values (`radar_slots` 0), so `mdb.FIELDS` comes from `SHORT_LAYOUTS` and every byte the
 builder doesn't set is kept from the record it copies (`Record.raw`, the template song's record for

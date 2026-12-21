@@ -104,8 +104,8 @@ byte `+0x13` of the game state, is off, the cost is doubled with `sll x, x, 1`).
 |---|---|---|---|---|
 | EXTREME | `+0x24` | `0x10` (`F_LONG`) | `0x800244dc` | none |
 | MAX2 | `+0x24` | `0x20` | `0x800241e8` | none |
-| MAX | `+0x1c` | `0x20` | `0x800278fc` | none |
-| 5thMIX | `+0x18` | `0x1000` | `0x800242f4`; also `0x80023bec`, `0x80023e6c`, `0x80023ff8`, `0x8008032c` double a per-stage value, and `0x8009ad74` marks the song unselectable when only one stage is left | `hotl` HOT LIMIT, `lbfo` B4U glorious style, `ldyn` DYNAMITE RAVE(Long ver.), `oops` OOPS!... I DID IT AGAIN(Fired Up Mix): flags `0x3018` against `0x2018` |
+| MAX | `+0x1c` | `0x20` | `0x800278fc`; the same wheel filter as 5thMIX at `0x80094430` | none |
+| 5thMIX | `+0x18` | `0x1000` | `0x800242f4`; also `0x80023bec`, `0x80023e6c`, `0x80023ff8`, `0x8008032c` double a per-stage value, and `0x8009ad74` lists the song only when exactly two stages remain (see below) | `hotl` HOT LIMIT, `lbfo` B4U glorious style, `ldyn` DYNAMITE RAVE(Long ver.), `oops` OOPS!... I DID IT AGAIN(Fired Up Mix): flags `0x3018` against `0x2018` |
 | 4thMIX PLUS | `+0x1c` | none found | no flag test followed by a doubling | none |
 
 So `0x10` in a MAX2 or 5th record means something else (every stock song there has it), and `0x20` in
@@ -114,6 +114,37 @@ write `long` into `meta.json` from the source engine's bit (`newer.py` `LONG_FLA
 `mix_import` copies it into `import.json`; `library.plan` sets the target engine's bit. Into
 4thMIX PLUS a long song goes in as a normal one-stage song, and the build summary says so.
 Found by scanning each program for `lw x, flags(rec)` / `andi x, x, bit` followed by `sll y, y, 1`.
+
+**MAME check (2026-12-20).** Every engine with a bit honors it. The routine charges the cost when the
+song is chosen, into the play-state block (EXTREME `0x800f0028`, MAX2 `0x800e68d8`, MAX `0x800d9758`,
+5thMIX `0x800d8c88`; `+4` highlighted song record, `+8` stages per credit, `+0xa` stages used, `+0x13`
+event mode). `tools/mame/lua/stagecost.lua` (through `DDRS_EXTRA_LUA`) prints that block whenever the
+song or the stages-used count changes. Runs and logs are in `Source/agents/longtest/`.
+
+| Engine | Build | Result | Picture |
+|---|---|---|---|
+| EXTREME | stock list plus 5thMIX `ldyn`; a second build with `0x10` on every song | normal song: used 0 to 1. Long song on stage 2 of 3: used 1 to 3, Select Music and the stage say **Final** (a normal stage 2 says 2nd) | `images/longver-extreme.png` |
+| MAX2 | stock list plus `ldyn` (`0x38`) | stage 1 DEAD END: used 0 to 1. Stage 2 `ldyn`: used 1 to 3, "Final Stage". Next credit A MINUTE twice: 1, then 2 ("2nd") | `images/longver-max2.png` |
+| MAX | stock list plus `ldyn` (single BASIC only, see below); a second build with `0x20` on every song | 2 stages per credit: `ldyn` as stage 1 takes used 0 to 2 and the stage says Final. With 3 stages a normal song costs 1 | `images/longver-max.png` |
+| 5thMIX (control) | stock, and a build with `0x1000` on every song | 2 stages per credit: `ldyn` on stage 1 takes used 0 to 2 (Final). With 3 stages normal songs cost 1 | `images/longver-5th.png` |
+| 4thMIX PLUS | not run | its stage routine (`0x800245e0`, block `0x800e8640`) has no flag test, so a long song costs 1 | |
+
+Event mode was not run in MAME; every check above skips the doubling when `+0x13` is set.
+
+**Where a long song is listed.** 5thMIX and MAX also filter the wheel (5th `0x8009ad74`, MAX
+`0x80094430`). A long song is listed only when exactly two stages remain (the helper at MAX
+`0x800767ac` returns the stages left, halved in the two-player styles). With 3 stages per credit it
+appears from stage 2, with 2 stages on stage 1, and it is hidden on the final stage. The wheel marks
+it "LONG VERSION". A build where every song is long shows only ROULETTE on MAX with 3 stages, and 5thMIX
+never fills its wheel; with 2 stages both are normal. EXTREME and MAX2 have no such filter: a long
+song is listed on every stage, and on the final stage the cost is capped at the one stage left, so
+it plays as an ordinary final stage. Both behaviours end the credit after the long song, so nothing
+was patched.
+
+**MAX chart size.** Every 5thMIX long song's `all.csq`, converted for MAX, is larger than MAX's
+largest stock chart (15,532 bytes; `ldyn` with all six charts is 19,148 bytes), so `library` refuses
+it. The MAX test used an `ldyn` export cut to its single BASIC chart. MAX can't import the long
+versions until that limit is checked or the charts are trimmed.
 
 ## String table
 
