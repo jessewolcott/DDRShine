@@ -123,3 +123,7 @@ walks it, so growing the list needs the loader traced first (as for MAX2: `docs/
 5thMIX's own disc already exceeds the I/O-board preload budget measured on EXTREME (its previews don't all
 fit). build compares a library build with its stock disc and refuses only a build that preloads less than
 stock.
+
+## Long versions: known limitations
+
+> **Known limitations (won't fix):** 4thMIX PLUS has no long flag (cost 1). EXTREME and MAX2 have no two-stages-left wheel filter, so a long song picked on the final stage costs only the one stage left. MAX can't import the four long versions: their charts exceed MAX's 15,532-byte chart limit. Event mode (cost 1) is from the code only.

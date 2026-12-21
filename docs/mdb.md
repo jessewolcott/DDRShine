@@ -96,6 +96,8 @@ Every random or course list also requires `(flags & 0x60)==0 || unlock bit 27` a
 
 ### Long versions (costs two stages), per engine
 
+> **Known limitations (won't fix):** 4thMIX PLUS has no long flag (cost 1). EXTREME and MAX2 have no two-stages-left wheel filter, so a long song picked on the final stage costs only the one stage left. MAX can't import the four long versions: their charts exceed MAX's 15,532-byte chart limit. Event mode (cost 1) is from the code only.
+
 A long version uses two stages of the credit outside event mode. Each engine tests one record flag bit
 in the same stage-count routine (`stages left = played - ...`; if the bit is set and event mode,
 byte `+0x13` of the game state, is off, the cost is doubled with `sll x, x, 1`). The bit differs:
