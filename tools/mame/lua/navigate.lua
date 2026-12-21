@@ -87,7 +87,7 @@ end
 local right_at = {}
 for v in (os.getenv("DDRS_RIGHT_AT") or ""):gmatch("[^,]+") do table.insert(right_at, tonumber(v)) end
 local dumps = 0
-local lap_first, lap_recent, lap_n, lap_last = {}, {}, 0, nil
+local lap_first, lap_recent, lap_ids, lap_n, lap_last = {}, {}, {}, 0, nil
 -- DDRS_STATE_ADDR / DDRS_STATE_BITS / DDRS_STATES: the game's scene variable (hex address, 8/16/32 bits)
 --   and "value=name,..." for the scenes to name (per mix in tools/mixes/mixprofile.py). Each change to a
 --   named scene prints "ddrshine: state <name> at <t> s (0x<v>, highlighted <id>)", other values
@@ -152,11 +152,12 @@ emu.register_frame_done(function()
   if target > 0 and t >= r_from and t < r_until then
     local v = selected()
     if v ~= lap_last and v ~= 0xffff and v ~= 0xffffffff then
-      lap_last = v; lap_n = lap_n + 1
+      lap_last = v; lap_n = lap_n + 1; table.insert(lap_ids, v)
       table.insert(lap_recent, v); if #lap_recent > 4 then table.remove(lap_recent, 1) end
       if #lap_first < 4 then table.insert(lap_first, v)
       elseif lap_n > 8 and table.concat(lap_recent, ",") == table.concat(lap_first, ",") then
         print(string.format("ddrshine: song %d not on the wheel (a full lap of %d entries) at %.1f s", target, lap_n - 4, t))
+        print("ddrshine: wheel ids " .. table.concat(lap_ids, ",", 1, lap_n - 4))
         r_until = t; next_start = t + 1.0; mash_from = t + 15
       end
     end

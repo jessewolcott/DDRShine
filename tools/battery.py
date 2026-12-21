@@ -42,19 +42,22 @@ def case(id, mix, what, lib=(), build=(), song=None, env=None, seconds=None, sto
 
 CASES = [
     # ---- every engine, stock: byte check plus boot to Select Music and a play
-    case("stock-extreme", "extreme", "EXTREME, stock", stock=True, song="bril"),
+    # EXTREME opens Select Music in its "new" sort, whose wheel is only the 84 songs new in EXTREME (flag
+    # 0x100); the other sorts are folders the harness doesn't open. So EXTREME targets are new songs
+    # (tayy, STAY), or a build opens on the target (--open-on, with --default-sort new).
+    case("stock-extreme", "extreme", "EXTREME, stock", stock=True, song="tayy"),
     case("stock-max2", "max2", "MAX2, stock", stock=True, song="abso"),
     # MAX: cand (CANDY) and a dozen others are locked on the stock wheel, so the MAX cases play fire
     case("stock-max", "max", "MAX, stock", stock=True, song="fire"),
-    case("stock-5th", "5th", "5thMIX, stock", stock=True, song="abso"),
+    case("stock-5th", "5th", "5thMIX, stock", stock=True, song="bril"),
     case("stock-4thplus", "4thplus", "4thMIX PLUS, stock", stock=True, song="afro"),
     # ---- themes across engines (stock songs)
-    case("theme-extreme+max2", "extreme", "EXTREME engine, MAX2 theme", build=["--theme", "max2"], song="bril"),
-    case("theme-extreme+max", "extreme", "EXTREME engine, MAX theme", build=["--theme", "max"], song="bril"),
-    case("theme-extreme+5th", "extreme", "EXTREME engine, 5thMIX theme", build=["--theme", "5th"], song="bril"),
+    case("theme-extreme+max2", "extreme", "EXTREME engine, MAX2 theme", build=["--theme", "max2"], song="tayy"),
+    case("theme-extreme+max", "extreme", "EXTREME engine, MAX theme", build=["--theme", "max"], song="tayy"),
+    case("theme-extreme+5th", "extreme", "EXTREME engine, 5thMIX theme", build=["--theme", "5th"], song="tayy"),
     case("theme-max2+extreme", "max2", "MAX2 engine, EXTREME theme", build=["--theme", "extreme"], song="abso"),
     case("theme-max+extreme", "max", "MAX engine, EXTREME theme", build=["--theme", "extreme"], song="fire"),
-    case("theme-5th+extreme", "5th", "5thMIX engine, EXTREME theme", build=["--theme", "extreme"], song="abso"),
+    case("theme-5th+extreme", "5th", "5thMIX engine, EXTREME theme", build=["--theme", "extreme"], song="bril"),
     case("theme-4thplus+extreme", "4thplus", "4thMIX PLUS engine, EXTREME theme", build=["--theme", "extreme"],
          song="afro"),
     # ---- song lists
@@ -71,13 +74,15 @@ CASES = [
     case("omni-max", "max", "MAX filled to 119 songs",
          lib=[["add-mix", EXPORTS, "--max-songs", "119"]], song="fire", seconds=500),
     case("restore-extreme-from-max2", "extreme", "EXTREME engine with MAX2's stock song list",
-         lib=[["restore", "--from", "max2"]], song="abso", seconds=500, env=dict(DDRS_COIN_AT="200", DDRS_START_UNTIL="1e9",
+         lib=[["restore", "--from", "max2"]], build=["--default-sort", "new", "--open-on", "abso"], song="abso",
+         seconds=500, env=dict(DDRS_COIN_AT="200", DDRS_START_UNTIL="1e9",
                                                                     DDRS_WAIT_SELECT="1")),
     case("restore-max2-from-extreme", "max2", "MAX2 engine with EXTREME's stock song list (to its cap)",
          lib=[["restore", "--from", "extreme"]], build=["--songcap", "179"], song="abso", seconds=500,
          env=dict(DDRS_COIN_AT="200", DDRS_START_UNTIL="1e9")),
     case("restore-extreme-from-5th", "extreme", "EXTREME engine with 5thMIX's stock song list",
-         lib=[["restore", "--from", "5th"]], song="abso", seconds=500, env=dict(DDRS_COIN_AT="200", DDRS_START_UNTIL="1e9",
+         lib=[["restore", "--from", "5th"]], build=["--default-sort", "new", "--open-on", "abso"], song="abso",
+         seconds=500, env=dict(DDRS_COIN_AT="200", DDRS_START_UNTIL="1e9",
                                                                    DDRS_WAIT_SELECT="1")),
     case("swap-5th", "5th", "5thMIX song swap: one stock song out, one MAX song in",
          lib=[["swap"]], song="maxx"),
@@ -85,8 +90,9 @@ CASES = [
     case("swap-4thplus", "4thplus", "4thMIX PLUS song swap: one stock song out, one MAX song in",
          lib=[["swap", "cand", "byeb", "drif"]], song="cand"),
     # ---- options
+    # abc opens on letter folders, so no target song: the verdict is the build and boot
     case("opt-extreme-speed-sort", "extreme", "EXTREME, x0.25 speed menu + abc default sort",
-         build=["--speed-menu", "--default-sort", "abc"], song="bril"),
+         build=["--speed-menu", "--default-sort", "abc"]),
 ]
 
 
