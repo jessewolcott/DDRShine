@@ -44,7 +44,8 @@ CASES = [
     # ---- every engine, stock: byte check plus boot to Select Music and a play
     case("stock-extreme", "extreme", "EXTREME, stock", stock=True, song="bril"),
     case("stock-max2", "max2", "MAX2, stock", stock=True, song="abso"),
-    case("stock-max", "max", "MAX, stock", stock=True, song="cand"),
+    # MAX: cand (CANDY) and a dozen others are locked on the stock wheel, so the MAX cases play fire
+    case("stock-max", "max", "MAX, stock", stock=True, song="fire"),
     case("stock-5th", "5th", "5thMIX, stock", stock=True, song="abso"),
     case("stock-4thplus", "4thplus", "4thMIX PLUS, stock", stock=True, song="afro"),
     # ---- themes across engines (stock songs)
@@ -52,7 +53,7 @@ CASES = [
     case("theme-extreme+max", "extreme", "EXTREME engine, MAX theme", build=["--theme", "max"], song="bril"),
     case("theme-extreme+5th", "extreme", "EXTREME engine, 5thMIX theme", build=["--theme", "5th"], song="bril"),
     case("theme-max2+extreme", "max2", "MAX2 engine, EXTREME theme", build=["--theme", "extreme"], song="abso"),
-    case("theme-max+extreme", "max", "MAX engine, EXTREME theme", build=["--theme", "extreme"], song="cand"),
+    case("theme-max+extreme", "max", "MAX engine, EXTREME theme", build=["--theme", "extreme"], song="fire"),
     case("theme-5th+extreme", "5th", "5thMIX engine, EXTREME theme", build=["--theme", "extreme"], song="abso"),
     case("theme-4thplus+extreme", "4thplus", "4thMIX PLUS engine, EXTREME theme", build=["--theme", "extreme"],
          song="afro"),
@@ -68,7 +69,7 @@ CASES = [
          lib=[["add-mix", EXPORTS, "--max-songs", "179"], ["trim", "39"]], build=["--songcap", "179"], song="abso",
          seconds=600),
     case("omni-max", "max", "MAX filled to 119 songs",
-         lib=[["add-mix", EXPORTS, "--max-songs", "119"]], song="cand", seconds=500),
+         lib=[["add-mix", EXPORTS, "--max-songs", "119"]], song="fire", seconds=500),
     case("restore-extreme-from-max2", "extreme", "EXTREME engine with MAX2's stock song list",
          lib=[["restore", "--from", "max2"]], song="abso", seconds=500, env=dict(DDRS_COIN_AT="200", DDRS_START_UNTIL="1e9",
                                                                     DDRS_WAIT_SELECT="1")),
@@ -105,7 +106,8 @@ def sh(args, log, cwd=ROOT, timeout=7200):
 
 
 def workspace(root, mix):
-    ws = os.path.join(SOURCE, "agents", "battery", f"ws-{mix}")   # shared by every --root
+    # shared by every --root unless BATTERY_WS names another folder (runs in parallel must not share one)
+    ws = os.path.join(os.environ.get("BATTERY_WS") or os.path.join(SOURCE, "agents", "battery"), f"ws-{mix}")
     if not os.path.isdir(ws):
         ref = os.path.join(SOURCE, "refs", f"ws-{mix}")
         if not os.path.isdir(ref):
@@ -159,6 +161,27 @@ def song_count(mix, out):
     return sum(1 for r in m.songs() if r.is_song and r.id and r.id not in mdbmod.EXTRA_IDS)
 
 
+def read_states(text, want_song=True):
+    """Steps from navigate.lua's log: Select Music, the target highlighted, the target played (the
+    scene variable entered "play" with it selected) and its Result screen. Without a scene variable
+    (DDRS_STATE_ADDR) only the first two can be told."""
+    steps, info = {}, {}
+    if not want_song:
+        return dict(steps={"select music": None})
+    hi = re.search(r"song (\d+) highlighted at ([\d.]+) s", text)
+    steps["select music"] = bool(re.search(r"song select open at|state select at", text))
+    steps["song reached"] = bool(hi)
+    scenes = re.findall(r"state (\w+) at ([\d.]+) s", text)
+    if scenes:
+        played = [(int(m.group(1)), float(m.group(2))) for m in re.finditer(r"playing song (\d+) at ([\d.]+) s", text)]
+        first = next(((sid, t) for sid, t in played if hi and sid == int(hi.group(1))), None)
+        steps["played"] = first is not None
+        steps["result"] = bool(first) and any(n == "result" and float(t) > first[1] for n, t in scenes)
+        info["scenes"] = " > ".join(dict.fromkeys(n for n, _ in scenes))
+        info["played ids"] = [sid for sid, _ in played]
+    return dict(steps=steps, **info)
+
+
 def run_case(c, root, mame=True):
     d = os.path.join(root, c["id"])
     shutil.rmtree(d, ignore_errors=True)
@@ -205,17 +228,16 @@ def run_case(c, root, mame=True):
         env_keys = c["env"]
         os.environ.update(env_keys)
         try:
-            t = sh(args, log, timeout=3600)
+            t = sh(args, log, timeout=7200)
         finally:
             for k in env_keys:
                 os.environ.pop(k, None)
         res["steps"]["install+boot"] = t.returncode == 0
         mlog = os.path.join(out, "mame_play.log")
         text = open(mlog, encoding="utf-8", errors="replace").read() if os.path.exists(mlog) else ""
-        m = re.search(r"song select open at ([\d.]+) s", text)
-        res["steps"]["select music"] = bool(m) if c["song"] else None
-        if c["song"]:
-            res["steps"]["song reached"] = bool(re.search(r"song \d+ highlighted", text))
+        st = read_states(text, c["song"])
+        res["steps"].update(st.pop("steps"))
+        res.update(st)
         sheet = os.path.join(out, "boot_sheet.png")
         if os.path.exists(sheet):
             shutil.copy(sheet, os.path.join(d, "sheet.png"))
@@ -226,13 +248,14 @@ def run_case(c, root, mame=True):
         if os.path.exists(p):
             os.remove(p)
     res["seconds"] = round(time.time() - t0)
-    res["pass"] = all(v is not False for v in res["steps"].values())
+    res["pass"] = verdict(res["steps"])
     json.dump(res, open(os.path.join(d, "result.json"), "w"), indent=1)
     return res
 
 
 def report(root):
-    # what a person saw on each contact sheet: <root>/review.json {case: "played: ..."}
+    # optional notes on what a person saw on each contact sheet: <root>/review.json {case: "..."};
+    # they are shown but no longer decide the verdict
     rv = os.path.join(root, "review.json")
     review = json.load(open(rv, encoding="utf-8")) if os.path.exists(rv) else {}
     rows = []
@@ -240,24 +263,29 @@ def report(root):
         p = os.path.join(root, c["id"], "result.json")
         if os.path.exists(p):
             rows.append(json.load(open(p)))
-    cols = ["library", "build", "stock bytes", "install+boot", "select music", "song reached"]
+    cols = ["library", "build", "stock bytes", "install+boot", "select music", "song reached", "played", "result"]
     mark = {True: "yes", False: "**NO**", None: "-"}
-    md = ["| Case | What | Songs | " + " | ".join(cols) + " | Result | Seen on the contact sheet | Notes |",
+    md = ["| Case | What | Songs | " + " | ".join(cols) + " | Result | Scenes seen | Notes |",
           "|---|---|---|" + "---|" * len(cols) + "---|---|---|"]
     for r in rows:
-        # PASS: everything up to the boot worked, and the song was reached by the harness or a
-        # person saw a stage played on the contact sheet (a review note not starting with FAIL/HANG)
-        must = all(r["steps"].get(k) is not False for k in ("library", "build", "stock bytes", "install+boot"))
-        note = review.get(r["id"], "")
-        seen = bool(note) and not note.upper().startswith(("FAIL", "HANG"))
-        r["pass"] = must and (r["steps"].get("song reached") is True or seen)
+        r["pass"] = verdict(r["steps"])
         cells = [mark.get(r["steps"].get(k), "-") if k in r["steps"] else "-" for k in cols]
+        notes = [str(n) for n in r["notes"]] + ([review[r["id"]]] if r["id"] in review else [])
         md.append(f"| `{r['id']}` | {r['what']} | {r.get('songs', '-')} | " + " | ".join(cells) +
-                  f" | {'PASS' if r['pass'] else '**FAIL**'} | {review.get(r['id'], '')} | "
-                  f"{'; '.join(map(str, r['notes']))} |")
+                  f" | {'PASS' if r['pass'] else '**FAIL**'} | {r.get('scenes', '')} | {'; '.join(notes)} |")
     open(os.path.join(root, "results.md"), "w", encoding="utf-8").write("\n".join(md) + "\n")
     json.dump(rows, open(os.path.join(root, "results.json"), "w"), indent=1)
     return "\n".join(md)
+
+
+def verdict(steps):
+    """PASS: no step failed, and when a song was asked for, the harness saw it highlighted, played
+    (scene "play" with it selected) and its Result screen. Read from RAM; no contact-sheet review."""
+    if any(v is False for v in steps.values()):
+        return False
+    if "song reached" in steps:
+        return all(steps.get(k) is True for k in ("song reached", "played", "result"))
+    return True
 
 
 def main(argv):

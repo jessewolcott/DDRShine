@@ -49,14 +49,39 @@ What each column means:
 - **build**: `ddrshine.py build` succeeded.
 - **stock bytes**: stock cases only; the same comparison as the stock check.
 - **install+boot**: the SuperDisc-style install and the power cycle in MAME finished.
-- **select music**: the harness saw Select Music open (its highlighted-song address changed).
+- **select music**: the game's scene variable reached Select Music (or, on a mix without one,
+  the highlighted-song address left 0xffff).
 - **song reached**: the harness highlighted the case's target song and pressed START.
+- **played**: the scene variable entered the stage with the target song selected.
+- **result**: the scene variable reached the Result screen after that stage.
 
-**Result** is PASS when everything up to the boot worked and either the harness reached the
-target song or a person saw a stage played on the contact sheet (the "seen" column, from
-`Source/agents/battery/review.json`). The harness signals are weaker than the sheets: EXTREME's
-log doesn't report Select Music opening, and a target far down the wheel often isn't reached
-before the timer picks a song, so most cases are judged from their sheets.
+**Result** is PASS when no step failed and, for a case with a target song, the harness saw it
+highlighted, played and its Result screen, all read from RAM by `navigate.lua`; contact sheets
+are for looking, not for the verdict. `review.json` notes, if present, are only shown.
+
+### How the harness reads the game state
+
+Every engine keeps its current screen in one u16, the *scene* variable. The values are the same on
+all five engines (title 0x1e, caution 0x1c, Select Style 9, Select Difficulty 0xd, Select Music
+0xc, how-to-play demo 3, stage intro 1, the stage 4, CLEARED/FAILED 5, Result 6; 5thMIX's Select
+Character is 0xb). The addresses came from MAME RAM dumps (EXTREME, MAX, 5thMIX) and from the
+program: it is the address with the most `sh` stores of those constants (MAX2, 4thMIX PLUS).
+
+| Mix | Scene (u16) | Highlighted song |
+|---|---|---|
+| EXTREME | `0x800f0028` | `0x800ebf44` (u32) |
+| MAX2 | `0x800e68d8` | `0x800e68f6` |
+| MAX | `0x800d9758` | `0x800d4754` |
+| 5thMIX | `0x800d8c88` | `0x800d8ca0` |
+| 4thMIX PLUS | `0x800e8640` | `0x800e8656` |
+
+`tools/mixes/mixprofile.py` passes them as `DDRS_STATE_ADDR` / `DDRS_STATES`; `navigate.lua` logs
+`ddrshine: state <name> at <t> s`, `ddrshine: scene 0x<v> at <t> s` for unnamed screens, and
+`ddrshine: playing song <id>`. It starts scrolling only once the scene is Select Music, scrolls
+every 0.3 s (a 444-song wheel fits in the select timer), and stops with
+`ddrshine: song <id> not on the wheel` after a full lap without the target (a locked song: stock
+MAX's CANDY, so the MAX cases play `fire`). `DDRS_MAME_TIMEOUT` (seconds, default 3600) bounds each
+MAME run; set `BATTERY_WS` to give a battery run its own workspaces when another runs at once.
 
 ### Cases
 

@@ -70,6 +70,11 @@ class Profile:
                         (x for x in self.song_files if x[1]))
 
 
+# The scene variable (u16, DDRS_STATE_ADDR per mix) shares its values across the engines found so far
+# (MAME RAM dumps, docs/testing.md): 0x1e title, 0x1c caution, 9 Select Style, 0xd Select Difficulty,
+# 0xc Select Music, 3 how-to-play demo, 1 stage intro, 4 the stage, 5 CLEARED/FAILED, 6 Result.
+SCENES = dict(DDRS_STATE_BITS="16", DDRS_STATES="c=select,4=play,5=stageend,6=result")
+
 PROFILES = {
     "extreme": Profile(
         id="extreme", long_flag=0x10, name="DDR EXTREME (Clarity)", disc=CD, onboard="8GP", card="8C", key=153,
@@ -78,9 +83,10 @@ PROFILES = {
         audio_dir="DAT", movie_dir="MOV", menu_presses=1, clarity=True, template="radu",
         new_flags=0x100, max_records=399, max_song_id=248, max_save_index=248, max_file_size=0xC800,
         mp3_cap=500, max_chart_size=0,
+        # highlighted song u32 (0xffffffff outside Select Music); scene u16 at 0x800f0028 (SCENES)
         nav=dict(DDRS_SELECTED_ADDR="800ebf44", DDRS_SELECTED_BITS="32", DDRS_COIN_AT="110",
-                 DDRS_START_EVERY="3", DDRS_START_UNTIL="138", DDRS_RIGHT_FROM="142",
-                 DDRS_RIGHT_UNTIL="400", DDRS_RIGHT_EVERY="1.0")),
+                 DDRS_START_EVERY="3", DDRS_WAIT_SELECT="1", DDRS_RIGHT_UNTIL="400", DDRS_RIGHT_EVERY="0.3",
+                 DDRS_STATE_ADDR="800f0028", **SCENES)),
     "max2": Profile(
         id="max2", long_flag=0x20, name="DDRMAX2 7thMIX", disc=DVD, onboard="7G", card="7C", key=67,
         record=108, radar_slots=3, rating_slots=("basic", "difficult", "expert"),
@@ -90,8 +96,8 @@ PROFILES = {
         mp3_cap=320, max_chart_size=20416, extra_ids=range(120, 0x100), empty_charts=("challenge",),
         # Song select is open once the highlighted id (u16) leaves 0xffff; ROULETTE is 199.
         nav=dict(DDRS_SELECTED_ADDR="800e68f6", DDRS_SELECTED_BITS="16", DDRS_COIN_AT="110",
-                 DDRS_START_EVERY="3", DDRS_WAIT_SELECT="1", DDRS_RIGHT_EVERY="1.0",
-                 DDRS_RIGHT_UNTIL="400")),
+                 DDRS_START_EVERY="3", DDRS_WAIT_SELECT="1", DDRS_RIGHT_EVERY="0.3",
+                 DDRS_RIGHT_UNTIL="400", DDRS_STATE_ADDR="800e68d8", **SCENES)),
     # DDRMAX 6thMIX: Extreme's per-song files and TIM art, MAX2's 75 Hz charts, 100-byte records with no
     # foot ratings (mdb.SHORT_LAYOUTS[100]). Song ids 1..119: the program bounds ids at 0x78 like MAX2;
     # save slots 0..119 too (the card loops at 0x80070e88.. bound at 0x78, as MAX2). docs/mix-max.md.
@@ -103,8 +109,8 @@ PROFILES = {
         new_flags=0x40000, max_records=255, max_song_id=119, max_save_index=119, max_file_size=0x6400,
         mp3_cap=320, max_chart_size=15532,
         nav=dict(DDRS_SELECTED_ADDR="800d4754", DDRS_SELECTED_BITS="16", DDRS_COIN_AT="110",
-                 DDRS_START_EVERY="3", DDRS_WAIT_SELECT="1", DDRS_RIGHT_EVERY="1.0",
-                 DDRS_RIGHT_UNTIL="400")),
+                 DDRS_START_EVERY="3", DDRS_WAIT_SELECT="1", DDRS_RIGHT_EVERY="0.3",
+                 DDRS_RIGHT_UNTIL="400", DDRS_STATE_ADDR="800d9758", **SCENES)),
     # 5thMIX and 4thMIX PLUS: short records without radar (mdb.SHORT_LAYOUTS), program at 0x60000,
     # per-song art as LZ-compressed TIMs (.cmt). See docs/mix-5th.md and docs/mix-4thplus.md.
     "5th": Profile(
@@ -119,7 +125,7 @@ PROFILES = {
         # highlighted song: u16, 0xffff outside song select (MAME RAM dumps; docs/mix-5th.md)
         nav=dict(DDRS_SELECTED_ADDR="800d8ca0", DDRS_SELECTED_BITS="16",
                  DDRS_COIN_AT="110", DDRS_START_EVERY="3", DDRS_WAIT_SELECT="1",
-                 DDRS_RIGHT_EVERY="1.0", DDRS_RIGHT_UNTIL="400")),
+                 DDRS_RIGHT_EVERY="0.3", DDRS_RIGHT_UNTIL="400", DDRS_STATE_ADDR="800d8c88", **SCENES)),
     "4thplus": Profile(
         id="4thplus", name="DDR 4thMIX PLUS", disc=DVD, onboard="4PG", card="4PC", key=0,
         record=44, radar_slots=0, rating_slots=("basic", "difficult", "expert"),
@@ -135,7 +141,7 @@ PROFILES = {
         nav=dict(DDRS_SELECTED_ADDR="800e8656", DDRS_SELECTED_BITS="16",
                  DDRS_COIN_AT="110", DDRS_START_EVERY="3", DDRS_START_UNTIL="123",
                  DDRS_RIGHT_AT="130,132,134,136", DDRS_WAIT_SELECT="1",
-                 DDRS_RIGHT_EVERY="1.0", DDRS_RIGHT_UNTIL="420")),
+                 DDRS_RIGHT_EVERY="0.3", DDRS_RIGHT_UNTIL="420", DDRS_STATE_ADDR="800e8640", **SCENES)),
 }
 
 
