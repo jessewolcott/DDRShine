@@ -176,7 +176,10 @@ def read_states(text, want_song=True):
         played = [(int(m.group(1)), float(m.group(2))) for m in re.finditer(r"playing song (\d+) at ([\d.]+) s", text)]
         first = next(((sid, t) for sid, t in played if hi and sid == int(hi.group(1))), None)
         steps["played"] = first is not None
-        steps["result"] = bool(first) and any(n == "result" and float(t) > first[1] for n, t in scenes)
+        after = [n for n, t in scenes if first and float(t) > first[1]]
+        steps["stage end"] = "stageend" in after
+        # a failed first stage goes to GAME OVER instead of Result: shown, not required
+        info["result screen"] = "result" in after
         info["scenes"] = " > ".join(dict.fromkeys(n for n, _ in scenes))
         info["played ids"] = [sid for sid, _ in played]
     return dict(steps=steps, **info)
@@ -262,8 +265,15 @@ def report(root):
     for c in CASES:
         p = os.path.join(root, c["id"], "result.json")
         if os.path.exists(p):
-            rows.append(json.load(open(p)))
-    cols = ["library", "build", "stock bytes", "install+boot", "select music", "song reached", "played", "result"]
+            r = json.load(open(p))
+            mlog = os.path.join(root, c["id"], "build", "mame_play.log")
+            if c["song"] and os.path.exists(mlog):   # re-read the log, so --report follows rule changes
+                st = read_states(open(mlog, encoding="utf-8", errors="replace").read(), True)
+                r["steps"].pop("result", None)
+                r["steps"].update(st.pop("steps"))
+                r.update(st)
+            rows.append(r)
+    cols = ["library", "build", "stock bytes", "install+boot", "select music", "song reached", "played", "stage end"]
     mark = {True: "yes", False: "**NO**", None: "-"}
     md = ["| Case | What | Songs | " + " | ".join(cols) + " | Result | Scenes seen | Notes |",
           "|---|---|---|" + "---|" * len(cols) + "---|---|---|"]
@@ -272,7 +282,7 @@ def report(root):
         cells = [mark.get(r["steps"].get(k), "-") if k in r["steps"] else "-" for k in cols]
         notes = [str(n) for n in r["notes"]] + ([review[r["id"]]] if r["id"] in review else [])
         md.append(f"| `{r['id']}` | {r['what']} | {r.get('songs', '-')} | " + " | ".join(cells) +
-                  f" | {'PASS' if r['pass'] else '**FAIL**'} | {r.get('scenes', '')} | {'; '.join(notes)} |")
+                  f" | {'PASS' if r['pass'] else '**FAIL**'} | {r.get('scenes', '')}{' (Result shown)' if r.get('result screen') else ''} | {'; '.join(notes)} |")
     open(os.path.join(root, "results.md"), "w", encoding="utf-8").write("\n".join(md) + "\n")
     json.dump(rows, open(os.path.join(root, "results.json"), "w"), indent=1)
     return "\n".join(md)
@@ -280,11 +290,11 @@ def report(root):
 
 def verdict(steps):
     """PASS: no step failed, and when a song was asked for, the harness saw it highlighted, played
-    (scene "play" with it selected) and its Result screen. Read from RAM; no contact-sheet review."""
+    (scene "play" with it selected) and the stage ending (CLEARED or FAILED). Read from RAM; no contact-sheet review."""
     if any(v is False for v in steps.values()):
         return False
     if "song reached" in steps:
-        return all(steps.get(k) is True for k in ("song reached", "played", "result"))
+        return all(steps.get(k) is True for k in ("song reached", "played", "stage end"))
     return True
 
 

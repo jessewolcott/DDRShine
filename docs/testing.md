@@ -53,11 +53,14 @@ What each column means:
   the highlighted-song address left 0xffff).
 - **song reached**: the harness highlighted the case's target song and pressed START.
 - **played**: the scene variable entered the stage with the target song selected.
-- **result**: the scene variable reached the Result screen after that stage.
+- **stage end**: the stage ended (CLEARED or FAILED, scene 5). A hang never gets there.
 
 **Result** is PASS when no step failed and, for a case with a target song, the harness saw it
-highlighted, played and its Result screen, all read from RAM by `navigate.lua`; contact sheets
-are for looking, not for the verdict. `review.json` notes, if present, are only shown.
+highlighted, played and its stage end, all read from RAM by `navigate.lua`; contact sheets
+are for looking, not for the verdict. "Scenes seen" says "(Result shown)" when the Result screen
+followed; the harness mashes arrows, so a stage is often FAILED and, on a first stage, goes to GAME
+OVER instead. `review.json` notes, if present, are only shown. `--report` re-reads each case's
+`build/mame_play.log`.
 
 ### How the harness reads the game state
 
