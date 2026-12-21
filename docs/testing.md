@@ -83,7 +83,16 @@ program: it is the address with the most `sh` stores of those constants (MAX2, 4
 `ddrshine: playing song <id>`. It starts scrolling only once the scene is Select Music, scrolls
 every 0.3 s (a 444-song wheel fits in the select timer), and stops with
 `ddrshine: song <id> not on the wheel` after a full lap without the target (a locked song: stock
-MAX's CANDY, so the MAX cases play `fire`). `DDRS_MAME_TIMEOUT` (seconds, default 3600) bounds each
+MAX's CANDY, so the MAX cases play `fire`; 5thMIX's ABSOLUTE, so its cases play `bril`); the log
+then lists the wheel's ids (`ddrshine: wheel ids ...`).
+
+EXTREME needs two more things. Its Select Difficulty ignores the emulated pad, and BEGINNER plays a
+how-to-play demo, so the profile writes LIGHT (`0x800f00b0` = 1) while that scene is up
+(`DDRS_SCENE_POKE="d:800f00b0=1"`, `SCENE:ADDR=BYTE`). And Select Music opens in its "new" sort, whose
+wheel is only the 84 songs flagged new in EXTREME (0x100); every other sort is folders (highlighted
+id 0xffffffff on a folder) that the harness doesn't open. EXTREME cases therefore target a new song
+(`tayy`, STAY) or build with `--default-sort new --open-on CODE`; `opt-extreme-speed-sort` (abc
+folders) has no target and is judged on build and boot. `DDRS_MAME_TIMEOUT` (seconds, default 3600) bounds each
 MAME run; set `BATTERY_WS` to give a battery run its own workspaces when another runs at once.
 
 ### Cases
