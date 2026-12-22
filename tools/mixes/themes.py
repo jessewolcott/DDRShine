@@ -121,6 +121,13 @@ def map_theme(src, ws, out, log=print):
     if os.path.isdir(out):
         shutil.rmtree(out)
     eng = theme.export(ws, out)
+    keep = {}                                       # theme_rects.KEEP_RECTS: the engine's own sprites
+    if sj.get("mix") != mixprofile.CURRENT.id:
+        from PIL import Image
+        for (eng_id, name), rects in theme_rects.KEEP_RECTS.items():
+            if eng_id == mixprofile.CURRENT.id and name in eng:
+                im = Image.open(os.path.join(out, eng[name]["file"])).convert("RGBA")
+                keep[name] = [(r, im.crop(r)) for r in rects]
     stex = sj["textures"]
     cov, mapped, skipped, resized, renamed = {}, [], [], [], []
     for name, rec in eng.items():
@@ -199,6 +206,21 @@ def map_theme(src, ws, out, log=print):
         if _encode_or_restore(ws, out, name, rec, skipped) and name not in mapped:
             mapped.append(name)
             cov[screen(name)]["mapped"] += 1
+    for name, sprites in keep.items():
+        if name not in mapped:                      # the engine's own picture is still there
+            continue
+        from PIL import Image
+        rec = eng[name]
+        png = os.path.join(out, rec["file"])
+        im = Image.open(png).convert("RGBA")
+        for r, sprite in sprites:
+            im.paste(sprite, r[:2])                 # replaces the theme's pixels, transparency included
+        im.save(png)
+        if _encode_or_restore(ws, out, name, rec, skipped):
+            renamed.append(f"{name}: kept the engine's own sprite at {', '.join(str(r) for r, _ in sprites)}")
+        else:
+            mapped.remove(name)
+            cov[screen(name)]["mapped"] -= 1
     report = {"source": src, "mix": sj.get("mix"), "engine": mixprofile.CURRENT.id,
               "engine_textures": len(eng), "source_textures": len(stex), "mapped": len(mapped),
               "screens": cov, "skipped": skipped, "mapped_names": mapped, "resized": resized,

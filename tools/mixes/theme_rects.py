@@ -221,6 +221,14 @@ for _s in ("max2", "max", "5th"):
 # build showed a stray "2P" on the blanked strip.
 BLANK_RECTS = {("extreme", "gpct/select/mslic_25"): [(288, 24, 320, 48)]}
 
+# Engine sprites put back over a mapped texture whenever a theme from another mix is mapped: the
+# other mixes have no such sprite, so the theme's picture there is blank (MAX2) or something else
+# (MAX's LIGHT badge, 5th's stage tags). EXTREME draws MARVELOUS!! from row 144 of its gameplay
+# judgment atlas (docs/mods.md "Marvelous on older engines"; rows 144-156, 96 wide), then FAST
+# (159-170), SLOW (187-198) and the green "combo" sprite under each (173-183, 201-211), all within
+# 57 pixels. The sprites don't sit on 16-pixel rows, so the block is taken whole.
+KEEP_RECTS = {("extreme", "gpct/dance/gmob_25"): [(0, 143, 96, 158), (0, 158, 64, 213)]}
+
 NEUTRAL = {("extreme", "gpct/result/rslw1_16")}
 
 

@@ -244,6 +244,7 @@ Still open:
 
 - EXTREME + MAX Result/Select header: a small "?" box left of the title remains (not from `selob_25`'s icon cells; source texture not found yet).
 - MARVELOUS, FAST, SLOW, "No Data" and DATA/1P on EXTREME's Result stay EXTREME-styled (the other mixes have no such sprites).
+- EXTREME + MAX2/MAX/5th gameplay: the judgment atlas `gmob_25` takes the theme's words, but EXTREME's MARVELOUS!! (0,143)-(96,158) and FAST, SLOW and the green combo under each (0,158)-(64,213) are put back over it (`theme_rects.KEEP_RECTS`); before, they showed blank (MAX2), MAX's LIGHT/STANDARD/HEAVY badges or 5th stage tags.
 - MAX + EXTREME Best Ranking: MAX's own "BEST RANKING" header sprite sits over the title painted into EXTREME's background (`scrbk_16`).
 - MAX2/MAX + EXTREME: radar captions sit where MAX2/MAX place them (engine layout), now with the right text in each.
 - 4thMIX PLUS theming is out of scope (decision 2026-12-21): 4th PLUS + EXTREME stays as it is (title, fonts and How to Play themed; its other screens use other texture names and keep 4th PLUS's look). No further theme work is planned for it.
