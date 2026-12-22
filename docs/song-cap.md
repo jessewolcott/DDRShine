@@ -252,6 +252,14 @@ Runs on 2026-12-19 (`Source/agents/omnimix/`, outside git):
   `play.lua` boot ran the attract loop (demo play, rankings, unlock status) without problems.
 - Boot took about 30 s longer with 505 songs than with the stock library (not investigated;
   navigation runs used a coin time of 190 s instead of 110 s).
+- With ~444 real songs (~900 mp3 entries, the EXTREME omnimix) the boot sat on a white screen
+  from about 60 s to 240 s. Cause: the audio linking after BOOT CHECK calls the name matcher
+  `FUN_800a9238` 2–3 times per song, and its helper `FUN_800b0a0c(i)` recounts the whole mp3
+  table on every call, so the boot costs about songs × entries² / 2. `tools/patch/fastlookup.py`
+  (applied to every EXTREME build) makes the helper test only entry `i`. On 2026-12-22 the omnimix
+  then reached NOW LOADING at about 80 s and the attract loop at about 110 s (before: about 280 s),
+  with no white screen. A RAM dump of the 600 song records after loading (`0x80210400`, 0x80 each,
+  audio links included) was byte-identical to the unpatched build's.
 - Not verified: card score saving with the patch, and real hardware.
 
 ## Recommended approach

@@ -573,6 +573,12 @@ def cmd_build(args):
         engine = nocard.apply(imgs[0], P.id)
         report["changed"].append(f"program: memory cards and edit flash card forced off ({engine}; "
                                  "tools/patch/nocard.py)")
+    if P.clarity:
+        sys.path.insert(0, os.path.join(REPO, "tools", "patch"))
+        import fastlookup
+        if fastlookup.apply(imgs[0]):
+            report["changed"].append("program: boot-time audio lookup made linear, shorter white screen "
+                                     "after BOOT CHECK (tools/patch/fastlookup.py)")
     ck_off = ck_entry["sector"] * SECTOR
     old_ck = bytes(imgs[0][ck_off:ck_off + ck_entry["size"]])
     table_end = TABLE_START + len(table) + 16
