@@ -13,6 +13,7 @@ not exercised. Addresses are for the EXTREME PRO + Clarity program unless a page
 | Doc | What it covers |
 |---|---|
 | [workflow.md](workflow.md) | Song list → theme → build → save → disc → MAME or burn → cabinet install (DIP 4, hold TEST). |
+| [mame-keys.md](mame-keys.md) | Keyboard map for playing in MAME: pad, menu buttons, coin, TEST, the installer, the `disc_play.lua` launcher (J/K), MAME's own keys. |
 | [builder.md](builder.md) | The build model: pick an engine, a song list (any mix's stock list as a starting point) and a theme. `ddrshine.py build`, `library restore --from MIX`, `build --theme`. |
 | [../app/README.md](../app/README.md) | The local web app (`node app/server.mjs`): Library, Theme, Build, Play test, Saved builds, Disc. |
 

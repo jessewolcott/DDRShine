@@ -83,6 +83,9 @@ installs menu entry N (0 = first) on a fresh MAME machine, power-cycles it and b
 game. On a graphical-menu disc it also presses Start on the confirm screen. `--entry` reads the menu from `mine.json`. Snapshots of the menu and the install land
 in `run1/snap/inst_*`, the boot in `run1/boot_sheet.png`.
 
+To play a disc yourself, start MAME with `tools/mame/lua/disc_play.lua`. It opens the installer;
+press J after an install to boot the installed mix. The keys are in [mame-keys.md](mame-keys.md).
+
 ## 7. Install on the cabinet
 
 A System 573 with the Digital I/O board (MP3 audio), a DVD-capable ATAPI drive (discs are
