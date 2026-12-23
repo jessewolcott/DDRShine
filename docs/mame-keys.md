@@ -39,24 +39,36 @@ below.
 The installer's pad routine (`0x80323210` in PSX.EXE) reads player 1's bits 13–15 of
 `0x1f400008`, which MAME's IN2 maps as follows (see [superdisc.md](superdisc.md)):
 
-| Key | Input | What it does |
+| Stock key | Input | What it does |
 |---|---|---|
 | Left Alt | P1 Button 2 | Previous entry (up) |
 | Space | P1 Button 3 | Next entry (down) |
 | 1 | 1P Start | Selects the highlighted mix, then confirms "INSTALL THIS MIX?" |
 
-The installer reads neither P1 Button 1 (Left Ctrl) nor the pad. Under `disc_play.lua` they stand
-in for the two buttons: ↑ or ← is the previous entry; ↓, → or Left Ctrl is the next.
+The installer reads neither P1 Button 1 (Left Ctrl) nor the pad, so with stock keys Left Ctrl
+does nothing and the right-hand Alt goes back. `disc_play.lua` reassigns the two buttons while
+the installer runs:
+
+| Keys under `disc_play.lua` | What they do |
+|---|---|
+| Left Ctrl, ←, ↑, `,` | Previous entry |
+| Left Alt, →, ↓, `.`, Space | Next entry |
+| 1 | Select / confirm |
 
 ## Launcher script: `tools/mame/lua/disc_play.lua`
 
 ```
-ksys573.exe ddrshine -cdrom <disc>.chd -nvram_directory <folder> -window ^
-    -autoboot_script <repo>\tools\mame\lua\disc_play.lua
+ksys573.exe ddrshine -cdrom <disc>.chd -nvram_directory <folder>\nvram -cfg_directory <folder>\cfg ^
+    -window -autoboot_script <repo>\tools\mame\lua\disc_play.lua
 ```
 
-It starts in the disc installer, makes the arrow keys move the installer's cursor, and adds two
-keys:
+It starts in the disc installer with the keys above. In the game the stock keys are back, plus
+`,` and `.` as extra P1 menu-left / menu-right keys. It changes only MAME's *default* key
+assignments, which MAME doesn't save, so a key you assigned yourself (Tab → Input) still wins.
+MAME does save the DIP setting on exit, so give the session its own `-cfg_directory`: otherwise
+plain MAME runs and `ddrshine.py test` start with whatever DIP 4 was last set to.
+
+It adds two keys:
 
 | Key | What it does |
 |---|---|
