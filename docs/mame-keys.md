@@ -45,9 +45,8 @@ The installer's pad routine (`0x80323210` in PSX.EXE) reads player 1's bits 13�
 | Space | P1 Button 3 | Next entry (down) |
 | 1 | 1P Start | Selects the highlighted mix, then confirms "INSTALL THIS MIX?" |
 
-Left Ctrl (P1 Button 1) does nothing in the installer. The installer doesn't read the pad either,
-but under `disc_play.lua` the arrow keys stand in for the two buttons: ↑ or ← is the previous
-entry, ↓ or → the next.
+The installer reads neither P1 Button 1 (Left Ctrl) nor the pad. Under `disc_play.lua` they stand
+in for the two buttons: ↑ or ← is the previous entry; ↓, → or Left Ctrl is the next.
 
 ## Launcher script: `tools/mame/lua/disc_play.lua`
 
