@@ -404,6 +404,11 @@ def plan(ws, mp3_tab_bytes):
         p.patch_suns = True
         if suns_after is not None:
             m.records[suns_after].rating_single = SUNS_RATING
+    if P.clarity:
+        # EXTREME's ABC and version sorts order by record +0x1a with tools/patch/wheelsort.py
+        sys.path.insert(0, os.path.join(HERE, "patch"))
+        import wheelsort
+        wheelsort.set_ranks(m)
     p.problems += m.validate()
     mp3_cap = (MP3_CAP_MAX2_SONGCAP if P.id == "max2" else MP3_CAP_SONGCAP) if mdbmod.SONGCAP else P.mp3_cap
     if len(ents) + 1 > mp3_cap:

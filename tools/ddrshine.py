@@ -579,6 +579,10 @@ def cmd_build(args):
         if fastlookup.apply(imgs[0]):
             report["changed"].append("program: boot-time audio lookup made linear, shorter white screen "
                                      "after BOOT CHECK (tools/patch/fastlookup.py)")
+        import wheelsort
+        if wheelsort.apply(imgs[0]):
+            report["changed"].append("program: ABC and version sorts in title order (record +0x1a rank; "
+                                     "tools/patch/wheelsort.py)")
     ck_off = ck_entry["sector"] * SECTOR
     old_ck = bytes(imgs[0][ck_off:ck_off + ck_entry["size"]])
     table_end = TABLE_START + len(table) + 16

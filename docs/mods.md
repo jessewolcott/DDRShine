@@ -287,6 +287,14 @@ The sort button cycles 1 → 8 → 2 → 3 → 4 (the words at `0x80015da0`). Th
 
 MAX2 is not examined yet; `--default-sort` refuses non-EXTREME programs.
 
+### Title order in the version and abc sorts (`tools/patch/wheelsort.py`)
+
+The wheel is bubble-sorted descending by a primary key, and the version sort then regroups it stably by origin. In both the abc and version sorts the stock key is `0x21a − id`, so the order is song-id order. Konami numbered EXTREME's 241 songs by uppercased title, so stock looked alphabetical. Added songs have ids in import order, so they appeared after the stock songs of each letter or folder, in import order.
+
+`library.py` writes each song's title rank (by `title.upper()`, then id) into record `+0x1a`, a halfword that is 0 in stock and has no reader in the program. `wheelsort.py` changes three words in `FUN_8007ebc4`: `0x8007f15c` loads `lhu a1,0x1a(a0)` into a delay slot nop, and the abc key (`0x8007f29c`) and version key (`0x8007f2b0`) subtract it instead of the id. Stock ranks equal stock ids, so a stock library keeps its stock order. A RAM read of all 20 version folders in a 444-song omnimix showed every folder in title order.
+
+RANDOM and ROULETTE are added to the wheel only in the new sort (mode 1). ROULETTE: Start spins the wheel, Start again stops it on a song.
+
 Test harness: `DDRS_FAST_NAV=1` makes `navigate.lua` press right every 0.25 s instead of 1.5 s. It still stops on the frame the target id is highlighted, so `test --song` reaches songs deep inside version folders before the timer ends.
 
 ## Memory cards
