@@ -29,7 +29,8 @@ printf used to be: the printf callers were stubbed out, and the old printf's jum
   (`0x80318f..0x8031bc..`) still loads addresses in that block as debug-print strings. Those
   prints go nowhere since printf is stubbed (inferred).
 - **Input:** P1 button 2 (the "menu right" the harness presses) steps the cursor **back**;
-  the other direction steps forward. To reach entry `k` of `n` with button 2, press it
+  P1 button 3 steps it forward (MAME: Alt and Space; the pad routine `0x80323210` reads bits
+  13–15 of `0x1f400008`, P1 button 1 isn't read). To reach entry `k` of `n` with button 2, press it
   `(n - k) % n` times (`installer.presses_for`).
 
 On START, `0x80302010` copies the entry:
@@ -135,7 +136,7 @@ Discs get a graphical installer menu unless `disc --text-menu` is given:
   - the selected entry's banner and an info panel (engine, theme, song count) on the right.
 - **Confirm screen:** "INSTALL THIS MIX?", START = yes, LEFT/RIGHT = back.
 
-The controls are the stock menu's: P1 button 2 steps back, the other direction forward, Start.
+The controls are the stock menu's: P1 button 2 steps back, P1 button 3 forward, Start.
 Evidence: `Source/agents/fancymenu/menu_sheet.png` and `t-entry1/proof_sheet.png`.
 
 **INST.STR isn't the installer's video.** PSX.EXE has no reference to it, and its menu is

@@ -36,15 +36,18 @@ below.
 
 ## SuperDisc installer
 
-The installer reads only player 1's menu buttons and Start (see [superdisc.md](superdisc.md)):
+The installer's pad routine (`0x80323210` in PSX.EXE) reads player 1's bits 13–15 of
+`0x1f400008`, which MAME's IN2 maps as follows (see [superdisc.md](superdisc.md)):
 
-| Key | What it does |
-|---|---|
-| Left Alt | Moves the cursor up (back) |
-| Left Ctrl | Moves the cursor the other way (from the docs; not tested) |
-| 1 | Selects the highlighted mix, then confirms "INSTALL THIS MIX?" |
+| Key | Input | What it does |
+|---|---|---|
+| Left Alt | P1 Button 2 | Previous entry (up) |
+| Space | P1 Button 3 | Next entry (down) |
+| 1 | 1P Start | Selects the highlighted mix, then confirms "INSTALL THIS MIX?" |
 
-The pad (arrow keys) does nothing in the installer.
+Left Ctrl (P1 Button 1) does nothing in the installer. The installer doesn't read the pad either,
+but under `disc_play.lua` the arrow keys stand in for the two buttons: ↑ or ← is the previous
+entry, ↓ or → the next.
 
 ## Launcher script: `tools/mame/lua/disc_play.lua`
 
@@ -53,7 +56,8 @@ ksys573.exe ddrshine -cdrom <disc>.chd -nvram_directory <folder> -window ^
     -autoboot_script <repo>\tools\mame\lua\disc_play.lua
 ```
 
-It starts in the disc installer and adds two keys:
+It starts in the disc installer, makes the arrow keys move the installer's cursor, and adds two
+keys:
 
 | Key | What it does |
 |---|---|
