@@ -10,7 +10,7 @@ local test = m.ioport.ports[":IN3"].fields["Service Mode"]
 local inp = m.input
 local KJ = inp:code_from_token("KEYCODE_J")
 local KK = inp:code_from_token("KEYCODE_K")
-local CD = dip.defvalue                 -- default = CD-ROM (installer); 0 = Flash ROM
+local CD = dip.mask                     -- DIP 4: CD-ROM Drive = 0x08, Flash ROM = 0 (the default)
 dip.user_value = (os.getenv("DDRS_START") == "flash") and 0 or CD
 local b_prev = m.ioport.ports[":IN2"].fields["P1 Button 2"]
 local b_next = m.ioport.ports[":IN2"].fields["P1 Button 3"]
