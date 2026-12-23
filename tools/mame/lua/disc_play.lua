@@ -2,6 +2,7 @@
 -- disc installer (DIP 4 OFF). Hotkeys:
 --   J: DIP 4 ON (boot from flash), reset, hold TEST for 8 s (RTC reset) -> play the installed mix
 --   K: DIP 4 OFF, reset -> back to the disc installer
+-- Env DDRS_START=flash starts with DIP 4 ON instead (the installed mix, no TEST hold).
 -- In the installer the arrow keys also move the cursor (up/left previous, down/right next).
 local m = manager.machine
 local dip = m.ioport.ports[":IN1"].fields["Start Up Device"]
@@ -10,7 +11,7 @@ local inp = m.input
 local KJ = inp:code_from_token("KEYCODE_J")
 local KK = inp:code_from_token("KEYCODE_K")
 local CD = dip.defvalue                 -- default = CD-ROM (installer); 0 = Flash ROM
-dip.user_value = CD
+dip.user_value = (os.getenv("DDRS_START") == "flash") and 0 or CD
 local b_prev = m.ioport.ports[":IN2"].fields["P1 Button 2"]
 local b_next = m.ioport.ports[":IN2"].fields["P1 Button 3"]
 local UP, DOWN = inp:code_from_token("KEYCODE_UP"), inp:code_from_token("KEYCODE_DOWN")

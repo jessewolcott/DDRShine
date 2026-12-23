@@ -65,7 +65,8 @@ keys:
 | K | Sets DIP 4 off (CD-ROM) and resets into the disc installer. |
 
 Keep the disc in the drive (`-cdrom`), because the installed mix reads its songs and movies from it.
-Give each session its own `-nvram_directory`: it holds the install.
+Give each session its own `-nvram_directory`: it holds the install. Set `DDRS_START=flash` in the
+environment to start with DIP 4 ON (the installed mix, without holding TEST).
 
 ## MAME's own keys
 
