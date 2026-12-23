@@ -8,18 +8,24 @@ open **Tab → Input Settings → Input Assignments (this system)**. MAME saves 
 
 ## Cabinet
 
+Stock MAME keys (no launcher script):
+
 | Input | Player 1 | Player 2 |
 |---|---|---|
 | Pad left / down / up / right | ← ↓ ↑ → | D / F / R / G |
-| Menu button left (Button 1) | Left Ctrl | A |
-| Menu button right (Button 2) | Left Alt | S |
+| Button 1 | Left Ctrl | A |
+| Button 2: menu button **left** | Left Alt | S |
+| Button 3: menu button **right** | Space | Q |
 | Start | 1 | 2 |
-| Button 3 | Space | Q |
 | Button 4 | Left Shift | W |
 | Button 5 | Z | E |
 | Button 6 | X | (none) |
 
-Buttons 3–6 exist on the machine. The DDR games haven't been seen reading them.
+The cabinet's 1P menu buttons are Button 2 (left / previous) and Button 3 (right / next): the
+installer reads exactly those two (its footer says "1P L/R = SELECT"), and in EXTREME a
+Button 2 press moved Select Option's choice left ([mods.md](mods.md)). So with stock keys
+Alt is left, Space is right, and Left Ctrl (Button 1) does nothing in the menus; Buttons 4–6
+haven't been seen read either. `disc_play.lua` (below) moves the menu buttons to Ctrl / Alt.
 
 | Operator | Key |
 |---|---|
@@ -51,8 +57,8 @@ the installer runs:
 
 | Keys under `disc_play.lua` | What they do |
 |---|---|
-| Left Ctrl, ←, ↑, `,` | Previous entry |
-| Left Alt, →, ↓, `.`, Space | Next entry |
+| Left Ctrl, `,`, ←, ↑ | Previous entry |
+| Left Alt, `.`, Space, →, ↓ | Next entry |
 | 1 | Select / confirm |
 
 ## Launcher script: `tools/mame/lua/disc_play.lua`
@@ -62,8 +68,9 @@ ksys573.exe ddrshine -cdrom <disc>.chd -nvram_directory <folder>\nvram -cfg_dire
     -window -autoboot_script <repo>\tools\mame\lua\disc_play.lua
 ```
 
-It starts in the disc installer with the keys above. In the game the stock keys are back, plus
-`,` and `.` as extra P1 menu-left / menu-right keys. It changes only MAME's *default* key
+It starts in the disc installer with the keys above. In the game P1's menu buttons are
+**Left Ctrl or `,` = left** (Button 2) and **Left Alt, `.` or Space = right** (Button 3); the
+arrow keys are the dance pad again, and Button 1 has no key. It changes only MAME's *default* key
 assignments, which MAME doesn't save, so a key you assigned yourself (Tab → Input) still wins.
 MAME does save the DIP setting on exit, so give the session its own `-cfg_directory`: otherwise
 plain MAME runs and `ddrshine.py test` start with whatever DIP 4 was last set to.
