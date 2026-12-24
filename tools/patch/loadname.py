@@ -6,7 +6,8 @@ EXTREME PRO's boot loader (the function at 0x8001cb58) draws two lines with the 
 string. The x is an immediate (addiu a1, zero, -52 at 0x8001cbac), so a new name gets its x
 recomputed to stay centred: 52 / 11 characters, about 4.7 px per half character.
 
-An omnimix build (the library adds songs) writes "OMNI" there.
+`build --loading-name NAME` writes NAME there (capitals, 1..11 characters); by default a build
+whose library differs from stock writes "OMNI", and a stock one keeps EXTREME PRO.
 
     python tools/patch/loadname.py check <8GP image>
 """
@@ -43,16 +44,24 @@ def check(img):
     return "unknown"
 
 
+def normalise(name):
+    """Capitals, the characters the boot font draws (printable ASCII up to '_'), 1..11 long."""
+    n = str(name).strip().upper()
+    if not 0 < len(n) < SLOT or any(not 0x20 <= ord(c) <= 0x5F for c in n):
+        raise SystemExit(f"loadname: {name!r} must be 1..{SLOT - 1} letters, digits, spaces or punctuation")
+    return n
+
+
 def apply(img, name="OMNI"):
+    """Write the name and re-centre it; returns the name as shown."""
+    name = normalise(name)
     b = name.encode("ascii")
-    if not 0 < len(b) < SLOT:
-        raise SystemExit(f"loadname: {name!r} must be 1..{SLOT - 1} characters")
     if check(img) == "unknown":
         raise SystemExit("loadname: loading-screen name not found at 0x80010798")
     img[off(STR):off(STR) + SLOT] = b.ljust(SLOT, b"\x00")
     x = -round(52 * len(b) / 11)
     struct.pack_into("<I", img, off(X_ADDR), 0x24050000 | (x & 0xFFFF))
-    return True
+    return name
 
 
 if __name__ == "__main__":

@@ -43,9 +43,19 @@ async function loadSongs() {
     $("#cap").innerHTML = `${d.count} / ${d.limit} songs · ${d.added} added · ${d.removed} removed
       <div class="meter"><i style="width:${pct}%"></i></div>`;
     renderGrid(); fillSongSelect();
+    suggestLoadingName(d.added || d.removed);
     if (S.sel) openSong(S.sel, true);
   } catch (e) { toast("Couldn't read the workspace: " + e.message, true); }
 }
+// the boot screen's "EXTREME PRO": suggest OMNI for a changed library until the user types their own
+function suggestLoadingName(changed) {
+  const el = $("#b-loadname");
+  if (!el.dataset.touched) el.value = changed ? "OMNI" : "";
+}
+$("#b-loadname").oninput = (e) => {
+  e.target.value = e.target.value.toUpperCase().replace(/[^\x20-\x5f]/g, "");
+  e.target.dataset.touched = "1";
+};
 function visible() {
   const q = S.q.toLowerCase();
   return S.songs.filter(s => (S.filter === "all" || s.status === S.filter) &&
@@ -254,7 +264,7 @@ async function loadBuilds() {
 }
 $("#btn-build").onclick = () => runJob({ kind: "build", name: $("#b-name").value, unlocks: $("#b-unlocks").value,
   theme: $("#b-theme").value, songcap: Number($("#b-songcap").value) || 0, speedMenu: $("#b-speed").checked,
-  noChd: $("#b-nochd").checked,
+  noChd: $("#b-nochd").checked, loadingName: $("#b-loadname").disabled ? undefined : $("#b-loadname").value.trim(),
   save: $("#b-save").checked ? ($("#b-save-name").value || $("#b-name").value) : "", title: $("#b-save-title").value });
 
 // ------------------------------------------------------------------ saved builds
@@ -432,6 +442,7 @@ async function refreshStatus() {
     + `<option value="edited">My edited theme folder (Theme tab)</option>`
     + st.themeMixes.filter(m => m !== st.engine).map(m => `<option value="${m}">${m}'s theme</option>`).join("");
   $("#b-speed").disabled = st.engine !== "extreme";
+  $("#b-loadname").disabled = st.engine !== "extreme";
 }
 $("#engine").onchange = async (e) => {
   try { await post("/api/engine", { engine: e.target.value }); } catch (err) { toast(err.message, true); }

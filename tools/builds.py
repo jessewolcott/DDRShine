@@ -42,7 +42,8 @@ NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 _.-]{0,39}$")
 RECIPE_OPTS = {"theme": "--theme", "remaster": "--remaster", "unlocks": "--unlocks",
                "default_sort": "--default-sort", "default_name": "--default-name",
                "speed_menu": "--speed-menu", "art_cd": "--art-cd", "filetable": "--filetable",
-               "songcap": "--songcap", "allow_streamed_previews": "--allow-streamed-previews"}
+               "songcap": "--songcap", "allow_streamed_previews": "--allow-streamed-previews",
+               "loading_name": "--loading-name"}
 
 # The SuperDisc DVD's mixes: id -> (menu title, onboard image, card image, CD folders, root files)
 _DCT_ROOT = tuple([f"D{n:04d}.DAT" for n in range(32)] + [f"DATA{n:02d}JC.BIN" for n in range(33)])

@@ -300,7 +300,8 @@ def cmd_build(args):
     if not P.clarity:
         for opt, val in (("--songcap", args.songcap is not None and P.id != "max2"),
                          ("--unlocks stock", args.unlocks == "stock"), ("--speed-menu", args.speed_menu),
-                         ("--filetable", args.filetable)):
+                         ("--filetable", args.filetable),
+                         ("--loading-name", getattr(args, "loading_name", None) is not None)):
             if val:
                 raise SystemExit(f"{opt} patches the EXTREME (Clarity) program; not available for {P.name}")
     sys.path.insert(0, os.path.join(REPO, "tools", "patch"))
@@ -583,10 +584,14 @@ def cmd_build(args):
         if wheelsort.apply(imgs[0]):
             report["changed"].append("program: ABC and version sorts in title order (record +0x1a rank; "
                                      "tools/patch/wheelsort.py)")
-        if library.load(ws)["add"]:
+        lname = args.loading_name
+        if lname is None:
+            lib_ln = library.load(ws)
+            lname = "OMNI" if (lib_ln["add"] or lib_ln["remove"]) else "stock"   # like --default-name
+        if lname.lower() != "stock":
             import loadname
-            loadname.apply(imgs[0], "OMNI")
-            report["changed"].append("program: loading screen reads OMNI instead of EXTREME PRO "
+            shown = loadname.apply(imgs[0], lname)
+            report["changed"].append(f"program: loading screen reads {shown} instead of EXTREME PRO "
                                      "(tools/patch/loadname.py)")
         cov = os.path.join(args.out, "theme-mapped", "coverage.json")
         theme_mix = json.load(open(cov)).get("mix") if args.theme and os.path.exists(cov) else None
@@ -967,6 +972,10 @@ def main():
     b.add_argument("--default-name", metavar="NAME",
                    help="score name given to players who enter none (1-4 characters; EXTREME, MAX, MAX2). "
                         "Default: OMNI when the library differs from stock, otherwise the game's DDR")
+    b.add_argument("--loading-name", metavar="NAME",
+                   help="EXTREME: the mix name under NOW LOADING at boot (1-11 characters, shown in capitals; "
+                        "'stock' keeps EXTREME PRO). Default: OMNI when the library differs from stock "
+                        "(tools/patch/loadname.py)")
     b.add_argument("--memcard", choices=("auto", "off", "stock"), default="auto",
                    help="PlayStation memory cards and the edit-data flash card (all engines). auto: forced off "
                         "when the library adds or removes songs (card saves are indexed by song id), else stock; "

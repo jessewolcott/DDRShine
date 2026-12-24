@@ -152,6 +152,10 @@ function jobFromRequest(b) {
       else if (b.theme && THEME_MIXES.includes(b.theme)) args.push("--theme", b.theme);
       if (Number(b.songcap) > 0) args.push("--songcap", String(Number(b.songcap) | 0));
       if (b.speedMenu) args.push("--speed-menu");
+      if (typeof b.loadingName === "string") {      // "" keeps EXTREME PRO; the tool checks the characters
+        const n = b.loadingName.trim().toUpperCase().slice(0, 11);
+        args.push("--loading-name", n || "stock");
+      }
       if (b.noChd) args.push("--no-chd");
       if (b.allowStreamedPreviews) args.push("--allow-streamed-previews");
       if (b.save) args.push("--save", safeName(b.save, "build"));
