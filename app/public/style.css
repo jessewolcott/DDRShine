@@ -177,3 +177,8 @@ a.btn:hover { border-color: var(--muted); }
 
 .banner-box { margin: 8px 0; }
 .banner-box img { image-rendering: pixelated; border: 1px solid #fff3; display: block; margin-bottom: 6px; }
+.form details.more { border: 1px solid var(--line, #2a2d3a); border-radius: 8px; padding: 8px 12px; }
+.form details.more summary { cursor: pointer; color: var(--text); font-size: 14px; }
+.form details.more > .form { margin-top: 10px; }
+.form label:has(:disabled) { opacity: .45; }
+.form [hidden] { display: none; }

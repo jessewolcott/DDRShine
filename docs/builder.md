@@ -101,6 +101,14 @@ A 3rd-era look on a newer engine would need hand-made mappings between texture n
 | `--speed-menu` | extreme | Adds the TRICK course's speed (x0.25 in `tools/patch/speed.py`) to Select Option's speed row |
 | `--unlocks all\|stock` | extreme | `all`: everything unlocked (Clarity's default); `stock`: Extreme's play-count unlocks ([unlocks.md](unlocks.md)) |
 | `--theme MIX\|FOLDER` | all | See above |
+| `--loading-name NAME` | extreme | The name under NOW LOADING at boot (1-11 capitals; `stock` keeps EXTREME PRO). Default: OMNI when the library differs from stock (`tools/patch/loadname.py`) |
+| `--default-name NAME` | extreme, max, max2 | Score name for players who enter none (1-4 characters; `stock` keeps DDR). Default: OMNI for a changed library |
+| `--default-sort auto\|new\|version\|abc\|bpm\|popular` | extreme | The sort Select Music opens in; auto: version for a changed library |
+| `--memcard auto\|off\|stock` | all | Memory cards and the edit-data card; auto: off for a changed library ([memcard.md](memcard.md)) |
+| `--art-cd auto\|off\|added\|all` | extreme | Song backgrounds from the CD instead of flash |
+| `--courses stock\|omni\|FILE` | extreme | MAX2/EuroMIX2 courses in verified-safe slots ([courses.md](courses.md)) |
+| `--filetable` | extreme | Up to 3,071 flash files (automatic when needed) |
+| `--library FILE`, `--remaster DIR`, `--open-on CODE` | all (open-on: extreme) | Another song list; another remaster folder; Select Music opens on one song (tests) |
 
 ## Saved builds and discs
 
@@ -114,7 +122,10 @@ See docs/superdisc.md (how the installer works) and docs/workflow.md (the end-to
 
 - an **engine** selector in the header, which offers to extract that engine's workspace if it's missing (`Source/workspace-<engine>`);
 - **Restore stock list from…** next to Restore;
-- a **theme** picker (edited theme, or any mix) and **songcap** and **speed menu** options in Build.
+- a **theme** picker (edited theme, or any mix) and **songcap** and **speed menu** options in Build;
+- the **loading screen name** in Build, and every other build option above under **More options**
+  (each greyed out on engines it doesn't patch). The loading and score names suggest OMNI while the
+  library differs from stock, until you type your own.
 
 ## Limits
 

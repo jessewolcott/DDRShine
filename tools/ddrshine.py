@@ -551,18 +551,20 @@ def cmd_build(args):
         sortdefault.apply(imgs[0], sort)
         report["changed"].append(f"program: Select Music opens in the {sort} sort (tools/patch/sortdefault.py)")
     name = args.default_name
+    if name is not None and name.lower() == "stock":   # keep the game's own (DDR), even for a changed library
+        name = False
     if name is None:
         lib_now = library.load(ws)
         if lib_now["add"] or lib_now["remove"]:
             name = "OMNI"                                   # changed libraries get OMNI, stock stays DDR
-    if name is not None:
+    if name:
         sys.path.insert(0, os.path.join(REPO, "tools", "patch"))
         import defname
         if defname.find(imgs[0]) >= 0:
             defname.apply(imgs[0], name)
             report["changed"].append(f"program: default score name {defname.normalise(name).decode().rstrip()!r} "
                                      "(tools/patch/defname.py)")
-        elif args.default_name is not None:
+        elif args.default_name is not None and name:
             raise SystemExit(f"--default-name: {P.name} keeps its default name elsewhere (tools/patch/defname.py)")
     memcard = getattr(args, "memcard", "auto") or "auto"
     if memcard == "auto":
@@ -971,7 +973,7 @@ def main():
                         "removes songs, else the stock 'new songs first' (tools/patch/sortdefault.py)")
     b.add_argument("--default-name", metavar="NAME",
                    help="score name given to players who enter none (1-4 characters; EXTREME, MAX, MAX2). "
-                        "Default: OMNI when the library differs from stock, otherwise the game's DDR")
+                        "'stock' keeps DDR. Default: OMNI when the library differs from stock, otherwise the game's DDR")
     b.add_argument("--loading-name", metavar="NAME",
                    help="EXTREME: the mix name under NOW LOADING at boot (1-11 characters, shown in capitals; "
                         "'stock' keeps EXTREME PRO). Default: OMNI when the library differs from stock "

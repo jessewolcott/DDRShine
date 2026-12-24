@@ -70,6 +70,42 @@
       <label>Loading screen name <input id="b-loadname" maxlength="11" size="14" placeholder="EXTREME PRO"
         title="EXTREME: the name under NOW LOADING at boot (up to 11 characters). Suggested: OMNI when the library differs from stock; empty keeps EXTREME PRO"></label>
       <label class="check"><input type="checkbox" id="b-speed"> Add x0.25 to the speed menu (EXTREME)</label>
+      <details class="more">
+        <summary>More options</summary>
+        <div class="form">
+          <label>Select Music opens in (EXTREME)
+            <select id="b-sort" title="--default-sort: auto picks the version sort when the library adds or removes songs">
+              <option value="auto">Auto (version sort for a changed library)</option><option value="new">New songs first</option>
+              <option value="version">Version</option><option value="abc">ABC</option>
+              <option value="bpm">BPM</option><option value="popular">Popular</option></select></label>
+          <label>Default score name (EXTREME, MAX2)
+            <input id="b-defname" maxlength="4" size="8" placeholder="DDR"
+              title="--default-name: the name players get when they enter none, 1-4 characters. Suggested: OMNI when the library differs from stock; empty keeps DDR"></label>
+          <label>Memory cards and the edit-data card
+            <select id="b-memcard" title="--memcard: card saves are indexed by song id, so a changed library turns them off">
+              <option value="auto">Auto (off for a changed library)</option><option value="off">Always off</option>
+              <option value="stock">The operator setting</option></select></label>
+          <label>Song backgrounds from the CD (EXTREME)
+            <select id="b-artcd" title="--art-cd: frees about 37 KB of flash per song">
+              <option value="auto">Auto</option><option value="off">Off (all in flash)</option>
+              <option value="added">Added songs</option><option value="all">Every song</option></select></label>
+          <label>Courses (EXTREME)
+            <select id="b-courses" title="--courses: MAX2/EuroMIX2 courses go only into verified-safe free slots; stock courses are never replaced">
+              <option value="stock">Stock courses only</option><option value="omni">Add MAX2 / EuroMIX2 courses</option>
+              <option value="file">From a course file…</option></select></label>
+          <label id="b-courses-file-l" hidden>Course file (JSON with "add")
+            <input id="b-courses-file" placeholder="H:\path\courses.json"></label>
+          <label class="check"><input type="checkbox" id="b-marvelous"> MARVELOUS judgement in EXTREME's window (MAX2, MAX, 5th)</label>
+          <label class="check"><input type="checkbox" id="b-filetable"> Big file-table patch, up to 3,071 flash files (EXTREME; automatic when needed)</label>
+          <label>Library file instead of the workspace's
+            <input id="b-library" placeholder="workspace library.json" title="--library: read only"></label>
+          <label>Remaster folder
+            <input id="b-remaster" placeholder="workspace remaster folder" title="--remaster"></label>
+          <label>Open Select Music on one song (EXTREME, for tests)
+            <input id="b-openon" maxlength="8" size="10" placeholder="song code" title="--open-on"></label>
+          <label class="check"><input type="checkbox" id="b-streamed"> Build even if previews no longer fit the preload cache (measurements)</label>
+        </div>
+      </details>
       <label class="check"><input type="checkbox" id="b-nochd"> Skip the CHD (faster; can't test in MAME)</label>
       <label class="check"><input type="checkbox" id="b-save"> Save it for discs as
         <input id="b-save-name" placeholder="name" size="14"> titled <input id="b-save-title" placeholder="MENU TITLE" size="18" maxlength="28"></label>

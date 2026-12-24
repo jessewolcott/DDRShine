@@ -49,13 +49,21 @@ async function loadSongs() {
 }
 // the boot screen's "EXTREME PRO": suggest OMNI for a changed library until the user types their own
 function suggestLoadingName(changed) {
-  const el = $("#b-loadname");
-  if (!el.dataset.touched) el.value = changed ? "OMNI" : "";
+  for (const id of ["#b-loadname", "#b-defname"]) {
+    const el = $(id);
+    if (!el.dataset.touched) el.value = changed ? "OMNI" : "";
+  }
 }
-$("#b-loadname").oninput = (e) => {
+for (const id of ["#b-loadname", "#b-defname"]) $(id).oninput = (e) => {
   e.target.value = e.target.value.toUpperCase().replace(/[^\x20-\x5f]/g, "");
   e.target.dataset.touched = "1";
 };
+$("#b-courses").onchange = (e) => { $("#b-courses-file-l").hidden = e.target.value !== "file"; };
+// which engines each option patches (tools/ddrshine.py build --help)
+const ENGINE_OPTS = { "#b-speed": ["extreme"], "#b-loadname": ["extreme"], "#b-sort": ["extreme"],
+  "#b-defname": ["extreme", "max2"], "#b-artcd": ["extreme"], "#b-courses": ["extreme"], "#b-courses-file": ["extreme"],
+  "#b-marvelous": ["max2", "5th"], "#b-filetable": ["extreme"], "#b-openon": ["extreme"] };
+const on = (id) => !$(id).disabled;
 function visible() {
   const q = S.q.toLowerCase();
   return S.songs.filter(s => (S.filter === "all" || s.status === S.filter) &&
@@ -264,7 +272,14 @@ async function loadBuilds() {
 }
 $("#btn-build").onclick = () => runJob({ kind: "build", name: $("#b-name").value, unlocks: $("#b-unlocks").value,
   theme: $("#b-theme").value, songcap: Number($("#b-songcap").value) || 0, speedMenu: $("#b-speed").checked,
-  noChd: $("#b-nochd").checked, loadingName: $("#b-loadname").disabled ? undefined : $("#b-loadname").value.trim(),
+  noChd: $("#b-nochd").checked, loadingName: on("#b-loadname") ? $("#b-loadname").value.trim() : undefined,
+  defaultSort: on("#b-sort") ? $("#b-sort").value : undefined,
+  defaultName: on("#b-defname") ? $("#b-defname").value.trim() : undefined,
+  memcard: $("#b-memcard").value, artCd: on("#b-artcd") ? $("#b-artcd").value : undefined,
+  courses: !on("#b-courses") ? undefined : $("#b-courses").value === "file" ? $("#b-courses-file").value.trim() : $("#b-courses").value,
+  marvelous: on("#b-marvelous") && $("#b-marvelous").checked, filetable: on("#b-filetable") && $("#b-filetable").checked,
+  library: $("#b-library").value.trim(), remaster: $("#b-remaster").value.trim(),
+  openOn: on("#b-openon") ? $("#b-openon").value.trim() : "", allowStreamedPreviews: $("#b-streamed").checked,
   save: $("#b-save").checked ? ($("#b-save-name").value || $("#b-name").value) : "", title: $("#b-save-title").value });
 
 // ------------------------------------------------------------------ saved builds
@@ -441,8 +456,7 @@ async function refreshStatus() {
   $("#b-theme").innerHTML = `<option value="">None (the engine's own)</option>`
     + `<option value="edited">My edited theme folder (Theme tab)</option>`
     + st.themeMixes.filter(m => m !== st.engine).map(m => `<option value="${m}">${m}'s theme</option>`).join("");
-  $("#b-speed").disabled = st.engine !== "extreme";
-  $("#b-loadname").disabled = st.engine !== "extreme";
+  for (const [id, engines] of Object.entries(ENGINE_OPTS)) $(id).disabled = !engines.includes(st.engine);
 }
 $("#engine").onchange = async (e) => {
   try { await post("/api/engine", { engine: e.target.value }); } catch (err) { toast(err.message, true); }

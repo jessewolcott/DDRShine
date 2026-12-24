@@ -152,6 +152,23 @@ function jobFromRequest(b) {
       else if (b.theme && THEME_MIXES.includes(b.theme)) args.push("--theme", b.theme);
       if (Number(b.songcap) > 0) args.push("--songcap", String(Number(b.songcap) | 0));
       if (b.speedMenu) args.push("--speed-menu");
+      const pick = (v, ok) => ok.includes(v) ? v : null;
+      if (pick(b.defaultSort, ["new", "version", "abc", "bpm", "popular"])) args.push("--default-sort", b.defaultSort);
+      if (typeof b.defaultName === "string") args.push("--default-name", b.defaultName.trim().toUpperCase().slice(0, 4) || "stock");
+      if (pick(b.memcard, ["off", "stock"])) args.push("--memcard", b.memcard);
+      if (pick(b.artCd, ["off", "added", "all"])) args.push("--art-cd", b.artCd);
+      if (typeof b.courses === "string" && b.courses && b.courses !== "stock") {
+        if (b.courses !== "omni" && !fs.existsSync(b.courses)) throw new Error(`no course file ${b.courses}`);
+        args.push("--courses", b.courses);
+      }
+      if (b.marvelous) args.push("--marvelous");
+      if (b.filetable) args.push("--filetable");
+      for (const [key, flag] of [["library", "--library"], ["remaster", "--remaster"]]) {
+        if (!b[key]) continue;
+        if (!fs.existsSync(String(b[key]))) throw new Error(`no ${key} ${b[key]}`);
+        args.push(flag, String(b[key]));
+      }
+      if (b.openOn) args.push("--open-on", safeName(b.openOn, ""));
       if (typeof b.loadingName === "string") {      // "" keeps EXTREME PRO; the tool checks the characters
         const n = b.loadingName.trim().toUpperCase().slice(0, 11);
         args.push("--loading-name", n || "stock");
