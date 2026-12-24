@@ -583,6 +583,13 @@ def cmd_build(args):
         if wheelsort.apply(imgs[0]):
             report["changed"].append("program: ABC and version sorts in title order (record +0x1a rank; "
                                      "tools/patch/wheelsort.py)")
+        cov = os.path.join(args.out, "theme-mapped", "coverage.json")
+        theme_mix = json.load(open(cov)).get("mix") if args.theme and os.path.exists(cov) else None
+        if theme_mix:
+            import opttint
+            if opttint.apply(imgs[0], theme_mix):
+                report["changed"].append(f"program: Select Option row labels tinted like {theme_mix}'s "
+                                         "(tools/patch/opttint.py)")
     ck_off = ck_entry["sector"] * SECTOR
     old_ck = bytes(imgs[0][ck_off:ck_off + ck_entry["size"]])
     table_end = TABLE_START + len(table) + 16

@@ -206,6 +206,25 @@ def map_theme(src, ws, out, log=print):
         if _encode_or_restore(ws, out, name, rec, skipped) and name not in mapped:
             mapped.append(name)
             cov[screen(name)]["mapped"] += 1
+    # theme_rects.PALETTE / RECOLOR: engine-only pieces (EXTREME's lime Select Option panel, the Select
+    # Difficulty frame) put into the theme's colours, over whatever the passes above left there
+    for table, fn in ((theme_rects.PALETTE, theme_rects.palette_swap), (theme_rects.RECOLOR, None)):
+        for (eng_id, name), per_src in table.items():
+            rec = eng.get(name)
+            spec = per_src.get(sj.get("mix"))
+            if eng_id != mixprofile.CURRENT.id or rec is None or spec is None:
+                continue
+            png = os.path.join(out, rec["file"])
+            im = fn(png, spec) if fn else theme_rects.recolor(png, spec, theme_rects.THEME_COLOURS[sj.get("mix")])
+            im.save(png)
+            if _encode_or_restore(ws, out, name, rec, skipped):
+                if name not in mapped:
+                    mapped.append(name)
+                    cov[screen(name)]["mapped"] += 1
+                renamed.append(f"{name}: recoloured to the {sj.get('mix')} theme")
+            elif name in mapped:
+                mapped.remove(name)
+                cov[screen(name)]["mapped"] -= 1
     for name, sprites in keep.items():
         if name not in mapped:                      # the engine's own picture is still there
             continue

@@ -214,6 +214,10 @@ for _e in ("extreme", "max2", "max"):
             KEEP_OWN[(_e, _s)] = set(_DMX_PAIRS)
 for _s in ("max2", "max", "5th"):
     KEEP_OWN.setdefault(("extreme", _s), set()).update({"gpct/demo/scrob_25", "gpct/select/albm0_25"})
+# MAX's 18 px text font puts its glyphs elsewhere in the cells (half its ink differs from EXTREME's;
+# MAX2's is within 16%): on EXTREME's glyph metrics (wfont_w.bin) Select Option's values (OFF, ON,
+# BRAKE, VISIBLE...) came out garbled under the MAX theme.
+KEEP_OWN[("extreme", "max")].add("tim/wfont/acxx18")
 
 # Engine sprites cleared (transparent) whenever a theme is mapped, whatever the source has there:
 # the "1P" tag EXTREME draws at the left end of the lime Select Music stripe (BLANK_UNMAPPED in
@@ -230,6 +234,97 @@ BLANK_RECTS = {("extreme", "gpct/select/mslic_25"): [(288, 24, 320, 48)]}
 KEEP_RECTS = {("extreme", "gpct/dance/gmob_25"): [(0, 143, 96, 158), (0, 158, 64, 213)]}
 
 NEUTRAL = {("extreme", "gpct/result/rslw1_16")}
+
+# --- Select Option (EXTREME kslob_25 / kslwi_16) ------------------------------------------------
+# EXTREME's label atlas: eight row labels (Speed Boost Appearance Turn / Other Scroll Freeze Step),
+# "//" and the title strip (speed marks at y 64, 1P/2P tiles and the "Select Option" box at y 80).
+# MAX2 and MAX keep the same eight labels at other spots and paint their title into the window
+# texture kslwi_16 (MAX2: white "Select Option" on its grey; MAX: dark on teal with a subtitle).
+_KO_X = [(0, 8, 56, 25), (73, 9, 124, 23), (145, 3, 213, 31), (217, 9, 261, 23),
+         (1, 40, 54, 55), (73, 41, 125, 56), (145, 34, 206, 62), (217, 41, 259, 58)]
+_KO = {"max2": [(11, 9, 68, 27), (86, 9, 139, 23), (151, 2, 211, 30), (236, 8, 282, 22),
+                (13, 41, 66, 56), (93, 41, 138, 55), (149, 34, 213, 62), (240, 38, 282, 56)],
+       "max": [(12, 9, 67, 26), (86, 9, 138, 23), (147, 3, 210, 29), (241, 8, 283, 22),
+               (16, 40, 67, 54), (88, 40, 139, 54), (152, 34, 211, 61), (242, 40, 283, 57)]}
+_KO_SLASH, _KO_TITLE = (294, 40, 320, 58), (64, 80, 320, 112)
+_KO_TITLE_SRC = {"max2": (4, 2, 296, 36), "max": (0, 2, 210, 36)}
+for _s in ("max2", "max"):
+    RECTS.setdefault(("extreme", "gpct/select/kslob_25"), {})[_s] = (
+        list(zip(_KO_X, _KO[_s])) + [(_KO_SLASH, None),
+                                     (_KO_TITLE, ("gpct/select/kslwi_16", _KO_TITLE_SRC[_s]), PAD)])
+
+# Engine textures recoloured to the theme's colours, for screens the source mix draws with other
+# pieces (no counterpart to copy). PALETTE swaps exact colours; RECOLOR maps EXTREME's lime
+# (hue 50-140 degrees, saturation > 0.3) inside a rectangle (None = whole texture) to one of the
+# theme's colours (THEME_COLOURS), keeping each pixel's brightness relative to EXTREME's main lime.
+#   kslwi_16: EXTREME's Select Option panel, one flat lime block (152,192,24) stretched behind the
+#             rows, a lighter separator (176,216,56), and the teal/orange cursor bars (kept).
+#   dstxt_25: the two slanted corner pieces the card and 2P-panel frames are built from, and the
+#             return-arrow box beside the prompt. dslob_25 x >= 180: frame pieces and 1P/2P bars.
+#   dslo2_25 / dslo3_25: the tab bar's difficulty names (the kanji tiles at x 0 and 128 are left).
+#   grnbk_16: the 2P side's green grid; its "Dance Dance Revolution EXTREME" logo (rows 4-52) is
+#             blanked first ("blank": the rectangle filled with its most common colour).
+#   Names ("text") are white: one sprite serves the dark bar and the teal selected tab.
+PALETTE = {
+    ("extreme", "gpct/select/kslwi_16"): {
+        "max2": {(152, 192, 24): (160, 152, 152), (176, 216, 56): (192, 184, 184)},
+        "max": {(152, 192, 24): (8, 176, 184), (176, 216, 56): (8, 160, 160)},
+    },
+}
+THEME_COLOURS = {
+    "max2": {"panel": (56, 56, 60), "accent": (248, 160, 0), "text": (248, 248, 248)},
+    "max": {"panel": (0, 48, 48), "accent": (8, 176, 184), "text": (248, 248, 248)},
+}
+_DIFF_RECOLOR = {
+    "lang/japa/dstxt_25": [((256, 128, 320, 240), "accent"), ((200, 0, 236, 24), "accent")],
+    "gpct/select/dslob_25": [((180, 0, 320, 170), "panel")],
+    "gpct/select/dslo2_25": [((22, 0, 128, 72), "text"), ((150, 0, 256, 72), "text")],
+    "gpct/select/dslo3_25": [((40, 0, 176, 48), "text")],
+    "gpct/select/grnbk_16": [((0, 0, 240, 56), "blank"), (None, "panel")],
+}
+RECOLOR = {("extreme", n): {s: specs for s in THEME_COLOURS} for n, specs in _DIFF_RECOLOR.items()}
+_LIME_V = 192 / 255                                   # brightness of EXTREME's main lime
+
+
+def palette_swap(png, table):
+    from PIL import Image
+    im = Image.open(png).convert("RGBA")
+    px = im.load()
+    for y in range(im.height):
+        for x in range(im.width):
+            r, g, b, a = px[x, y]
+            if a and (r, g, b) in table:
+                px[x, y] = table[(r, g, b)] + (a,)
+    return im
+
+
+def recolor(png, specs, colours):
+    """EXTREME's lime pixels inside each (rect, colour key) of specs turned into that theme colour."""
+    import colorsys
+    from PIL import Image
+    im = Image.open(png).convert("RGBA")
+    px = im.load()
+    for rect, key in specs:
+        x0, y0, x1, y1 = rect or (0, 0, im.width, im.height)
+        if key == "blank":
+            from collections import Counter
+            fill = Counter(im.crop((x0, y0, x1, y1)).getdata()).most_common(1)[0][0]
+            im.paste(fill, (x0, y0, x1, y1))
+            continue
+        tr, tg, tb = colours[key]
+        for y in range(y0, min(y1, im.height)):
+            for x in range(x0, min(x1, im.width)):
+                r, g, b, a = px[x, y]
+                if not a:
+                    continue
+                h, s, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+                if not (50 / 360 <= h <= 140 / 360 and s > 0.3):
+                    continue
+                k = v / _LIME_V
+                if key == "text":                     # names on a dark bar: kept bright
+                    k = max(k, 1.0)
+                px[x, y] = (min(255, int(tr * k)), min(255, int(tg * k)), min(255, int(tb * k)), a)
+    return im
 
 
 def keep_own(engine, name, source):

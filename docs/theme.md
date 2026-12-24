@@ -171,8 +171,8 @@ Checked on the battery sheets for theme-extreme+max2/max/5th: no other screen dr
 
 Remaining:
 
-- Atlases with another layout (`rslw1_16`, `kslob_25`, `kslwi_16`, `oslwi_16`, `pntob_16`,
-  `mslwi_16`) keep the engine's look (MAX's `dsl*_25` are mapped since 2026-12-21, see Select Difficulty below): the result groove panel on EXTREME+MAX2
+- Atlases with another layout (`rslw1_16`, `oslwi_16`, `pntob_16`,
+  `mslwi_16`) keep the engine's look (MAX's `dsl*_25` are mapped since 2026-12-21, see Select Difficulty below; `kslob_25` and `kslwi_16` since 2026-12-23, see Select Option): the result groove panel on EXTREME+MAX2
   is EXTREME's white panel. Mapping them needs per-sprite rectangles (UV tables from the program).
 - Radar captions (STREAM/VOLTAGE/AIR/FREEZE/CHAOS) and the option labels (DARK…) on MAX2+EXTREME
   sit where the engine places them, which doesn't match the source mix's label art order.
@@ -274,8 +274,8 @@ What stays the engine's own, per pair:
 
 | Engine | Theme | Themed | Engine's own |
 |---|---|---|---|
-| EXTREME | MAX2 | LIGHT/STANDARD/HEAVY and CHALLENGE (from MAX2's oni) cards, labels, captions; prompt; OK tiles; NEXT/BACK | BEGINNER and NONSTOP (cards `dslbe/dslno`, labels, captions, `dstx2_25`); the tab bar (`dslo2_25`, `dslo3_25`); frame pieces and 1P/2P bars; the 2P "Dance Dance Revolution EXTREME" panel (`grnbk_16`) |
-| EXTREME | MAX | LIGHT/STANDARD/HEAVY cards, labels, captions; prompt; OK | CHALLENGE (MAX has no oni), BEGINNER, NONSTOP; NEXT/BACK; tab bar, frame, bars, `grnbk_16` |
+| EXTREME | MAX2 | LIGHT/STANDARD/HEAVY and CHALLENGE (from MAX2's oni) cards, labels, captions; prompt; OK tiles; NEXT/BACK; since 2026-12-23 the frame pieces, 1P/2P bars, tab names and 2P panel are recoloured (Select Option section) | BEGINNER and NONSTOP (cards `dslbe/dslno`, labels, captions, `dstx2_25`); the tab bar's shapes (`dslo2_25`, `dslo3_25`) |
+| EXTREME | MAX | LIGHT/STANDARD/HEAVY cards, labels, captions; prompt; OK; recoloured frame, bars, tab names, 2P panel (2026-12-23) | CHALLENGE (MAX has no oni), BEGINNER, NONSTOP; NEXT/BACK; the tab bar's shapes |
 | MAX2 | EXTREME | LIGHT/STANDARD/HEAVY and oni (from EXTREME's CHALLENGE) cards, labels, captions; prompt; OK; NEXT/BACK | the orange DIFFICULTY LEVEL bars, EXPLANATION tag, player badges |
 | MAX2 | MAX | LIGHT/STANDARD/HEAVY cards, labels, captions; prompt; OK; player badges | oni (card, label, caption); DIFFICULTY LEVEL bars, EXPLANATION tag; NEXT/BACK |
 | MAX | EXTREME | LIGHT/STANDARD/HEAVY cards, labels, captions; prompt; OK | the panel frame, player badges, the white O.K. |
@@ -298,11 +298,36 @@ them where the engine draws them.
 
 Open on this screen:
 
-- EXTREME's tab bar (`dslo2_25`: small kanji + name per difficulty) and the 2P placeholder panel
-  (`grnbk_16`) stay EXTREME-styled under every theme; the other mixes have no such sprites.
+- EXTREME's tab bar (`dslo2_25`: small kanji + name per difficulty) keeps EXTREME's shapes; under
+  MAX2/MAX its names are white and the lime pieces recoloured (next section).
 - MAX2's orange DIFFICULTY LEVEL bars and EXPLANATION tag stay MAX2-styled under EXTREME/MAX.
 - EXTREME's CHALLENGE, NONSTOP and BEGINNER cards are only reachable by moving the cursor, which
   the harness can't do on EXTREME; they are checked through the mapped atlases and the LIGHT check frame.
+
+## Select Option and the EXTREME-only lime pieces
+
+Added 2026-12-23 (`Source/agents/themecheck`). Select Option opens when Start is held for about
+3.5 s on a song. Before, every themed EXTREME build drew it in EXTREME's lime: `kslwi_16` (window,
+464×94 vs MAX2's 520×94) and `kslob_25` (labels, 320×112 vs 320×240) were skipped by the aspect
+check, and the Select Difficulty frame pieces had no counterpart at all.
+
+| Piece | Fix |
+|---|---|
+| Option row labels and the "Select Option" title (`kslob_25`) | mapped sprite by sprite from MAX2's / MAX's atlas (`theme_rects.RECTS`); the title from the header of their `kslwi_16`; EXTREME's "//" cleared |
+| Window rows and separator lines (`kslwi_16`) | exact colour swap (`theme_rects.PALETTE`): MAX2 grey (160,152,152)/(192,184,184), MAX teal (8,176,184)/(8,160,160) |
+| Unselected label tint (olive 0x44,0x53,0x0a in the program at 0x800167b4) | `tools/patch/opttint.py` sets it to grey 0x2e under the MAX2 and MAX themes, as their stock screens draw it; the build applies it when the theme's `coverage.json` names one of them |
+| Garbled option values under the MAX theme | MAX's `tim/wfont/acxx18` places its glyphs differently from EXTREME's and the game lays them out with EXTREME's metrics: kept as EXTREME's (`KEEP_OWN`) |
+| Select Difficulty frame pieces, ↵ icon (`dstxt_25`), 1P/2P bars (`dslob_25`) | lime recoloured to the theme's accent / panel colour, shading kept (`theme_rects.RECOLOR`, `THEME_COLOURS`) |
+| Tab names (`dslo2_25`, `dslo3_25`) | white; the kanji tiles left as they are |
+| 2P panel "Dance Dance Revolution EXTREME" (`grnbk_16`) | logo rows blanked, the grid recoloured to the theme's panel colour |
+
+Each image: before, after, the stock mix for reference (options screen top, Select Difficulty bottom).
+
+![EXTREME engine, MAX2 theme: Select Option and Select Difficulty before, after, stock MAX2](images/optsel-extreme-max2.png)
+![EXTREME engine, MAX theme: Select Option and Select Difficulty before, after, stock MAX](images/optsel-extreme-max.png)
+
+Open: under the MAX theme the option values are EXTREME's yellow/orange, where stock MAX draws them
+white.
 
 ## Texture inventory
 
