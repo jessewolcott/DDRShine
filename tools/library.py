@@ -74,6 +74,8 @@ def lib_path(ws):
 def load(ws):
     p = lib_path(ws)
     if not os.path.exists(p):
+        if LIBRARY_FILE:   # a named song list that isn't there would silently build a stock mix
+            raise SystemExit(f"library file not found: {LIBRARY_FILE}")
         return {"remove": [], "add": []}
     return json.load(open(p, encoding="utf-8"))
 

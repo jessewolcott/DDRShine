@@ -583,6 +583,11 @@ def cmd_build(args):
         if wheelsort.apply(imgs[0]):
             report["changed"].append("program: ABC and version sorts in title order (record +0x1a rank; "
                                      "tools/patch/wheelsort.py)")
+        if library.load(ws)["add"]:
+            import loadname
+            loadname.apply(imgs[0], "OMNI")
+            report["changed"].append("program: loading screen reads OMNI instead of EXTREME PRO "
+                                     "(tools/patch/loadname.py)")
         cov = os.path.join(args.out, "theme-mapped", "coverage.json")
         theme_mix = json.load(open(cov)).get("mix") if args.theme and os.path.exists(cov) else None
         if theme_mix:

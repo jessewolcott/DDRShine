@@ -223,6 +223,8 @@ def rebuild_argv(name, out):
     if r.get("library") is not None:
         json.dump(r["library"], open(lib, "w"), indent=1)
     argv = ["build", "--workspace", r["workspace"], "--out", out, "--save", name]
+    if r.get("title"):
+        argv += ["--title", r["title"]]
     if r.get("library") is not None:
         argv += ["--library", lib]
     for k, flag in RECIPE_OPTS.items():
