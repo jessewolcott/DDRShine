@@ -18,10 +18,11 @@ h2.sub { margin: 26px 0 10px; }
 .brand { font-weight: 800; font-size: 20px; letter-spacing: .08em; font-style: italic; }
 .brand span { color: var(--pink); text-shadow: 0 0 12px #ff3d9a88; }
 nav { display: flex; gap: 4px; }
-nav button { background: none; border: 0; padding: 8px 14px; border-radius: 8px; color: var(--muted); cursor: pointer; }
+nav button { white-space: nowrap; background: none; border: 0; padding: 8px 14px; border-radius: 8px; color: var(--muted); cursor: pointer; }
 nav button:hover { color: var(--text); background: var(--panel2); }
 nav button.active { color: var(--text); background: var(--panel2); box-shadow: inset 0 -2px 0 var(--cyan); }
 .engine { margin-left: auto; font-size: 12.5px; color: var(--muted); display: flex; gap: 6px; align-items: center; }
+@media (max-width: 1280px) { .top { flex-wrap: wrap; gap: 6px 16px; } nav button { padding: 8px 10px; } }
 .engine select, #restore-from { background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; }
 .cap { margin-left: 16px; min-width: 220px; font-size: 12.5px; color: var(--muted); }
 .cap .meter { height: 6px; background: var(--panel2); border-radius: 3px; overflow: hidden; margin-top: 4px; }
@@ -207,27 +208,25 @@ button.play:hover { border-color: var(--cyan); }
 table.voice select { padding: 3px 6px; max-width: 30em; }
 button.play:disabled { opacity: .3; cursor: default; }
 
-table.matrix td { vertical-align: top; }
-table.matrix td.role { font-family: var(--mono); font-size: 12px; white-space: nowrap; width: 14em; }
-table.matrix .clip { display: flex; gap: 6px; align-items: center; padding: 2px 0; }
-table.matrix .clip .n { font-family: var(--mono); color: var(--muted); min-width: 2.2em; }
-table.matrix .clip .w { flex: 1; font-size: 12.5px; }
-table.matrix .clip .w.guessed { color: var(--muted); font-style: italic; }
-table.matrix .clip.flagged { background: #3a1520; border-radius: 6px; }
-table.matrix .clip .fl { background: none; border: 0; cursor: pointer; color: var(--muted); font-size: 14px; padding: 0 4px; }
-table.matrix .clip.flagged .fl { color: var(--red); }
-table.matrix .none { color: var(--muted); font-size: 12px; font-style: italic; }
-table.matrix .none.keep { color: var(--amber); }
-
-.matrix-wrap { overflow-x: auto; }
-table.matrix td.apc { width: 7.5em; }
-table.matrix button.ap { font-size: 11.5px; padding: 2px 8px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel2); cursor: pointer; color: var(--muted); }
-table.matrix button.ap.ok { background: var(--lime); color: #111; border-color: transparent; }
-table.matrix button.ap.changed { background: var(--amber); color: #111; border-color: transparent; }
+table.matrix { border-collapse: collapse; }
+table.matrix th { position: sticky; top: var(--th-top, 52px); background: var(--bg); color: var(--muted); font-weight: 500; font-size: 12px;
+  text-align: left; padding: 4px 3px; border-bottom: 1px solid var(--line); white-space: nowrap; z-index: 2; cursor: help; }
+table.matrix td { padding: 2px 3px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.matrix tbody tr:hover td { background: var(--panel); }
+table.matrix td.role { font-family: var(--mono); font-size: 12px; max-width: 12em; overflow-wrap: anywhere; padding-top: 5px; }
 table.matrix tr.ap-ok td.role { color: var(--lime); }
-table.matrix td { min-width: 12em; }
-table.matrix th { position: static; white-space: nowrap; }
-table.matrix td { min-width: 15em; }
-table.matrix td.role, table.matrix th:first-child { position: sticky; left: 0; background: var(--bg); z-index: 1; min-width: 13em; }
-table.matrix td.apc { min-width: 7.5em; }
-table.matrix .clip .w { min-width: 8em; }
+table.matrix .clip { display: inline-flex; align-items: center; margin: 1px 2px 1px 0; border-radius: 6px; }
+table.matrix .clip button.play { width: auto; height: 22px; padding: 0 4px; font-size: 11px; font-family: var(--mono); white-space: nowrap; color: var(--text); }
+table.matrix .clip.nolabel button.play { color: var(--muted); }
+table.matrix .clip.playing button.play { border-color: var(--cyan); }
+table.matrix .clip .fl { background: none; border: 0; cursor: pointer; color: var(--line); font-size: 11px; padding: 0 2px; }
+table.matrix .clip .fl:hover { color: var(--muted); }
+table.matrix .clip.flagged .fl { color: var(--red); }
+table.matrix .clip.flagged button.play { border-color: var(--red); }
+table.matrix .none { color: var(--muted); font-size: 12px; cursor: help; padding-left: 6px; }
+table.matrix .none.keep { color: var(--amber); }
+table.matrix .clip .ap { background: none; border: 0; cursor: pointer; color: var(--line); font-size: 12px; padding: 0 1px 0 3px; }
+table.matrix .clip .ap:hover { color: var(--lime); }
+table.matrix .clip.ok .ap { color: var(--lime); }
+table.matrix .clip.ok button.play { border-color: var(--lime); }
+table.matrix tr.ap-part td.role { color: var(--cyan); }

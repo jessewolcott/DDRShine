@@ -325,7 +325,8 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === "/api/voice/approve" && req.method === "POST") {
       const b = JSON.parse((await readBody(req)).toString() || "{}");
       if (typeof b.role !== "string" || !/^[a-z0-9_.]{1,60}$/.test(b.role)) return send(res, 400, { error: "role" });
-      return send(res, 200, await pyJson(["json-approve", b.role, b.on ? "1" : "0", String(b.note || "").slice(0, 200)], "announcer.py"));
+      if (!isMix(b.mix) || !Number.isInteger(b.slot) || b.slot < 0 || b.slot > 4095) return send(res, 400, { error: "mix or slot" });
+      return send(res, 200, await pyJson(["json-approve", b.mix, String(b.slot), b.role, b.on ? "1" : "0"], "announcer.py"));
     }
     if (url.pathname === "/api/voice/clips") {
       const mix = q.get("mix");

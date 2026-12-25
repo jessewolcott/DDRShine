@@ -25,6 +25,8 @@ const V = { mode: "label", mix: "extreme", clips: {}, roles: [], pack: {}, packs
 const NAMES = { extreme: "EXTREME", max2: "MAX2", max: "MAX", "5th": "5thMIX", "4thplus": "4th PLUS", euromix2: "EuroMIX 2",
   "3rdplus": "3rd PLUS", "3rdkorea": "3rd KOREA", euromix1: "EuroMIX", solo2000: "Solo 2000", dr: "Disney's Rave",
   dct: "DREAMS COME TRUE", tkd: "TRUE KiSS" };
+const SHORT = { extreme: "EXT", max2: "MAX2", max: "MAX", "5th": "5th", "4thplus": "4th+", euromix2: "EM2",
+  "3rdplus": "3rd+", "3rdkorea": "3rdK", euromix1: "EM1", solo2000: "Solo", dr: "Rave", dct: "DCT", tkd: "TKD" };
 const SLOTS = ["beginner", "basic", "difficult", "expert", "challenge"];
 const SLOT_NAMES = { beginner: "Beginner", basic: "Basic", difficult: "Difficult", expert: "Expert", challenge: "Challenge" };
 
@@ -515,7 +517,7 @@ if (h.get("song")) openSong(h.get("song"));
 
 // ------------------------------------------------------------------ voice (announcer labels, voice packs)
 function playClip(wav, row) {
-  $$("table.voice tr.playing").forEach(r => r.classList.remove("playing"));
+  $$(".playing").forEach(r => r.classList.remove("playing"));
   V.audio.src = file(wav); V.audio.play().catch(() => {});
   if (row) { row.classList.add("playing"); V.audio.onended = () => row.classList.remove("playing"); }
 }
@@ -540,7 +542,7 @@ async function voiceClips(mix) {
   if (!V.clips[mix]) {
     $("#v-hint").textContent = `Reading the ${NAMES[mix] || mix} sound bank...`;
     const j = await api(`/api/voice/clips?mix=${mix}`);
-    V.clips[mix] = j.clips; V.roles = j.roles; V.approved = j.approved || {};
+    V.clips[mix] = j.clips; V.roles = j.roles;
     $("#v-roles").innerHTML = V.roles.map(r => `<option value="${esc(r)}">`).join("");
     $("#v-hint").textContent = "";
   }
@@ -691,14 +693,11 @@ async function savePack() {
 // matrix: roles x mixes, with approvals
 const roleOf = (c) => c.role || c.guess || "";
 const NOROLE = (r) => !r || r === "unknown" || r === "unused" || r.startsWith("sfx");
-function approvalState(role, rows) {
-  const a = (V.approved || {})[role];
-  if (!a) return "none";
-  const now = {};
-  for (const [m, list] of Object.entries(rows[role] || {})) if (list.length) now[m] = list.map(x => x.c.slot).sort((x, y) => x - y);
-  const same = JSON.stringify(Object.keys(now).sort().map(m => [m, now[m]])) ===
-    JSON.stringify(Object.keys(a.clips || {}).sort().map(m => [m, a.clips[m]]));
-  return same ? "ok" : "changed";
+const isOk = (c, role) => !!(c.ok && c.ok[role]);
+function approvalState(role, rows, mixes) {     // every clip shown in the row approved for this role?
+  const cs = mixes.flatMap(m => (rows[role][m] || []).map(x => x.c));
+  const n = cs.filter(c => isOk(c, role)).length;
+  return !cs.length || !n ? "none" : n === cs.length ? "ok" : "part";
 }
 async function drawMatrix() {
   const mixes = V.cols.length ? V.cols : ["extreme"];
@@ -721,43 +720,50 @@ async function drawMatrix() {
     const cs = mixes.flatMap(m => (rows[r][m] || []).map(x => x.c));
     if (!cs.length) return false;
     if (flaggedOnly && !cs.some(c => c.flag)) return false;
-    if (todo && approvalState(r, rows) === "ok") return false;
+    if (todo && approvalState(r, rows, mixes) === "ok") return false;
     return !q || r.toLowerCase().includes(q) || cs.some(c => (c.says || "").toLowerCase().includes(q));
   });
   const nflag = V.mixes.reduce((n, m) => n + all[m].filter(c => c.flag).length, 0);
-  const allRoles = Object.keys(rows).filter(r => !NOROLE(r));
-  const nok = allRoles.filter(r => approvalState(r, rows) === "ok").length;
-  const nchg = allRoles.filter(r => approvalState(r, rows) === "changed").length;
-  $("#v-hint").textContent = `${names.length} roles shown · ${nok} of ${allRoles.length} approved` +
-    (nchg ? ` · ${nchg} changed since approval` : "") + ` · ${nflag} clip${nflag === 1 ? "" : "s"} flagged`;
+  const shown = Object.keys(rows).filter(r => !NOROLE(r)).flatMap(r => mixes.flatMap(m => (rows[r][m] || []).map(x => isOk(x.c, r))));
+  const nok = shown.filter(Boolean).length;
+  $("#v-hint").textContent = `${names.length} roles shown · ${nok} of ${shown.length} clips approved · ${nflag} clip${nflag === 1 ? "" : "s"} flagged`;
+  const clipHtml = (r, m, { c, also }) => {
+    const note = typeof c.flag === "string" ? c.flag : "";
+    const words = c.says || (c.twin ? `≈ ${c.twin.says} (= ${NAMES[c.twin.mix] || c.twin.mix} ${c.twin.slot})` : "not labelled");
+    const how = c.by === "ear" ? "labelled by ear" : "guess" + (c.conf ? " (" + c.conf + ")" : "") + (c.where ? ": " + c.where : "");
+    const tip = `${NAMES[m] || m} ${c.slot}: ${words}\n${how}${also ? "\n(also this role)" : ""}`;
+    const ok = isOk(c, r);
+    const apTip = NOROLE(r) ? "" : ok ? `Approved ${c.ok[r]} as ${r} — click to withdraw` : `Approve: ${NAMES[m] || m} ${c.slot} fits ${r}`;
+    return `<span class="clip${c.flag ? " flagged" : ""}${ok ? " ok" : ""}${c.says ? "" : " nolabel"}" data-mix="${m}" data-slot="${c.slot}" data-role="${esc(r)}">` +
+      `<button class="play" title="${esc(tip)}">&#9654; ${c.slot}</button>` +
+      (NOROLE(r) ? "" : `<button class="ap" title="${esc(apTip)}">&#10003;</button>`) +
+      `<button class="fl" title="${esc(c.flag ? "Flagged" + (note ? ": " + note : "") + " — click to clear" : "Flag to check")}">&#9873;</button></span>`;
+  };
   const cell = (r, m) => {
     const list = rows[r][m] || [];
-    if (!list.length) {
-      if (m === "extreme" || NOROLE(r) || !(rows[r].extreme || []).length) return '<span class="none">—</span>';
-      const fb = fallback(r, m);
-      return fb ? `<span class="none">uses ${esc(fb)}</span>` : `<span class="none keep">keeps EXTREME's</span>`;
-    }
-    return list.map(({ c, also }) => {
-      const note = typeof c.flag === "string" ? c.flag : "";
-      return `<div class="clip${c.flag ? " flagged" : ""}" data-mix="${m}" data-slot="${c.slot}">
-        <button class="play" title="Play">&#9654;</button><span class="n">${c.slot}</span>
-        <span class="w ${c.says ? "" : "guessed"}" title="${esc((c.by === "ear" ? "labelled by ear" : "guess" + (c.conf ? " (" + c.conf + ")" : "") + ": " + (c.where || "")) + (also ? " (also this role)" : ""))}">${c.says ? esc(c.says) : c.twin ? `≈ ${esc(c.twin.says)} <span class="hint">(= ${esc(NAMES[c.twin.mix] || c.twin.mix)} ${c.twin.slot})</span>` : "<span class=\"hint\">not labelled</span>"}${also ? " <i>also</i>" : ""}</span>
-        <button class="fl" title="${esc(c.flag ? "Flagged" + (note ? ": " + note : "") + " — click to clear" : "Flag to check")}">&#9873;</button></div>`;
-    }).join("");
-  };
-  const apCell = (r) => {
-    if (NOROLE(r)) return "";
-    const st = approvalState(r, rows), a = (V.approved || {})[r];
-    const tip = st === "ok" ? `Approved ${a.at}${a.note ? ": " + a.note : ""} — click to withdraw`
-      : st === "changed" ? `Approved ${a.at}, but the clips changed since — click to approve again` : "Approve this mapping";
-    return `<button class="ap ${st}" data-role="${esc(r)}" title="${esc(tip)}">${st === "ok" ? "&#10003; approved" : st === "changed" ? "&#9888; re-check" : "approve"}</button>`;
+    if (list.length) return list.map(x => clipHtml(r, m, x)).join("");
+    if (m === "extreme" || NOROLE(r) || !(rows[r].extreme || []).length) return "";
+    const fb = fallback(r, m);
+    return fb ? `<span class="none" title="No clip: uses ${esc(fb)}">&#8593;</span>`
+              : `<span class="none keep" title="No clip: keeps EXTREME's">&middot;</span>`;
   };
   const t = $("#vm-table");
-  t.innerHTML = `<tr><th>Role</th><th></th>${mixes.map(m => `<th>${esc(NAMES[m] || m)}</th>`).join("")}</tr>` +
-    names.map(r => `<tr class="ap-${approvalState(r, rows)}"><td class="role">${esc(r)}</td><td class="apc">${apCell(r)}</td>${mixes.map(m => `<td>${cell(r, m)}</td>`).join("")}</tr>`).join("");
+  t.innerHTML = `<thead><tr><th>Role</th>${mixes.map(m => `<th title="${esc(NAMES[m] || m)}">${esc(SHORT[m] || m)}</th>`).join("")}</tr></thead><tbody>` +
+    names.map(r => `<tr class="ap-${approvalState(r, rows, mixes)}"><td class="role">${esc(r)}</td>${mixes.map(m => `<td>${cell(r, m)}</td>`).join("")}</tr>`).join("") + "</tbody>";
+  t.style.setProperty("--th-top", $(".top").offsetHeight + "px");
   $$(".clip", t).forEach(el => {
     const m = el.dataset.mix, c = all[m].find(x => x.slot === +el.dataset.slot);
-    $(".play", el).onclick = () => playClip(c.wav, el.closest("tr"));
+    $(".play", el).onclick = () => playClip(c.wav, el);
+    const ap = $(".ap", el);
+    if (ap) ap.onclick = async () => {
+      const role = el.dataset.role, on = !isOk(c, role);
+      if (on && c.flag && !confirm(`${NAMES[m] || m} ${c.slot} is flagged. Approve it as ${role} anyway?`)) return;
+      try {
+        const e = await post("/api/voice/approve", { mix: m, slot: c.slot, role, on });
+        if (e.ok) c.ok = e.ok; else delete c.ok;
+        drawMatrix();
+      } catch (err) { toast(err.message, true); }
+    };
     $(".fl", el).onclick = async () => {
       let flag = !c.flag, note = "";
       if (flag) { note = prompt(`Flag ${NAMES[m] || m} ${c.slot}: note (optional)`, ""); if (note === null) return; }
@@ -767,18 +773,5 @@ async function drawMatrix() {
         drawMatrix();
       } catch (err) { toast(err.message, true); }
     };
-  });
-  $$("button.ap", t).forEach(b => b.onclick = async () => {
-    const role = b.dataset.role, st = approvalState(role, rows);
-    const on = st !== "ok";
-    let note = "";
-    if (on && st === "none" && $$(".clip.flagged", b.closest("tr")).length &&
-        !confirm(`${role} has flagged clips. Approve anyway?`)) return;
-    try {
-      const a = await post("/api/voice/approve", { role, on, note });
-      V.approved = V.approved || {};
-      if (on) V.approved[role] = a; else delete V.approved[role];
-      drawMatrix();
-    } catch (err) { toast(err.message, true); }
   });
 }

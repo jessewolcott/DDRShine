@@ -255,7 +255,8 @@ caution line in EXTREME (MAME: clip 28 on the caution screen) but as the idle ti
 The early engine (Disney's Rave, DCT, TKD) speaks only in menus, how-to-play, stage clear/fail and
 results, so a swap from it keeps EXTREME's voice for gameplay comments and most result lines; a voice
 pack can fill those from another mix. The Voice tab's Matrix shows every role across the mixes, with
-"approve" per role (stored with the clips it had, so a later change shows as "re-check").
+an approval per clip: "this mix's sound fits this role", stored on the clip as `ok: {role: date}`, so it
+lapses by itself if the clip is later given another role.
 
 ### Fitting a bank into an engine
 

@@ -25,7 +25,7 @@ JSON for the app (tools/appdata.py style, one object on stdout):
     python tools/announcer.py json-label MIX SLOT ROLE SAYS
     python tools/announcer.py json-fill MIX              # a pack filled by role from MIX
     python tools/announcer.py json-flag MIX SLOT 1|0 [NOTE]   # flag a clip for checking (Matrix)
-    python tools/announcer.py json-approve ROLE 1|0 [NOTE]    # approve a role's mapping (Matrix)
+    python tools/announcer.py json-approve MIX SLOT ROLE 1|0  # approve a clip for a role (Matrix)
     python tools/announcer.py json-mixes                 # mixes with a voice source / a role table
     python tools/announcer.py merge-guesses MIX ROLES.json    # code-derived roles in as guesses
     python tools/announcer.py twins A B [--link]         # same recordings in two mixes (and link them)
@@ -221,22 +221,28 @@ def role_clips(data=None):
     return out
 
 
-def set_approved(role, on, note=""):
-    """Approve a role's mapping across the mixes (the Matrix), recording which clips it had then, so a
-    later change to the row shows. on False withdraws it."""
+def set_approved(mix, slot, role, on):
+    """Approve one clip for one role (the Voice tab's Matrix): this mix's sound fits the role. Stored on
+    the clip as ok: {role: date}, so it lapses by itself if the clip later moves to another role.
+    on False withdraws it."""
     import datetime
     data = table()
-    ap = data.setdefault("approved", {})
+    t = data["mixes"].setdefault(mix, {})
+    e = t.setdefault(str(slot), {})
+    ok = e.get("ok", {})
     if on:
-        clips = role_clips(data).get(role, {})
-        ap[role] = {"at": datetime.date.today().isoformat(), "clips": {m: sorted(v) for m, v in sorted(clips.items())}}
-        if note.strip():
-            ap[role]["note"] = note.strip()
+        ok[role] = datetime.date.today().isoformat()
     else:
-        ap.pop(role, None)
-    data["approved"] = dict(sorted(ap.items()))
+        ok.pop(role, None)
+    if ok:
+        e["ok"] = dict(sorted(ok.items()))
+    else:
+        e.pop("ok", None)
+    data["mixes"][mix] = dict(sorted(t.items(), key=lambda kv: int(kv[0])))
+    data.pop("approved", None)              # the old per-role approvals (never used)
     _save(data)
-    return ap.get(role, {})
+    return e
+
 
 
 def merge_guesses(mix, path):
@@ -491,11 +497,13 @@ def main(argv):
                         c["twin"] = {"mix": m2, "slot": s2, "says": twin["says"]}
                         break
             rolenames = sorted({role_of(v) for t in data["mixes"].values() for v in t.values()} - set(NO_ROLE))
-            print(json.dumps({"mix": mix, "clips": out, "roles": rolenames, "approved": data.get("approved", {})}))
+            print(json.dumps({"mix": mix, "clips": out, "roles": rolenames}))
         elif cmd == "json-mixes":
             print(json.dumps({"mixes": list(voice_mixes()), "roles": list(mixes())}))
         elif cmd == "json-approve":
-            print(json.dumps(set_approved(argv[1], argv[2] == "1", argv[3] if len(argv) > 3 else "")))
+            if argv[1] not in voice_mixes():
+                raise SystemExit(f"no voice source for {argv[1]}")
+            print(json.dumps(set_approved(argv[1], int(argv[2]), argv[3], argv[4] == "1")))
         elif cmd == "json-label":
             print(json.dumps(set_label(argv[1], int(argv[2]), argv[3], argv[4] if len(argv) > 4 else "")))
         elif cmd == "json-flag":
