@@ -550,16 +550,16 @@ async function drawLabels() {
   const clips = await voiceClips(V.mix);
   const q = $("#v-q").value.toLowerCase(), todo = $("#v-todo").checked;
   const shown = clips.filter(c => (!todo || c.by !== "ear") &&
-    (!q || `${c.role || ""} ${c.says || ""}`.toLowerCase().includes(q)));
+    (!q || `${c.role || ""} ${c.guess || ""} ${c.says || ""}`.toLowerCase().includes(q)));
   const ear = clips.filter(c => c.by === "ear").length;
   $("#v-hint").textContent = `${NAMES[V.mix]}: ${clips.length} voice clips, ${ear} labelled by ear`;
   const t = $("#v-clips");
   t.innerHTML = `<tr><th></th><th>#</th><th>Length</th><th>Role</th><th>Says</th><th></th></tr>` + shown.map(c =>
     `<tr data-slot="${c.slot}"><td><button class="play" title="Play">&#9654;</button></td><td class="n">${c.slot}</td>
      <td class="s">${c.secs.toFixed(1)} s</td>
-     <td><input class="role" list="v-roles" value="${esc(c.role && !["unknown", "unused"].includes(c.role) ? c.role : "")}" placeholder="${esc(c.role || "role")}"></td>
+     <td><input class="role" list="v-roles" value="${esc(c.role || "")}" placeholder="${esc(c.guess || "role")}" title="${esc(c.guess ? "guess from the program: " + c.guess + (c.also ? " (also " + c.also.join(", ") + ")" : "") + " · " + (c.where || "") : "")}"></td>
      <td><input class="says" value="${esc(c.says || "")}" placeholder="what it says"></td>
-     <td>${c.by === "ear" ? '<span class="by ear">ear</span>' : c.role ? `<span class="by guess" title="${esc(c.where || "")}">guess${c.conf ? " · " + c.conf : ""}</span>` : ""}</td></tr>`).join("");
+     <td>${c.by === "ear" ? '<span class="by ear">ear</span> ' : ""}${c.guess && !c.role ? `<span class="by guess" title="${esc(c.where || "")}">guess${c.conf ? " · " + c.conf : ""}</span>` : ""}</td></tr>`).join("");
   $$("tr[data-slot]", t).forEach(row => {
     const c = clips.find(x => x.slot === +row.dataset.slot);
     $(".play", row).onclick = () => playClip(c.wav, row);
@@ -602,7 +602,7 @@ async function drawPack() {
     V.packsLoaded = true; await loadPacks();
     $("#vp-pick").innerHTML = '<option value="">New pack</option>' + V.packs.map(p => `<option value="${esc(p.path)}">${esc(p.name)}</option>`).join("");
   }
-  const label = (c) => [c.role && !["unknown", "unused"].includes(c.role) ? c.role : "", c.says ? `"${c.says}"` : ""].filter(Boolean).join(" ") || "?";
+  const label = (c) => [c.role || c.guess || "", c.says ? `"${c.says}"` : ""].filter(Boolean).join(" ") || "?";
   const opts = (cur) => `<option value="">keep EXTREME's</option>` + ["max2", "max", "extreme"].map(m =>
     `<optgroup label="${NAMES[m]}">` + all[m].map(c => `<option value="${m}:${c.slot}" ${cur === m + ":" + c.slot ? "selected" : ""}>${NAMES[m]} ${c.slot} · ${c.secs.toFixed(1)} s · ${esc(label(c))}</option>`).join("") + "</optgroup>").join("");
   const n = Object.keys(V.pack).length;

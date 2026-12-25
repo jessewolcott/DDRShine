@@ -5,8 +5,8 @@ clips by number, and the numbers differ between mixes, so the swap goes by role:
 of every engine has a role (tools/mixes/announcer_roles.json: "select.music.idle", "play.good",
 "result.grade.aa", ...). Each engine voice slot gets a source clip of the same role; the k-th slot
 of a role takes the source's k-th clip of that role, cycling when the source has fewer. A role the
-source lacks falls back to its parent ("play.good.combo" -> "play.good" -> "play"); a slot with no
-match keeps the engine's own clip. Effects are never touched (EXTREME, MAX2 and MAX share them).
+source lacks falls back to a generic parent role the source has ("play.combo.600" -> "play.combo");
+a slot with no match keeps the engine's own clip. Effects are never touched (EXTREME, MAX2 and MAX share them).
 Each slot keeps the engine's parameters (volume, ADSR, resident flag), as in the MAME proof.
 
 A voice pack (the app's Voice tab) names the clip for each slot outright: {"name", "engine",
@@ -55,9 +55,21 @@ def table():
     return data
 
 
+def role_of(entry):
+    """A slot's role: the one set by ear, else the code-derived guess (tools/mixes/announcer_roles.json
+    keeps both: "role"/"says"/"by" from the Voice tab, "guess"/"conf"/"where"/"also" from the decompiles)."""
+    return entry.get("role") or entry.get("guess", "")
+
+
 def roles():
     """{mix: {slot: role}} from the role table (only mixes it covers)."""
-    return {mix: {int(k): v.get("role", "") for k, v in t.items()} for mix, t in table()["mixes"].items()}
+    return {mix: {int(k): role_of(v) for k, v in t.items()} for mix, t in table()["mixes"].items()}
+
+
+def also():
+    """{mix: {slot: [extra roles]}}: one clip serving several moments (e.g. MAX2's grade D/E line)."""
+    return {mix: {int(k): v.get("also", []) for k, v in t.items() if v.get("also") and not v.get("role")}
+            for mix, t in table()["mixes"].items()}
 
 
 def mixes():
@@ -120,25 +132,34 @@ def fill(engine, mix):
             "lines": lines}
 
 
-def _pools(table):
+def _no_role(role):
+    return role in NO_ROLE or role.startswith("sfx")
+
+
+def _pools(table, extra=None):
     pools = defaultdict(list)
     for slot, role in sorted(table.items()):
-        if role not in NO_ROLE:
+        if not _no_role(role):
             pools[role].append(slot)
+    for slot, roles_ in sorted((extra or {}).items()):
+        for r in roles_:
+            if slot not in pools[r]:
+                pools[r].append(slot)
     return pools
 
 
 def _source_for(role, pools):
-    """The source slots for a role: the role itself, else the nearest parent's whole subtree."""
+    """The source slots for a role: the role itself, else the nearest generic parent role that the
+    source has as such ("play.combo.600" -> "play.combo"). Siblings are never used: a course result
+    must not borrow a grade line, so such a slot keeps the engine's own clip."""
     if role in pools:
         return pools[role], role
     parts = role.split(".")
     while len(parts) > 1:
         parts.pop()
         prefix = ".".join(parts)
-        sub = [s for r, ss in sorted(pools.items()) if r == prefix or r.startswith(prefix + ".") for s in ss]
-        if sub:
-            return sub, prefix + ".*"
+        if prefix in pools:
+            return pools[prefix], prefix
     return [], None
 
 
@@ -184,12 +205,12 @@ def plan(engine, mix, card=None, source_card=None):
             raise SystemExit(f"announcer: no role table for {m} (have {', '.join(tables)}; {ROLES_FILE})")
     own = spubank.load(engine, card)
     src = spubank.load(mix, source_card)
-    pools = _pools(tables[mix])
+    pools = _pools(tables[mix], also().get(mix))
     used = defaultdict(int)
     clips, kept, fell_back = [], [], defaultdict(int)
     for c in own:
         role = tables[engine].get(c["i"])
-        if role is None or role in NO_ROLE:
+        if role is None or _no_role(role):
             clips.append(c)
             if role in ("unknown",):
                 kept.append(c["i"])
@@ -234,7 +255,7 @@ def main(argv):
             bank = spubank.load(mix)
             out = [{"slot": i, "secs": round(len(bank[i]["data"]) // 16 * 28 / spubank.RATE, 2), "wav": paths[i],
                     **labels.get(str(i), {})} for i in voice_slots(mix)]
-            rolenames = sorted({v.get("role", "") for t in table()["mixes"].values() for v in t.values()} - set(NO_ROLE))
+            rolenames = sorted({role_of(v) for t in table()["mixes"].values() for v in t.values()} - set(NO_ROLE))
             print(json.dumps({"mix": mix, "clips": out, "roles": rolenames}))
         elif cmd == "json-label":
             print(json.dumps(set_label(argv[1], int(argv[2]), argv[3], argv[4] if len(argv) > 4 else "")))
