@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Voice survey admin</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230d0f17'/%3E%3Cpath d='M9 22V10h6a4 4 0 0 1 0 8h-6' fill='none' stroke='%2329d8ff' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+:root {
+  --bg: #0d0f17; --panel: #151926; --panel2: #1c2133; --line: #2a3047; --text: #e6e9f2; --muted: #8b93ab;
+  --pink: #ff3d9a; --cyan: #29d8ff; --lime: #b8f23a; --amber: #ffb02e; --red: #ff5a5a;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--text); font: 14px/1.5 "Segoe UI", system-ui, sans-serif; padding-bottom: 40px; }
+button, input, select { font: inherit; color: inherit; }
+header.top { position: sticky; top: 0; z-index: 5; display: flex; gap: 20px; align-items: center; flex-wrap: wrap;
+  padding: 10px 20px; background: var(--panel); border-bottom: 1px solid var(--line); }
+.brand { font-weight: 800; letter-spacing: .5px; }
+.brand span { color: var(--pink); }
+.brand small { color: var(--muted); font-weight: 400; margin-left: 6px; letter-spacing: 0; }
+nav { display: flex; gap: 4px; }
+nav button { background: none; border: 0; padding: 7px 14px; border-radius: 8px; color: var(--muted); cursor: pointer; white-space: nowrap; }
+nav button.on { color: var(--text); background: var(--panel2); box-shadow: inset 0 -2px 0 var(--cyan); }
+.grow { flex: 1; }
+.btn { padding: 7px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel2); cursor: pointer; white-space: nowrap; }
+.btn:hover { border-color: var(--cyan); }
+.btn.primary { background: var(--pink); border-color: transparent; color: #fff; font-weight: 600; }
+.btn.small { padding: 2px 9px; font-size: 12.5px; }
+main { padding: 18px 20px; max-width: 1500px; }
+.muted { color: var(--muted); }
+h2 { font-size: 15px; margin: 26px 0 10px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .6px; }
+h2:first-child { margin-top: 4px; }
+
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.tile { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+.tile b { display: block; font-size: 26px; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.tile span { color: var(--muted); font-size: 12.5px; }
+
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--muted); font-weight: 600; font-size: 12.5px; white-space: nowrap; position: sticky; top: var(--th-top, 52px); background: var(--bg); z-index: 1; }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+tr.click { cursor: pointer; }
+tr.click:hover td { background: var(--panel); }
+td.role { font-family: Consolas, monospace; font-size: 13px; white-space: nowrap; }
+
+.bar { display: flex; height: 10px; width: 140px; border-radius: 3px; overflow: hidden; background: var(--panel2); margin-top: 5px; }
+.bar i { display: block; height: 100%; }
+.bar .y { background: var(--lime); } .bar .x { background: var(--red); } .bar .c { background: var(--cyan); }
+.cov { display: grid; grid-template-columns: 130px 1fr 110px; gap: 4px 12px; align-items: center; max-width: 720px; }
+.cov .bar { width: 100%; height: 12px; margin: 0; }
+
+.toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+.toolbar input[type=search], .toolbar select { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
+.toolbar input[type=search] { width: 240px; }
+.votes { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.votes .y { color: var(--lime); } .votes .x { color: var(--red); }
+.chip { display: inline-block; padding: 0 7px; margin: 1px 4px 1px 0; border-radius: 9px; background: var(--panel2); border: 1px solid var(--line); font-size: 12.5px; }
+.chip.r { font-family: Consolas, monospace; }
+.chip b { color: var(--cyan); font-weight: 600; }
+.note { font-size: 12.5px; }
+.note i { color: var(--muted); font-style: normal; }
+.status { font-size: 11.5px; padding: 1px 7px; border-radius: 9px; white-space: nowrap; }
+.status.agreed { background: #b8f23a22; color: var(--lime); }
+.status.contested { background: #ffb02e22; color: var(--amber); }
+.status.rejected { background: #ff5a5a22; color: var(--red); }
+.play { background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; padding: 1px 8px; cursor: pointer; }
+.play.playing { border-color: var(--cyan); color: var(--cyan); }
+.empty { padding: 30px; text-align: center; color: var(--muted); }
+.more { margin-top: 10px; color: var(--muted); }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">DDR<span>SHINE</span><small>voice survey admin</small></div>
+  <nav id="nav">
+    <button data-v="overview" class="on">Overview</button>
+    <button data-v="helpers">Helpers</button>
+    <button data-v="roles">By role</button>
+    <button data-v="clips">Votes by clip</button>
+  </nav>
+  <span class="grow"></span>
+  <span class="muted" id="stamp"></span>
+  <button class="btn" id="b-reload">Refresh</button>
+  <a class="btn primary" href="api/admin/bundle" style="text-decoration:none" title="Every submitted review in one file, for announcer.py merge-review">Download all reviews</a>
+  <form method="post" action="logout" style="margin:0"><button class="btn">Sign out</button></form>
+</header>
+
+<main>
+  <section class="view" id="v-overview"></section>
+  <section class="view" id="v-helpers" hidden></section>
+  <section class="view" id="v-roles" hidden></section>
+  <section class="view" id="v-clips" hidden>
+    <div class="toolbar">
+      <select id="c-mix"><option value="">All mixes</option></select>
+      <select id="c-status">
+        <option value="">Every clip with votes</option>
+        <option value="contested">Contested (yes and flags)</option>
+        <option value="rejected">Flagged, no yes votes</option>
+        <option value="agreed">Agreed (yes, no flags)</option>
+        <option value="suggest">Has suggested words or role</option>
+        <option value="none">No votes yet</option>
+      </select>
+      <select id="c-sort">
+        <option value="votes">Most votes first</option>
+        <option value="flags">Most flags first</option>
+        <option value="order">Mix and clip order</option>
+      </select>
+      <input type="search" id="c-q" placeholder="Filter role, words or note">
+      <span class="muted" id="c-hint"></span>
+    </div>
+    <table id="c-table"></table>
+    <div class="more" id="c-more"></div>
+  </section>
+</main>
+<audio id="audio"></audio>
+
+<script>
+const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const NOROLE = (r) => !r || r === "unknown" || r === "unused" || r.startsWith("sfx");
+const norm = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+const when = (iso) => iso ? new Date(iso).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "";
+const pct = (a, b) => b ? Math.round(100 * a / b) + "%" : "–";
+let D, CLIPS, VIEW = "overview";
+
+async function load() {
+  const r = await fetch("api/admin/data");
+  if (r.status === 401) return location.reload();
+  D = await r.json();
+  tally();
+  $("#stamp").textContent = "loaded " + new Date().toLocaleTimeString([], { timeStyle: "short" });
+  draw();
+}
+
+// ---- one record per clip with every reviewer's say on it
+function tally() {
+  CLIPS = [];
+  const byKey = {};
+  D.survey.mixes.forEach((m, mi) => m.clips.forEach(c => {
+    const rec = { m, mi, c, role: c.role || c.guess || "", yes: [], no: [], approvedAs: {}, says: {}, roles: {}, seen: new Set() };
+    CLIPS.push(rec); byKey[m.id + ":" + c.slot] = rec;
+  }));
+  for (const rv of D.reviews) {
+    rv.stats = { clips: 0, yes: 0, no: 0, says: 0, roles: 0 };
+    for (const e of rv.changes) {
+      const rec = byKey[e.mix + ":" + e.slot];
+      if (!rec) continue;
+      rv.stats.clips++; rec.seen.add(rv.token);
+      const who = rv.reviewer;
+      for (const r of Object.keys(e.ok || {})) {
+        if (r === rec.role) { rec.yes.push(who); rv.stats.yes++; }
+        else { (rec.approvedAs[r] ??= []).push(who); rv.stats.yes++; }
+      }
+      if (e.flag) { rec.no.push({ who, note: typeof e.flag === "string" ? e.flag : "", as: e.flagRole }); rv.stats.no++; }
+      if ("says" in e && e.says && norm(e.says) !== norm(rec.c.says)) {
+        const k = norm(e.says); (rec.says[k] ??= { text: e.says, who: [] }).who.push(who); rv.stats.says++;
+      } else if ("says" in e && e.says) { (rec.says[norm(e.says)] ??= { text: e.says, who: [], same: true }).who.push(who); rv.stats.says++; }
+      if ("role" in e && e.role !== rec.role) { (rec.roles[e.role || "(none)"] ??= []).push(who); rv.stats.roles++; }
+    }
+  }
+  for (const rec of CLIPS) {
+    rec.votes = rec.yes.length + rec.no.length;
+    rec.suggest = Object.values(rec.says).some(s => !s.same) || Object.keys(rec.roles).length > 0;
+    rec.status = rec.yes.length && rec.no.length ? "contested" : rec.no.length ? "rejected" : rec.yes.length ? "agreed" : "";
+  }
+}
+
+// ---- views
+function show(v) {
+  VIEW = v;
+  $$("#nav button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
+  $$(".view").forEach(s => s.hidden = s.id !== "v-" + v);
+  draw();
+}
+$$("#nav button").forEach(b => b.onclick = () => show(b.dataset.v));
+$("#b-reload").onclick = load;
+function draw() {
+  document.body.style.setProperty("--th-top", $("header.top").offsetHeight + "px");
+  ({ overview: drawOverview, helpers: drawHelpers, roles: drawRoles, clips: drawClips })[VIEW]();
+}
+const tile = (n, label) => `<div class="tile"><b>${typeof n === "number" ? n.toLocaleString() : n}</b><span>${label}</span></div>`;
+const bar = (y, x, total, extra = 0) => {
+  const t = Math.max(total, 1);
+  return `<div class="bar"><i class="y" style="width:${100 * y / t}%"></i><i class="c" style="width:${100 * extra / t}%"></i><i class="x" style="width:${100 * x / t}%"></i></div>`;
+};
+
+function drawOverview() {
+  const R = D.reviews, roled = CLIPS.filter(r => !NOROLE(r.role));
+  if (!R.length) return $("#v-overview").innerHTML = `<div class="empty">No reviews yet. Once friends press <b>Send my review</b>, they show up here.</div>`;
+  const sum = (f) => R.reduce((n, r) => n + f(r), 0);
+  const voted = CLIPS.filter(r => r.seen.size);
+  const last = R.map(r => r.submitted).sort().pop();
+  let h = `<h2>So far</h2><div class="tiles">` +
+    tile(R.length, "helpers") + tile(sum(r => r.sends), "sends") +
+    tile(voted.length, `clips looked at (${pct(voted.length, CLIPS.length)})`) +
+    tile(sum(r => r.stats.yes), "✓ yes votes") + tile(sum(r => r.stats.no), "⚑ flags") +
+    tile(sum(r => r.stats.says), "words typed") +
+    tile(CLIPS.filter(r => r.status === "contested").length, "contested clips") +
+    tile(when(last).replace(/, \d{4}/, ""), "last send") + `</div>`;
+  h += `<h2>Coverage by mix</h2><p class="muted" style="margin-top:-4px">Clips with a role that at least one person voted on
+    <span style="color:var(--lime)">■</span> yes only, <span style="color:var(--cyan)">■</span> mixed,
+    <span style="color:var(--red)">■</span> flagged only.</p><div class="cov">`;
+  for (const m of D.survey.mixes) {
+    const cs = roled.filter(r => r.m === m);
+    const y = cs.filter(r => r.status === "agreed").length, c = cs.filter(r => r.status === "contested").length,
+      x = cs.filter(r => r.status === "rejected").length;
+    h += `<span>${esc(m.name)}</span>${bar(y, x, cs.length, c)}<span class="muted">${y + c + x} of ${cs.length} · ${pct(y + c + x, cs.length)}</span>`;
+  }
+  h += `</div>`;
+  const hot = CLIPS.filter(r => r.status === "contested" || r.status === "rejected").sort((a, b) => b.no.length - a.no.length || b.votes - a.votes).slice(0, 8);
+  if (hot.length) h += `<h2>Most flagged</h2>` + clipTable(hot);
+  $("#v-overview").innerHTML = h;
+  wirePlay($("#v-overview"));
+}
+
+function drawHelpers() {
+  const row = (r, dropped) => `<tr><td><b>${esc(r.reviewer)}</b></td>
+    <td class="n">${r.stats?.clips ?? r.changes.length}</td><td class="n">${r.stats?.yes ?? ""}</td><td class="n">${r.stats?.no ?? ""}</td>
+    <td class="n">${r.stats?.says ?? ""}</td><td class="n">${r.stats?.roles ?? ""}</td><td class="n">${r.sends}</td>
+    <td class="muted">${when(r.first)}</td><td class="muted">${when(r.submitted)}</td>
+    <td><button class="btn small" data-token="${esc(r.token)}" data-act="${dropped ? "restore" : "drop"}"
+      title="${dropped ? "Count this review again" : "Leave this review out of the counts and the download (spam, a test, a duplicate)"}">${dropped ? "restore" : "leave out"}</button></td></tr>`;
+  const head = `<tr><th>Name</th><th class="n">Clips</th><th class="n">✓ yes</th><th class="n">⚑ flags</th><th class="n">Words</th>
+    <th class="n">Roles</th><th class="n">Sends</th><th>First sent</th><th>Last sent</th><th></th></tr>`;
+  const R = [...D.reviews].sort((a, b) => b.stats.clips - a.stats.clips);
+  let h = R.length ? `<h2>Who helped (${R.length})</h2><table>${head}${R.map(r => row(r)).join("")}</table>`
+    : `<div class="empty">Nobody has sent a review yet.</div>`;
+  if (D.dropped.length) h += `<h2>Left out (${D.dropped.length})</h2><table>${head}${D.dropped.map(r => row(r, true)).join("")}</table>`;
+  $("#v-helpers").innerHTML = h;
+  $$("[data-act]", $("#v-helpers")).forEach(b => b.onclick = async () => {
+    const r = await fetch("api/admin/" + b.dataset.act, { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token: b.dataset.token }) });
+    if (r.ok) load(); else alert("Didn't work: " + ((await r.json().catch(() => ({}))).error || r.status));
+  });
+}
+
+function drawRoles() {
+  const roles = {};
+  for (const r of CLIPS) if (!NOROLE(r.role)) (roles[r.role] ??= []).push(r);
+  const rows = Object.entries(roles).map(([role, cs]) => {
+    const yes = cs.reduce((n, r) => n + r.yes.length, 0), no = cs.reduce((n, r) => n + r.no.length, 0);
+    const agreed = cs.filter(r => r.status === "agreed").length, flagged = cs.filter(r => r.no.length).length;
+    return { role, n: cs.length, yes, no, agreed, flagged, voted: cs.filter(r => r.votes).length, mixes: new Set(cs.map(r => r.m.id)).size };
+  }).sort((a, b) => b.flagged - a.flagged || (b.yes + b.no) - (a.yes + a.no) || a.role.localeCompare(b.role));
+  $("#v-roles").innerHTML = `<p class="muted">One row per role. A clip is <b style="color:var(--lime)">agreed</b> when someone said it fits and nobody flagged it.
+    Click a role to see its clips.</p><table><tr><th>Role</th><th class="n">Clips</th><th class="n">Mixes</th><th class="n">✓ yes</th><th class="n">⚑ flags</th>
+    <th class="n">Clips voted on</th><th>Agreed / flagged</th></tr>` +
+    rows.map(r => `<tr class="click" data-role="${esc(r.role)}"><td class="role">${esc(r.role)}</td><td class="n">${r.n}</td><td class="n">${r.mixes}</td>
+      <td class="n" style="color:var(--lime)">${r.yes || ""}</td><td class="n" style="color:var(--red)">${r.no || ""}</td>
+      <td class="n">${r.voted} <span class="muted">(${pct(r.voted, r.n)})</span></td>
+      <td>${bar(r.agreed, r.flagged, r.n)}<span class="muted" style="font-size:12px">${r.agreed} agreed · ${r.flagged} flagged</span></td></tr>`).join("") + `</table>`;
+  $$("tr[data-role]", $("#v-roles")).forEach(tr => tr.onclick = () => {
+    $("#c-q").value = tr.dataset.role; $("#c-status").value = ""; $("#c-mix").value = ""; show("clips");
+  });
+}
+
+function clipTable(list) {
+  return `<table><tr><th></th><th>Mix</th><th class="n">#</th><th>Role</th><th>Says (yours)</th><th>Votes</th><th>Suggested</th><th>Flag notes</th></tr>` +
+    list.map(r => {
+      const sug = Object.values(r.says).filter(s => !s.same).sort((a, b) => b.who.length - a.who.length)
+        .map(s => `<span class="chip" title="${esc(s.who.join(", "))}">“${esc(s.text)}”${s.who.length > 1 ? ` <b>×${s.who.length}</b>` : ""}</span>`).join("") +
+        Object.entries(r.roles).sort((a, b) => b[1].length - a[1].length)
+          .map(([role, who]) => `<span class="chip r" title="${esc(who.join(", "))}">→ ${esc(role)}${who.length > 1 ? ` <b>×${who.length}</b>` : ""}</span>`).join("") +
+        Object.entries(r.approvedAs).map(([role, who]) => `<span class="chip r" title="approved as ${esc(role)}: ${esc(who.join(", "))}">✓ as ${esc(role)}${who.length > 1 ? ` <b>×${who.length}</b>` : ""}</span>`).join("");
+      const confirmed = Object.values(r.says).filter(s => s.same).reduce((n, s) => n + s.who.length, 0);
+      const notes = r.no.map(f => `<div class="note"><i>${esc(f.who)}:</i> ${esc(f.note || "(no note)")}${f.as && f.as !== r.role ? ` <i>(in ${esc(f.as)})</i>` : ""}</div>`).join("");
+      return `<tr><td><button class="play" data-a="${r.c.a}">&#9654;</button></td><td>${esc(r.m.short)}</td><td class="n">${r.c.slot}</td>
+        <td class="role">${esc(r.role || "—")}</td>
+        <td>${esc(r.c.says || "")}${confirmed ? ` <span class="muted" title="typed the same words">· ${confirmed} agree</span>` : ""}</td>
+        <td class="votes" title="yes: ${esc(r.yes.join(", ") || "nobody")}&#10;flags: ${esc(r.no.map(f => f.who).join(", ") || "nobody")}">
+          <span class="y">✓ ${r.yes.length}</span> &nbsp;<span class="x">⚑ ${r.no.length}</span>
+          ${r.status ? `<span class="status ${r.status}">${r.status}</span>` : ""}${bar(r.yes.length, r.no.length, r.votes)}</td>
+        <td>${sug}</td><td>${notes}</td></tr>`;
+    }).join("") + `</table>`;
+}
+
+$("#c-mix").onchange = $("#c-status").onchange = $("#c-sort").onchange = () => drawClips();
+$("#c-q").oninput = () => drawClips();
+function drawClips() {
+  if ($("#c-mix").options.length === 1)
+    $("#c-mix").innerHTML += D.survey.mixes.map(m => `<option value="${m.id}">${esc(m.name)}</option>`).join("");
+  const mix = $("#c-mix").value, st = $("#c-status").value, sort = $("#c-sort").value, q = $("#c-q").value.toLowerCase().trim();
+  let list = CLIPS.filter(r => (!mix || r.m.id === mix) &&
+    (st === "none" ? !r.seen.size : st === "suggest" ? r.suggest : st ? r.status === st : r.seen.size > 0) &&
+    (!q || `${r.role} ${r.c.says || ""} ${Object.values(r.says).map(s => s.text).join(" ")} ${Object.keys(r.roles).join(" ")} ${r.no.map(f => f.note).join(" ")}`.toLowerCase().includes(q)));
+  if (sort === "votes") list.sort((a, b) => b.votes - a.votes || b.no.length - a.no.length || a.mi - b.mi || a.c.slot - b.c.slot);
+  else if (sort === "flags") list.sort((a, b) => b.no.length - a.no.length || b.votes - a.votes || a.mi - b.mi || a.c.slot - b.c.slot);
+  else list.sort((a, b) => a.mi - b.mi || a.c.slot - b.c.slot);
+  $("#c-hint").textContent = `${list.length} clips`;
+  const shown = list.slice(0, 400);
+  $("#c-table").innerHTML = shown.length ? clipTable(shown) : `<div class="empty">Nothing matches.</div>`;
+  $("#c-more").textContent = list.length > shown.length ? `Showing the first ${shown.length}: narrow it down with the filters.` : "";
+  wirePlay($("#v-clips"));
+}
+
+const audio = $("#audio");
+function wirePlay(root) {
+  $$(".play", root).forEach(b => b.onclick = () => {
+    $$(".play.playing").forEach(x => x.classList.remove("playing"));
+    audio.src = `audio/${b.dataset.a}.mp3`; audio.play().catch(() => {});
+    b.classList.add("playing"); audio.onended = () => b.classList.remove("playing");
+  });
+}
+
+load();
+</script>
+</body>
+</html>

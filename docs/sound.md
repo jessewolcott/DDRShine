@@ -273,6 +273,20 @@ on each clip) and prints what they said; the owner's own labels, approvals and f
 changed. The page holds Konami's recordings, so it stays in `Source/` (git-ignored); the template
 `tools/voicesurvey.html` and the builder have no game data.
 
+The builder also writes the hosted version, `Source/voicesurvey/site/`, for a web server behind
+nginx (its `README.txt` has the steps; `nginx.conf` and `voice-survey.service` are ready to copy).
+`server.mjs` (from `tools/voicesurvey-server.mjs`, Node 18+, no dependencies) asks for a passphrase
+before serving the page (`node server.mjs passphrase survey|admin [phrase]`, stored as scrypt
+hashes in `config.json`, 30-day signed cookies, 8 wrong tries per address per 15 minutes). Served
+this way the page shows **Send my review** instead of Export: each browser keeps a random token, and
+a send replaces that reviewer's last one (`reviews/<token>.json`). `/admin`, under a second
+passphrase (`tools/voicesurvey-admin.html`), shows the votes: totals, coverage by mix, who helped
+(with "leave out" for spam or tests), a table by role, and every clip with its ✓ and ⚑ votes,
+suggested words and roles, and flag notes, with playback. Clips get a status: agreed (yes votes, no
+flags), contested (both) or rejected (flags only). **Download all reviews** gives one bundle
+(`"survey": "ddrshine-voice-bundle"`) that `merge-review` takes like a single export; two reviewers
+with the same name come out as `Sam` and `Sam (2)`.
+
 ### Fitting a bank into an engine
 
 | Limit | EXTREME | Note |

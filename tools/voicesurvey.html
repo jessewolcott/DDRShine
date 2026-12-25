@@ -95,6 +95,8 @@ footer.bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display
 footer.bar .count { color: var(--muted); font-size: 13px; }
 footer.bar .grow { flex: 1; }
 footer.bar .btn.primary:disabled { opacity: .45; cursor: default; }
+footer.bar .count.unsent { color: var(--amber, #ffb347); }
+body:not(.hosted) .if-hosted, body.hosted .if-file { display: none !important; }
 .toast { position: fixed; bottom: 70px; left: 50%; transform: translateX(-50%); background: var(--panel2); border: 1px solid var(--line);
   padding: 8px 14px; border-radius: 8px; z-index: 20; }
 </style>
@@ -140,8 +142,10 @@ footer.bar .btn.primary:disabled { opacity: .45; cursor: default; }
         <span class="demo"><span class="clip flagged"><button class="play">&#9654; 31</button><button class="fl">&#9873;</button></span></span>
         means "this is wrong or odd" (you can add a note). "approve all" under a role ticks every clip in the row
         at once. Hover a clip to see what it's believed to say.</li>
-      <li><b>Export:</b> when you're done, or just done for now, press <b>Export my review</b> at the bottom and
+      <li class="if-file"><b>Export:</b> when you're done, or just done for now, press <b>Export my review</b> at the bottom and
         send me the file it downloads. That's it.</li>
+      <li class="if-hosted"><b>Send:</b> when you're done, or just done for now, press <b>Send my review</b> at the bottom.
+        You can keep going and send again later: each send replaces your last one. That's it.</li>
     </ol>
     <p>Do as much or as little as you like: one mix, ten clips, anything helps. Your work is saved in this browser
       as you go, so you can close the page and come back.</p>
@@ -163,7 +167,7 @@ footer.bar .btn.primary:disabled { opacity: .45; cursor: default; }
       more general role above it is used; an amber <b>&middot;</b> means EXTREME keeps its own clip there.</p>
 
     <div class="card">
-      <label for="name">Your name or nickname (goes in the file you export, so I know who to thank)</label>
+      <label for="name">Your name or nickname (goes with your review, so I know who to thank)</label>
       <input id="name" placeholder="e.g. Sam" maxlength="40">
       <div class="go">
         <button class="btn primary" data-go="label">Start labelling clips</button>
@@ -171,8 +175,9 @@ footer.bar .btn.primary:disabled { opacity: .45; cursor: default; }
       </div>
     </div>
 
-    <p class="small">This page works offline and sends nothing anywhere; nothing leaves your computer until you send me
-      the exported file. The recordings belong to Konami and are here only so a few friends can review them for a
+    <p class="small"><span class="if-file">This page works offline and sends nothing anywhere; nothing leaves your computer until you send me
+      the exported file.</span><span class="if-hosted">Your work is saved in this browser and only sent when you press
+      Send: your name and your answers, nothing else.</span> The recordings belong to Konami and are here only so a few friends can review them for a
       private fan project, so please don't pass the page on. DDRShine is unofficial and isn't connected with Konami.</p>
   </div>
 </section>
@@ -205,6 +210,7 @@ footer.bar .btn.primary:disabled { opacity: .45; cursor: default; }
   <button class="btn" id="b-load" title="Load a review you exported before (to carry on in another browser)">Load a review</button>
   <button class="btn" id="b-clear" title="Throw away everything you've done in this browser">Start over</button>
   <button class="btn primary" id="b-export">Export my review</button>
+  <button class="btn primary" id="b-send" hidden>Send my review</button>
   <input type="file" id="f-load" accept=".json,application/json" hidden>
 </footer>
 
@@ -219,6 +225,14 @@ const NOROLE = (r) => !r || r === "unknown" || r === "unused" || r.startsWith("s
 
 // ---- the reviewer's changes, over the shipped data: {name, changes: {"mix:slot": {says, role, flag, ok: {role: date}}}}
 let S = JSON.parse(localStorage.getItem(KEY) || "null") || { name: "", changes: {} };
+// a random id for this browser, so sending again replaces this reviewer's last review on the server
+const TOKEN_KEY = "ddrshine-voice-survey-token";
+let TOKEN = localStorage.getItem(TOKEN_KEY);
+if (!TOKEN) {
+  TOKEN = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, "0")).join("");
+  localStorage.setItem(TOKEN_KEY, TOKEN);
+}
+let HOSTED = false;
 const save = () => { localStorage.setItem(KEY, JSON.stringify(S)); drawCount(); };
 const ch = (m, slot) => S.changes[m + ":" + slot];
 function edit(m, slot, f) {
@@ -413,27 +427,61 @@ function drawMatrix() {
 }
 
 // ---- export bar
+const review = () => ({ survey: "ddrshine-voice", data: DATA.id, reviewer: S.name || "anonymous",
+  changes: Object.entries(S.changes).map(([k, e]) => { const [mix, slot] = k.split(":"); return { mix, slot: +slot, ...e }; }) });
+const digest = () => JSON.stringify([S.name, S.changes]);
+const unsent = () => HOSTED && Object.keys(S.changes).length > 0 && S.sent !== digest();
 function drawCount() {
   const n = Object.keys(S.changes).length;
-  $("#count").textContent = n ? `${n} clip${n === 1 ? "" : "s"} reviewed by you (saved in this browser)` : "Nothing reviewed yet";
+  const c = $("#count");
+  c.textContent = !n ? "Nothing reviewed yet"
+    : `${n} clip${n === 1 ? "" : "s"} reviewed by you` + (!HOSTED ? " (saved in this browser)"
+      : unsent() ? " · not sent yet" : ` · sent ${new Date(S.sentAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}`);
+  c.classList.toggle("unsent", unsent());
   $("#b-export").disabled = !n;
+  $("#b-send").disabled = !n || !unsent();
 }
+function askName() {
+  if (S.name) return true;
+  const n = prompt("Your name or nickname, so I know who this review is from:", "");
+  if (n === null) return false;
+  S.name = n.trim(); $("#name").value = S.name; save(); drawWho();
+  return true;
+}
+$("#b-send").onclick = async () => {
+  if (!askName()) return;
+  const b = $("#b-send"); b.disabled = true; b.textContent = "Sending…";
+  try {
+    const r = await fetch("api/submit", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...review(), token: TOKEN }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || `the server said ${r.status}`);
+    S.sent = digest(); S.sentAt = j.submitted; save();
+    toast(`Sent ${j.clips} clips. Thank you!` + (j.sends > 1 ? " (This replaces your last send.)" : ""));
+  } catch (e) { toast("Couldn't send: " + e.message); }
+  b.textContent = "Send my review"; drawCount();
+};
+window.addEventListener("beforeunload", (ev) => { if (unsent()) { ev.preventDefault(); ev.returnValue = ""; } });
+// served by the survey server (not opened as a file)? then reviews are sent, not exported
+if (location.protocol.startsWith("http")) fetch("api/ping").then(r => r.ok && r.json()).then(j => {
+  if (!j || !j.ok) return;
+  HOSTED = true; document.body.classList.add("hosted");
+  $("#b-send").hidden = false;
+  const ex = $("#b-export"); ex.classList.remove("primary"); ex.textContent = "Download a copy";
+  ex.title = "Save your review as a file (to carry on in another browser with Load a review)";
+  drawCount();
+}).catch(() => {});
 $("#b-export").onclick = () => {
-  if (!S.name) {
-    const n = prompt("Your name or nickname, so I know who this review is from:", "");
-    if (n === null) return;
-    S.name = n.trim(); $("#name").value = S.name; save(); drawWho();
-  }
-  const changes = Object.entries(S.changes).map(([k, e]) => { const [mix, slot] = k.split(":"); return { mix, slot: +slot, ...e }; });
-  const out = { survey: "ddrshine-voice", data: DATA.id, reviewer: S.name || "anonymous", exported: new Date().toISOString(), changes };
+  if (!askName()) return;
+  const out = { ...review(), exported: new Date().toISOString() };
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 1)], { type: "application/json" }));
   a.download = `voice-review-${(S.name || "anonymous").replace(/[^A-Za-z0-9_-]+/g, "_")}-${today()}.json`;
   a.click();
-  toast("Downloaded. Send that file to me — thank you!");
+  toast(HOSTED ? "Downloaded a copy." : "Downloaded. Send that file to me — thank you!");
 };
 $("#b-clear").onclick = () => {
-  if (!Object.keys(S.changes).length || !confirm("Throw away everything you've reviewed in this browser? Export first if you want to keep it.")) return;
+  if (!Object.keys(S.changes).length || !confirm("Throw away everything you've reviewed in this browser? Anything you've already sent stays sent.")) return;
   S.changes = {}; save(); show(localStorage.getItem(KEY + "-view") || "home");
 };
 $("#b-load").onclick = () => $("#f-load").click();

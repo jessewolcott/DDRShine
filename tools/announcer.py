@@ -35,7 +35,7 @@ JSON for the app (tools/appdata.py style, one object on stdout):
     python tools/announcer.py json-mixes                 # mixes with a voice source / a role table
     python tools/announcer.py merge-guesses MIX ROLES.json    # code-derived roles in as guesses
     python tools/announcer.py twins A B [--link]         # same recordings in two mixes (and link them)
-    python tools/announcer.py merge-review FILE... [--dry-run]  # friends' voice-survey reviews, by name
+    python tools/announcer.py merge-review FILE... [--dry-run]  # friends' voice-survey reviews (or the hosted bundle)
 """
 import json
 import os
@@ -379,16 +379,31 @@ def set_flag(mix, slot, flag, note=""):
 
 
 def merge_review(path, dry_run=False):
-    """Record a voice-survey review (tools/voicesurvey.py's export) in the role table under the
-    reviewer's name: entry["reviews"][name] = {says, role, flag, flagRole, ok}. The owner's own
-    fields (role, says, ok, flag) are never changed; the reviews sit beside them for the owner to
-    adopt. Returns lines summarising what the reviewer said."""
-    import re
+    """Record voice-survey reviews in the role table under each reviewer's name:
+    entry["reviews"][name] = {says, role, flag, flagRole, ok}. PATH is one review exported from the
+    survey page, or the hosted survey's bundle of every submitted review (admin page, "Download all").
+    The owner's own fields (role, says, ok, flag) are never changed; the reviews sit beside them for
+    the owner to adopt. Returns lines summarising what each reviewer said."""
     j = json.load(open(path, encoding="utf-8"))
-    if j.get("survey") != "ddrshine-voice" or not isinstance(j.get("changes"), list):
+    if j.get("survey") == "ddrshine-voice-bundle" and isinstance(j.get("reviews"), list):
+        reviews = j["reviews"]
+    elif j.get("survey") == "ddrshine-voice" and isinstance(j.get("changes"), list):
+        reviews = [j]
+    else:
         raise SystemExit(f"{path}: not a voice survey review")
-    name = re.sub(r"[^A-Za-z0-9 _.-]+", "", str(j.get("reviewer") or "anonymous")).strip()[:40] or "anonymous"
     data = table()
+    lines = []
+    for r in reviews:
+        lines += _merge_one(data, r)
+    if not dry_run:
+        _save(data)
+    lines.append(f"{len(reviews)} review(s)" + (" (dry run, nothing saved)" if dry_run else ", recorded under reviews"))
+    return lines
+
+
+def _merge_one(data, j):
+    import re
+    name = re.sub(r"[^A-Za-z0-9 _.-]+", "", str(j.get("reviewer") or "anonymous")).strip()[:40] or "anonymous"
     lines, n = [], 0
     for c in j["changes"]:
         mix, slot = c.get("mix"), c.get("slot")
@@ -411,9 +426,7 @@ def merge_review(path, dry_run=False):
         if rv.get("ok"):
             bits.append("approves " + ", ".join(sorted(rv["ok"])))
         lines.append(f"  {mix} {slot}: " + "; ".join(bits))
-    if not dry_run:
-        _save(data)
-    return [f"{name}: {n} clips reviewed" + (" (dry run, nothing saved)" if dry_run else ", recorded under reviews")] + lines
+    return [f"{name}: {n} clips reviewed"] + lines
 
 
 def load_pack(path):
