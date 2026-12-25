@@ -111,10 +111,18 @@ def _related(ta, tb):
     return n >= 5
 
 
+# Different songs that share a title (checked against RemyWiki's artists, tools/catalogue.py):
+# EuroMIX2 titles N.M.R's 20,NOVEMBER(D.D.R. version) plain "20,NOVEMBER", the title of DJ nagureo's
+# 20,November on EXTREME; LUCYFER's SKY HIGH (4thMIX PLUS, kyhi) is not DJ MIKO's (Solo 2000, skyh).
+DIFFERENT_SONGS = {frozenset(("nove", "twen")), frozenset(("kyhi", "skyh"))}
+
+
 def same_song(code_a, title_a, code_b, title_b):
     """Konami keeps a song's 4-letter code across mixes; a 5th character marks a variant
     (afro3 = AFRONOVA's challenge-only NONSTOP version), which is a different song."""
     ba, va, bb, vb = code_a[:4], code_a[4:], code_b[:4], code_b[4:]
+    if frozenset((ba, bb)) in DIFFERENT_SONGS:
+        return False
     if ba == bb:
         return va == vb and _related(title_a, title_b)
     return va == vb and bool(norm(title_a)) and norm(title_a) == norm(title_b)

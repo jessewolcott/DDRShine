@@ -15,6 +15,7 @@ not exercised. Addresses are for the EXTREME PRO + Clarity program unless a page
 | [workflow.md](workflow.md) | Song list → theme → build → save → disc → MAME or burn → cabinet install (DIP 4, hold TEST). |
 | [mame-keys.md](mame-keys.md) | Keyboard map for playing in MAME: pad, menu buttons, coin, TEST, the installer, the `disc_play.lua` launcher (J/K), MAME's own keys. |
 | [builder.md](builder.md) | The build model: pick an engine, a song list (any mix's stock list as a starting point) and a theme. `ddrshine.py build`, `library restore --from MIX`, `build --theme`. |
+| [catalogue.md](catalogue.md) | The full song list up to EXTREME (arcade and console, with artists, from RemyWiki), hidden songs found in the mix data, what's missing, and `library select`: build exactly the songs you pick, within the song cap, file table and card. `tools/catalogue.py`, `tools/mixes/picks.py`. |
 | [../app/README.md](../app/README.md) | The local web app (`node app/server.mjs`): Library, Theme, Build, Play test, Saved builds, Disc. |
 
 ## Discs and formats
@@ -110,6 +111,7 @@ Every patch checks the words it changes and has a `check` command. Stock builds 
 | `early.py`, `early_iffs.py` | The early spin-offs' songs and their flash filesystem. |
 | `mix_import.py` | Imports mix exports into a workspace library (`library add-mix`). |
 | `songs.py` | Every mix's songs in one catalogue. |
+| `picks.py` | `library select`: a library of exactly the catalogue's picked songs, checked against the limits first. |
 | `version.py` | Version selector: a library made of one or more mixes' stock lists. |
 | `themes.py` | Theme catalogue and mapping one mix's theme onto another engine. |
 | `courses.py` | Nonstop/Oni course files. |
@@ -127,7 +129,8 @@ import), `onsets.py`/`radar.py` (chart alignment and groove radar), `map_disc.py
 
 `ddrshine.py` is the command line (`extract`, `library`, `build`, `builds`, `disc`, `test`).
 `library.py`, `builds.py`, `theme.py`, `remaster.py`, `synctest.py` and `appdata.py` (the app's
-data) sit behind it.
+data) sit behind it. `catalogue.py` writes the full song list (Source/catalogue.csv) and
+`wheelart.py` dumps every mix's song-wheel art with to-do lists for redrawing it.
 
 ## Timeline
 

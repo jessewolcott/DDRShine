@@ -938,6 +938,16 @@ def cmd_library(args):
               f"{len(rep['left_out'])} left out by the limits"
               + (" (dry run)" if args.dry_run else f", {len(rep['added'])} imported")
               + f"; report: {os.path.join(ws, 'mix-import-report.txt')}")
+    elif args.action == "select":
+        sys.path.insert(0, os.path.join(HERE, "mixes"))
+        import mix_import
+        import picks
+        if args.art_cd != "auto":
+            mix_import.ART_CD = args.art_cd
+        if args.save_picks is not None:
+            picks.save_picks(ws, args.save_picks or None)
+        else:
+            picks.select(ws, args.picks, prefer=args.prefer, dry_run=args.dry_run, max_songs=args.max_songs)
     elif args.action == "restore":
         if args.from_list:
             sys.path.insert(0, os.path.join(HERE, "mixes"))
@@ -1027,8 +1037,8 @@ def main():
     dc.add_argument("--text-menu", action="store_true", help="the installer's plain text menu instead of the graphical one")
     dc.add_argument("--video", help="the graphical menu's background: a video file (ffmpeg) or a folder of PNGs, "
                                     "'none', or 'default' (the generated one)")
-    lb = sub.add_parser("library", help="list / add / remove / keep (undo a stock removal) / refresh / restore songs")
-    lb.add_argument("action", choices=["list", "add", "add-mix", "remove", "keep", "refresh", "restore"])
+    lb = sub.add_parser("library", help="list / add / remove / keep (undo a stock removal) / refresh / restore / select songs")
+    lb.add_argument("action", choices=["list", "add", "add-mix", "remove", "keep", "refresh", "restore", "select"])
     lb.add_argument("items", nargs="*", help="StepMania song folders (add) or song codes")
     lb.add_argument("--workspace")
     lb.add_argument("--code", help="song code for a single added song (default: from the title)")
@@ -1040,20 +1050,25 @@ def main():
     lb.add_argument("--exclude-from-mix", action="extend", nargs="+",
                     help="add-mix: leave these mixes out")
     lb.add_argument("--max-songs", type=int,
-                    help="add-mix / restore --from: stop at this many songs in all (the build's --songcap; "
+                    help="add-mix / restore --from / select: stop at this many songs in all (the build's --songcap; "
                          "default 505 for add-mix, the engine's stock cap for restore --from)")
     lb.add_argument("--prefer", choices=("newest", "oldest"), default="newest",
-                    help="add-mix: which mix's version of a song to keep")
+                    help="add-mix / select: which mix's version of a song to keep")
     lb.add_argument("--include-stock", action="store_true", help="add-mix: also add songs Extreme already has")
-    lb.add_argument("--dry-run", action="store_true", help="add-mix: only write the report")
+    lb.add_argument("--dry-run", action="store_true", help="add-mix / select: only report, change nothing")
     lb.add_argument("--art-cd", choices=["auto", "off", "added", "all"], default="auto",
-                    help="add-mix: count space as build --art-cd will (song backgrounds on the CD, not the card)")
+                    help="add-mix / select: count space as build --art-cd will (song backgrounds on the CD, not the card)")
     lb.add_argument("--limit", type=int, help="add-mix: import at most N songs")
     lb.add_argument("--only", nargs="*", help="add-mix: only these songs (code or mix/code)")
     lb.add_argument("--from", dest="from_list", action="extend", nargs="+", metavar="MIX",
                     help="restore: the song list of these mixes instead of the engine's own (version selector; "
                          "repeatable, e.g. --from 3rdplus --from max2). Songs come from the export roots "
                          "(tools/mixes/songs.py)")
+    lb.add_argument("--picks", metavar="FILE",
+                    help="select: the songs to build, one per line (catalogue key, code, mix/code or title). "
+                         "Default: the pick column of Source/catalogue.csv (tools/mixes/picks.py)")
+    lb.add_argument("--save-picks", nargs="?", const="", metavar="FILE",
+                    help="select: write the current library as picks (into the catalogue's pick column, or FILE)")
     t = sub.add_parser("test")
     t.add_argument("--out")
     t.add_argument("--seconds", type=int, default=240)

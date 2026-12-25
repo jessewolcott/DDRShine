@@ -212,6 +212,7 @@ Format and per-mix notes: [docs/mix-export.md](docs/mix-export.md).
 
 ```sh
 python tools/ddrshine.py library add-mix Source/exports        # every exported song that fits
+python tools/ddrshine.py library select --dry-run              # or: exactly the songs picked in Source/catalogue.csv (docs/catalogue.md)
 python tools/ddrshine.py library add path/to/stepmania/song     # a StepMania folder
 python tools/ddrshine.py library list                           # what the build will hold
 ```
