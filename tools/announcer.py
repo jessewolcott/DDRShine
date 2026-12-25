@@ -28,6 +28,7 @@ JSON for the app (tools/appdata.py style, one object on stdout):
     python tools/announcer.py json-approve ROLE 1|0 [NOTE]    # approve a role's mapping (Matrix)
     python tools/announcer.py json-mixes                 # mixes with a voice source / a role table
     python tools/announcer.py merge-guesses MIX ROLES.json    # code-derived roles in as guesses
+    python tools/announcer.py twins A B [--link]         # same recordings in two mixes (and link them)
 """
 import json
 import os
@@ -259,6 +260,60 @@ def merge_guesses(mix, path):
     return len(g)
 
 
+def twins(mix_a, mix_b, threshold=0.85):
+    """[(slot_a, slot_b, r)]: voice clips of two mixes that are the same recording (re-encoded or
+    resampled): peak normalised cross-correlation at 8 kHz of the trimmed clips, lengths within 25 %."""
+    import numpy as np
+    sr = 8000
+
+    def feats(mix):
+        out = {}
+        for s in voice_slots(mix):
+            c = source(mix)[s]
+            x = np.array(_pcm(c), dtype=np.float64)
+            n = int(len(x) * sr / c["rate"])
+            if n < 2:
+                continue
+            y = np.interp(np.linspace(0, len(x) - 1, n), np.arange(len(x)), x)
+            y = y - y.mean()
+            nz = np.nonzero(np.abs(y) > np.abs(y).max() * 0.02)[0]
+            if len(nz) < sr * 0.15:
+                continue
+            y = y[nz[0]:nz[-1] + 1]
+            out[s] = y / (np.linalg.norm(y) + 1e-9)
+        return out
+    fa, fb = feats(mix_a), feats(mix_b)
+    found = []
+    for sa, ya in fa.items():
+        best = (0.0, None)
+        for sb, yb in fb.items():
+            if not 0.8 < len(ya) / len(yb) < 1.25:
+                continue
+            N = 1 << int(np.ceil(np.log2(len(ya) + len(yb))))
+            r = float(np.fft.irfft(np.fft.rfft(ya, N) * np.conj(np.fft.rfft(yb, N)), N).max())
+            if r > best[0]:
+                best = (r, sb)
+        if best[0] >= threshold:
+            found.append((sa, best[1], round(best[0], 2)))
+    return found
+
+
+def link_twins(mix_a, mix_b, pairs):
+    """Record twins as "same" links both ways (existing links are kept)."""
+    data = table()
+    n = 0
+    for sa, sb, _ in pairs:
+        for m1, s1, m2, s2 in ((mix_a, sa, mix_b, sb), (mix_b, sb, mix_a, sa)):
+            same = data["mixes"].setdefault(m1, {}).setdefault(str(s1), {}).setdefault("same", {})
+            if m2 not in same:
+                same[m2] = int(s2)
+                n += 1
+    for m, t in data["mixes"].items():
+        data["mixes"][m] = dict(sorted(t.items(), key=lambda kv: int(kv[0])))
+    _save(data)
+    return n
+
+
 def set_label(mix, slot, role, says):
     """Save a label made by ear (the Voice tab)."""
     data = table()
@@ -447,6 +502,15 @@ def main(argv):
             print(json.dumps(set_flag(argv[1], int(argv[2]), argv[3] == "1", argv[4] if len(argv) > 4 else "")))
         elif cmd == "json-fill":
             print(json.dumps(fill("extreme", argv[1])))
+        return
+    if argv and argv[0] == "twins":
+        pairs = twins(argv[1], argv[2])
+        r = roles()
+        for sa, sb, cor in pairs:
+            ra, rb = r.get(argv[1], {}).get(sa, ""), r.get(argv[2], {}).get(sb, "")
+            print(f"{argv[1]} {sa:3} = {argv[2]} {sb:3}  r {cor:.2f}  {ra}{'' if ra == rb else '  vs  ' + rb}")
+        if "--link" in argv:
+            print(f"{link_twins(argv[1], argv[2], pairs)} links added")
         return
     if argv and argv[0] == "merge-guesses":
         print(f"{merge_guesses(argv[1], argv[2])} guesses merged for {argv[1]}")

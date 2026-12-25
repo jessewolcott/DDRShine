@@ -244,6 +244,14 @@ another mix.
 | DREAMS COME TRUE | VAB files (IN/DCT) | 55 | 22,050; mode lines 18,900 (libsnd pitch; MAME, and *observed* at the right speed in an EXTREME build) | 28 |
 | TRUE KiSS DESTiNATiON | VAB files (GN884JA.BIN on its CD) | 55 | 22,050 (computed, same clips as DCT) | 28 |
 
+Shared recordings (`announcer.py twins A B --link`, r ≥ 0.85 on 8 kHz cross-correlation): EXTREME,
+MAX2, MAX and EuroMIX 2 share one announcer, and 219 strong twin pairs (EXTREME–MAX2, EXTREME–MAX,
+MAX2–MAX, EXTREME–EuroMIX 2, 5th–3rd PLUS) link them; the Voice tab shows a labelled twin's words
+on the others. As a check on the code-derived roles: 185 of the 219 pairs had been given the same
+role independently in the two programs; the other 34 are gauge-band differences (a comment counted
+"good" in one mix, "mid" in another), clips one mix never plays, and "Let's DDR" serving as the
+caution line in EXTREME and MAX but as the idle title call in MAX2.
+
 The early engine (Disney's Rave, DCT, TKD) speaks only in menus, how-to-play, stage clear/fail and
 results, so a swap from it keeps EXTREME's voice for gameplay comments and most result lines; a voice
 pack can fill those from another mix. The Voice tab's Matrix shows every role across the mixes, with

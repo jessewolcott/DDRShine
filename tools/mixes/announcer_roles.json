@@ -7,7 +7,11 @@
     "by": "ear",
     "guess": "caution",
     "conf": "high",
-    "where": "FUN_80025df8: game start, scene 0x1d -> caution (MAME caution: 28)"
+    "where": "FUN_80025df8: game start, scene 0x1d -> caution (MAME caution: 28)",
+    "same": {
+     "max": 28,
+     "max2": 29
+    }
    },
    "29": {
     "role": "",
@@ -36,7 +40,10 @@
     "by": "ear",
     "guess": "result.final",
     "conf": "high",
-    "where": "FUN_80065f78: result of the last stage of the game (no more stages), random of 6 (80014624)"
+    "where": "FUN_80065f78: result of the last stage of the game (no more stages), random of 6 (80014624)",
+    "same": {
+     "max2": 30
+    }
    },
    "33": {
     "role": "",
@@ -47,7 +54,10 @@
     "where": "FUN_80065f78: last-stage table 80014624 and course-cleared table 80014614",
     "also": [
      "result.course.cleared"
-    ]
+    ],
+    "same": {
+     "max2": 31
+    }
    },
    "34": {
     "role": "",
@@ -58,7 +68,10 @@
     "where": "FUN_80065f78: last-stage table 80014624 and course-cleared table 80014614",
     "also": [
      "result.course.cleared"
-    ]
+    ],
+    "same": {
+     "max2": 32
+    }
    },
    "35": {
     "role": "",
@@ -66,7 +79,10 @@
     "by": "ear",
     "guess": "result.final",
     "conf": "high",
-    "where": "FUN_80065f78: result of the last stage of the game (no more stages), random of 6 (80014624)"
+    "where": "FUN_80065f78: result of the last stage of the game (no more stages), random of 6 (80014624)",
+    "same": {
+     "max2": 33
+    }
    },
    "36": {
     "role": "",
@@ -85,7 +101,10 @@
     "where": "FUN_80065f78: last-stage table 80014624 and course-cleared table 80014614",
     "also": [
      "result.course.cleared"
-    ]
+    ],
+    "same": {
+     "max2": 34
+    }
    },
    "38": {
     "role": "",
@@ -104,7 +123,11 @@
     "where": "FUN_80065f78: last-stage table 80014624 and course-cleared table 80014614",
     "also": [
      "result.course.cleared"
-    ]
+    ],
+    "same": {
+     "max": 36,
+     "max2": 35
+    }
    },
    "40": {
     "role": "",
@@ -112,7 +135,10 @@
     "by": "ear",
     "guess": "unused",
     "conf": "high",
-    "where": "no call site: no constant jal to the clip player and in no resolved table"
+    "where": "no call site: no constant jal to the clip player and in no resolved table",
+    "same": {
+     "max2": 36
+    }
    },
    "41": {
     "role": "",
@@ -128,7 +154,10 @@
     "by": "ear",
     "guess": "play.mid",
     "conf": "high",
-    "where": "FUN_8003b2c4: every 8 beats, gauge 251-500, table 80015614 (MAME stage: 60)"
+    "where": "FUN_8003b2c4: every 8 beats, gauge 251-500, table 80015614 (MAME stage: 60)",
+    "same": {
+     "max": 37
+    }
    },
    "43": {
     "role": "",
@@ -136,7 +165,11 @@
     "by": "ear",
     "guess": "play.good",
     "conf": "high",
-    "where": "FUN_8003b2c4: every 8 beats, gauge > 500, table 800155f0"
+    "where": "FUN_8003b2c4: every 8 beats, gauge > 500, table 800155f0",
+    "same": {
+     "max": 38,
+     "max2": 38
+    }
    },
    "44": {
     "role": "",
@@ -144,7 +177,11 @@
     "by": "ear",
     "guess": "play.good",
     "conf": "high",
-    "where": "FUN_8003b2c4: every 8 beats, gauge > 500, table 800155f0"
+    "where": "FUN_8003b2c4: every 8 beats, gauge > 500, table 800155f0",
+    "same": {
+     "max": 42,
+     "max2": 41
+    }
    },
    "45": {
     "role": "",
@@ -152,7 +189,11 @@
     "by": "ear",
     "guess": "play.good",
     "conf": "high",
-    "where": "FUN_8003b2c4: every 8 beats, gauge > 500, table 800155f0"
+    "where": "FUN_8003b2c4: every 8 beats, gauge > 500, table 800155f0",
+    "same": {
+     "max": 43,
+     "max2": 42
+    }
    },
    "46": {
     "role": "",
@@ -160,7 +201,11 @@
     "by": "ear",
     "guess": "play.bad",
     "conf": "high",
-    "where": "FUN_8003b2c4: every 8 beats, gauge < 251, table 8001562c (MAME stage: 64,67,108,110)"
+    "where": "FUN_8003b2c4: every 8 beats, gauge < 251, table 8001562c (MAME stage: 64,67,108,110)",
+    "same": {
+     "max": 47,
+     "max2": 47
+    }
    },
    "47": {
     "role": "",
@@ -168,7 +213,11 @@
     "by": "ear",
     "guess": "play.combo",
     "conf": "high",
-    "where": "FUN_8003b2c4: combo reaches another multiple of 100 (over 1000)"
+    "where": "FUN_8003b2c4: combo reaches another multiple of 100 (over 1000)",
+    "same": {
+     "max": 48,
+     "max2": 48
+    }
    },
    "48": {
     "role": "",
@@ -176,7 +225,11 @@
     "by": "ear",
     "guess": "play.bad",
     "conf": "high",
-    "where": "FUN_8003b2c4: every 8 beats, gauge < 251, table 8001562c (MAME stage: 64,67,108,110)"
+    "where": "FUN_8003b2c4: every 8 beats, gauge < 251, table 8001562c (MAME stage: 64,67,108,110)",
+    "same": {
+     "max": 50,
+     "max2": 50
+    }
    },
    "49": {
     "role": "",
@@ -187,7 +240,11 @@
     "where": "FUN_8003b2c4: every 8 beats, gauge > 500, table 800155f0; also FUN_800a2e60 how-to-play steps 2 and 6",
     "also": [
      "howtoplay.step"
-    ]
+    ],
+    "same": {
+     "max": 51,
+     "max2": 51
+    }
    },
    "50": {
     "role": "",
@@ -195,7 +252,11 @@
     "by": "ear",
     "guess": "play.combo.100",
     "conf": "high",
-    "where": "FUN_8003b2c4: combo reaches 100"
+    "where": "FUN_8003b2c4: combo reaches 100",
+    "same": {
+     "max": 52,
+     "max2": 52
+    }
    },
    "51": {
     "role": "",
@@ -203,7 +264,11 @@
     "by": "ear",
     "guess": "play.combo.200",
     "conf": "high",
-    "where": "FUN_8003b2c4: combo reaches 200"
+    "where": "FUN_8003b2c4: combo reaches 200",
+    "same": {
+     "max": 53,
+     "max2": 53
+    }
    },
    "52": {
     "role": "",
@@ -211,7 +276,11 @@
     "by": "ear",
     "guess": "play.combo.300",
     "conf": "high",
-    "where": "FUN_8003b2c4: combo reaches 300"
+    "where": "FUN_8003b2c4: combo reaches 300",
+    "same": {
+     "max": 54,
+     "max2": 54
+    }
    },
    "53": {
     "role": "",
@@ -219,7 +288,11 @@
     "by": "ear",
     "guess": "play.combo.400",
     "conf": "high",
-    "where": "FUN_8003b2c4: combo reaches 400"
+    "where": "FUN_8003b2c4: combo reaches 400",
+    "same": {
+     "max": 55,
+     "max2": 55
+    }
    },
    "54": {
     "role": "",
@@ -227,7 +300,11 @@
     "by": "ear",
     "guess": "play.combo.500",
     "conf": "high",
-    "where": "FUN_8003b2c4: combo reaches 500"
+    "where": "FUN_8003b2c4: combo reaches 500",
+    "same": {
+     "max": 56,
+     "max2": 56
+    }
    },
    "55": {
     "role": "",
@@ -275,7 +352,11 @@
     "by": "ear",
     "guess": "play.mid",
     "conf": "high",
-    "where": "FUN_8003b2c4: every 8 beats, gauge 251-500, table 80015614 (MAME stage: 60)"
+    "where": "FUN_8003b2c4: every 8 beats, gauge 251-500, table 80015614 (MAME stage: 60)",
+    "same": {
+     "max": 57,
+     "max2": 57
+    }
    },
    "61": {
     "role": "",
@@ -283,7 +364,11 @@
     "by": "ear",
     "guess": "play.mid",
     "conf": "high",
-    "where": "FUN_8003b2c4: every 8 beats, gauge 251-500, table 80015614 (MAME stage: 60)"
+    "where": "FUN_8003b2c4: every 8 beats, gauge 251-500, table 80015614 (MAME stage: 60)",
+    "same": {
+     "max": 58,
+     "max2": 59
+    }
    },
    "62": {
     "role": "",
@@ -291,7 +376,11 @@
     "by": "ear",
     "guess": "play.good",
     "conf": "high",
-    "where": "FUN_8003b2c4: every 8 beats, gauge > 500, table 800155f0"
+    "where": "FUN_8003b2c4: every 8 beats, gauge > 500, table 800155f0",
+    "same": {
+     "max": 59,
+     "max2": 60
+    }
    },
    "63": {
     "guess": "unused",
@@ -304,12 +393,19 @@
     "by": "ear",
     "guess": "play.bad",
     "conf": "high",
-    "where": "FUN_8003b2c4: every 8 beats, gauge < 251, table 8001562c (MAME stage: 64,67,108,110)"
+    "where": "FUN_8003b2c4: every 8 beats, gauge < 251, table 8001562c (MAME stage: 64,67,108,110)",
+    "same": {
+     "max": 61,
+     "max2": 62
+    }
    },
    "65": {
     "guess": "play.good",
     "conf": "high",
-    "where": "FUN_8003b2c4: every 8 beats, gauge > 500, table 800155f0"
+    "where": "FUN_8003b2c4: every 8 beats, gauge > 500, table 800155f0",
+    "same": {
+     "max2": 63
+    }
    },
    "66": {
     "role": "",
@@ -317,7 +413,10 @@
     "by": "ear",
     "guess": "play.mid",
     "conf": "high",
-    "where": "FUN_8003b2c4: every 8 beats, gauge 251-500, table 80015614 (MAME stage: 60)"
+    "where": "FUN_8003b2c4: every 8 beats, gauge 251-500, table 80015614 (MAME stage: 60)",
+    "same": {
+     "max2": 64
+    }
    },
    "67": {
     "role": "",
@@ -329,22 +428,36 @@
     "also": [
      "howtoplay.end"
     ],
-    "flag": "test note"
+    "flag": "test note",
+    "same": {
+     "max": 66,
+     "max2": 65
+    }
    },
    "68": {
     "guess": "play.good",
     "conf": "high",
-    "where": "FUN_8003b2c4: every 8 beats, gauge > 500, table 800155f0"
+    "where": "FUN_8003b2c4: every 8 beats, gauge > 500, table 800155f0",
+    "same": {
+     "max2": 66
+    }
    },
    "69": {
     "guess": "play.good",
     "conf": "high",
-    "where": "FUN_8003b2c4: every 8 beats, gauge > 500, table 800155f0"
+    "where": "FUN_8003b2c4: every 8 beats, gauge > 500, table 800155f0",
+    "same": {
+     "max2": 67
+    }
    },
    "70": {
     "guess": "play.good",
     "conf": "high",
-    "where": "FUN_8003b2c4: every 8 beats, gauge > 500, table 800155f0"
+    "where": "FUN_8003b2c4: every 8 beats, gauge > 500, table 800155f0",
+    "same": {
+     "max": 70,
+     "max2": 71
+    }
    },
    "71": {
     "role": "",
@@ -352,7 +465,10 @@
     "by": "ear",
     "guess": "play.mid",
     "conf": "high",
-    "where": "FUN_8003b2c4: every 8 beats, gauge 251-500, table 80015614 (MAME stage: 60)"
+    "where": "FUN_8003b2c4: every 8 beats, gauge 251-500, table 80015614 (MAME stage: 60)",
+    "same": {
+     "max2": 72
+    }
    },
    "72": {
     "role": "",
@@ -360,7 +476,11 @@
     "by": "ear",
     "guess": "select.difficulty",
     "conf": "high",
-    "where": "FUN_800278b8: Select Difficulty init, scene 0xd (MAME: 72)"
+    "where": "FUN_800278b8: Select Difficulty init, scene 0xd (MAME: 72)",
+    "same": {
+     "max": 71,
+     "max2": 73
+    }
    },
    "73": {
     "role": "",
@@ -368,7 +488,11 @@
     "by": "ear",
     "guess": "select.difficulty.basic",
     "conf": "high",
-    "where": "FUN_800a085c: pick = 1"
+    "where": "FUN_800a085c: pick = 1",
+    "same": {
+     "max": 72,
+     "max2": 74
+    }
    },
    "74": {
     "role": "",
@@ -376,7 +500,11 @@
     "by": "ear",
     "guess": "select.difficulty.expert",
     "conf": "high",
-    "where": "FUN_800a085c: pick = 3"
+    "where": "FUN_800a085c: pick = 3",
+    "same": {
+     "max": 73,
+     "max2": 75
+    }
    },
    "75": {
     "role": "",
@@ -384,7 +512,10 @@
     "by": "ear",
     "guess": "select.difficulty.difficult",
     "conf": "high",
-    "where": "FUN_800a085c: pick = 2"
+    "where": "FUN_800a085c: pick = 2",
+    "same": {
+     "max": 74
+    }
    },
    "76": {
     "role": "",
@@ -392,12 +523,19 @@
     "by": "ear",
     "guess": "select.difficulty.mode",
     "conf": "high",
-    "where": "FUN_800a085c: cursor pushed past Expert into the course-mode choice"
+    "where": "FUN_800a085c: cursor pushed past Expert into the course-mode choice",
+    "same": {
+     "max2": 77
+    }
    },
    "77": {
     "guess": "unused",
     "conf": "high",
-    "where": "no call site: no constant jal to the clip player and in no resolved table"
+    "where": "no call site: no constant jal to the clip player and in no resolved table",
+    "same": {
+     "max": 78,
+     "max2": 82
+    }
    },
    "78": {
     "role": "",
@@ -405,7 +543,10 @@
     "by": "ear",
     "guess": "select.difficulty.course",
     "conf": "high",
-    "where": "FUN_800a085c: pick = 4/5 (Nonstop / Challenge course)"
+    "where": "FUN_800a085c: pick = 4/5 (Nonstop / Challenge course)",
+    "same": {
+     "max": 81
+    }
    },
    "79": {
     "role": "",
@@ -413,7 +554,11 @@
     "by": "ear",
     "guess": "ending.failed",
     "conf": "medium",
-    "where": "FUN_80025984: scene 0x1b (picture, fade) frame 0x28; entered from 0x1a when a stage was lost (800f0033) or event mode"
+    "where": "FUN_80025984: scene 0x1b (picture, fade) frame 0x28; entered from 0x1a when a stage was lost (800f0033) or event mode",
+    "same": {
+     "max": 83,
+     "max2": 87
+    }
    },
    "80": {
     "role": "",
@@ -421,7 +566,10 @@
     "by": "ear",
     "guess": "stage.intro.extra",
     "conf": "high",
-    "where": "FUN_80023e44: [6] 800f003f (extra stage earned; also Encore)"
+    "where": "FUN_80023e44: [6] 800f003f (extra stage earned; also Encore)",
+    "same": {
+     "max2": 89
+    }
    },
    "81": {
     "role": "",
@@ -429,7 +577,10 @@
     "by": "ear",
     "guess": "unused",
     "conf": "high",
-    "where": "no call site: no constant jal to the clip player and in no resolved table"
+    "where": "no call site: no constant jal to the clip player and in no resolved table",
+    "same": {
+     "max2": 90
+    }
    },
    "82": {
     "role": "",
@@ -437,7 +588,11 @@
     "by": "ear",
     "guess": "ending",
     "conf": "medium",
-    "where": "FUN_800698e4 (scene 0x17 after a cleared game, frame 0x10, random of 3) and FUN_80069db0 (0x17 after Encore: 82)"
+    "where": "FUN_800698e4 (scene 0x17 after a cleared game, frame 0x10, random of 3) and FUN_80069db0 (0x17 after Encore: 82)",
+    "same": {
+     "max": 87,
+     "max2": 91
+    }
    },
    "83": {
     "role": "",
@@ -445,7 +600,11 @@
     "by": "ear",
     "guess": "ending",
     "conf": "medium",
-    "where": "FUN_800698e4 (scene 0x17 after a cleared game, frame 0x10, random of 3) and FUN_80069db0 (0x17 after Encore: 82)"
+    "where": "FUN_800698e4 (scene 0x17 after a cleared game, frame 0x10, random of 3) and FUN_80069db0 (0x17 after Encore: 82)",
+    "same": {
+     "max": 88,
+     "max2": 92
+    }
    },
    "84": {
     "role": "",
@@ -453,7 +612,11 @@
     "by": "ear",
     "guess": "ending",
     "conf": "medium",
-    "where": "FUN_800698e4 (scene 0x17 after a cleared game, frame 0x10, random of 3) and FUN_80069db0 (0x17 after Encore: 82)"
+    "where": "FUN_800698e4 (scene 0x17 after a cleared game, frame 0x10, random of 3) and FUN_80069db0 (0x17 after Encore: 82)",
+    "same": {
+     "max": 90,
+     "max2": 94
+    }
    },
    "85": {
     "role": "",
@@ -469,7 +632,10 @@
     "where": "FUN_80023e44: table 80010cec[stage 0] (MAME stage intro: 86)",
     "role": "",
     "says": "FirstStage",
-    "by": "ear"
+    "by": "ear",
+    "same": {
+     "max2": 102
+    }
    },
    "87": {
     "guess": "stage.intro.2",
@@ -477,7 +643,11 @@
     "where": "FUN_80023e44: [stage 1]",
     "role": "",
     "says": "SecondStage",
-    "by": "ear"
+    "by": "ear",
+    "same": {
+     "max": 99,
+     "max2": 103
+    }
    },
    "88": {
     "guess": "stage.intro.3",
@@ -485,7 +655,11 @@
     "where": "FUN_80023e44: [stage 2]",
     "role": "",
     "says": "ThirdStage",
-    "by": "ear"
+    "by": "ear",
+    "same": {
+     "max": 100,
+     "max2": 104
+    }
    },
    "89": {
     "guess": "stage.intro.4",
@@ -493,7 +667,11 @@
     "where": "FUN_80023e44: [stage 3]",
     "role": "",
     "says": "FourthStage",
-    "by": "ear"
+    "by": "ear",
+    "same": {
+     "max": 101,
+     "max2": 105
+    }
    },
    "90": {
     "guess": "stage.intro.final",
@@ -501,12 +679,19 @@
     "where": "FUN_80023e44: [5] final stage (also index 4, unreachable)",
     "role": "",
     "says": "FinalStage",
-    "by": "ear"
+    "by": "ear",
+    "same": {
+     "max": 102,
+     "max2": 107
+    }
    },
    "91": {
     "guess": "unused",
     "conf": "high",
-    "where": "no call site: no constant jal to the clip player and in no resolved table"
+    "where": "no call site: no constant jal to the clip player and in no resolved table",
+    "same": {
+     "max2": 109
+    }
    },
    "92": {
     "guess": "select.difficulty.beginner",
@@ -527,27 +712,44 @@
    "94": {
     "guess": "stage.failed",
     "conf": "high",
-    "where": "FUN_80024db8: CLEARED/FAILED update frame 0x5f, 800f0036 (failed) && normal mode, random of 7"
+    "where": "FUN_80024db8: CLEARED/FAILED update frame 0x5f, 800f0036 (failed) && normal mode, random of 7",
+    "same": {
+     "max": 104,
+     "max2": 110
+    }
    },
    "95": {
     "guess": "stage.failed",
     "conf": "high",
-    "where": "FUN_80024db8: CLEARED/FAILED update frame 0x5f, 800f0036 (failed) && normal mode, random of 7"
+    "where": "FUN_80024db8: CLEARED/FAILED update frame 0x5f, 800f0036 (failed) && normal mode, random of 7",
+    "same": {
+     "max2": 111
+    }
    },
    "96": {
     "guess": "stage.failed",
     "conf": "high",
-    "where": "FUN_80024db8: CLEARED/FAILED update frame 0x5f, 800f0036 (failed) && normal mode, random of 7"
+    "where": "FUN_80024db8: CLEARED/FAILED update frame 0x5f, 800f0036 (failed) && normal mode, random of 7",
+    "same": {
+     "max2": 113
+    }
    },
    "97": {
     "guess": "stage.failed",
     "conf": "high",
-    "where": "FUN_80024db8: CLEARED/FAILED update frame 0x5f, 800f0036 (failed) && normal mode, random of 7"
+    "where": "FUN_80024db8: CLEARED/FAILED update frame 0x5f, 800f0036 (failed) && normal mode, random of 7",
+    "same": {
+     "max": 109
+    }
    },
    "98": {
     "guess": "stage.failed",
     "conf": "high",
-    "where": "FUN_80024db8: CLEARED/FAILED update frame 0x5f, 800f0036 (failed) && normal mode, random of 7"
+    "where": "FUN_80024db8: CLEARED/FAILED update frame 0x5f, 800f0036 (failed) && normal mode, random of 7",
+    "same": {
+     "max": 110,
+     "max2": 115
+    }
    },
    "99": {
     "guess": "stage.failed",
@@ -557,12 +759,19 @@
    "100": {
     "guess": "stage.failed",
     "conf": "high",
-    "where": "FUN_80024db8: CLEARED/FAILED update frame 0x5f, 800f0036 (failed) && normal mode, random of 7"
+    "where": "FUN_80024db8: CLEARED/FAILED update frame 0x5f, 800f0036 (failed) && normal mode, random of 7",
+    "same": {
+     "max": 111
+    }
    },
    "101": {
     "guess": "unused",
     "conf": "high",
-    "where": "no call site: no constant jal to the clip player and in no resolved table"
+    "where": "no call site: no constant jal to the clip player and in no resolved table",
+    "same": {
+     "max": 112,
+     "max2": 117
+    }
    },
    "102": {
     "guess": "memcard.access",
@@ -570,7 +779,10 @@
     "where": "FUN_8005df58: scene 0x19 (same letters, reached from the menu flow with no stage played) step 0x13",
     "role": "",
     "says": "AccessMemoryCard",
-    "by": "ear"
+    "by": "ear",
+    "same": {
+     "max2": 119
+    }
    },
    "103": {
     "guess": "memcard.donttouch",
@@ -578,7 +790,11 @@
     "where": "FUN_8005df58: scene 0x16 (game-end letters) at step 0x13; entered when the game ends (FUN_80024db8 -> state 11)",
     "role": "",
     "says": "DontTouchMemoryCard",
-    "by": "ear"
+    "by": "ear",
+    "same": {
+     "max": 114,
+     "max2": 120
+    }
    },
    "104": {
     "guess": "memcard.ok",
@@ -586,7 +802,11 @@
     "where": "FUN_8005df58: scene 0x19 step 0x15, stops 102",
     "role": "",
     "says": "MemoryCardOK",
-    "by": "ear"
+    "by": "ear",
+    "same": {
+     "max": 115,
+     "max2": 121
+    }
    },
    "105": {
     "guess": "memcard.pullout",
@@ -594,22 +814,36 @@
     "where": "FUN_8005df58: scene 0x1a frame 2, stops 103",
     "role": "",
     "says": "PullOutMemoryCard",
-    "by": "ear"
+    "by": "ear",
+    "same": {
+     "max": 116,
+     "max2": 122
+    }
    },
    "106": {
     "guess": "play.bad",
     "conf": "high",
-    "where": "FUN_8003b2c4: every 8 beats, gauge < 251, table 8001562c (MAME stage: 64,67,108,110)"
+    "where": "FUN_8003b2c4: every 8 beats, gauge < 251, table 8001562c (MAME stage: 64,67,108,110)",
+    "same": {
+     "max2": 123
+    }
    },
    "107": {
     "guess": "play.bad",
     "conf": "high",
-    "where": "FUN_8003b2c4: every 8 beats, gauge < 251, table 8001562c (MAME stage: 64,67,108,110)"
+    "where": "FUN_8003b2c4: every 8 beats, gauge < 251, table 8001562c (MAME stage: 64,67,108,110)",
+    "same": {
+     "max2": 124
+    }
    },
    "108": {
     "guess": "play.bad",
     "conf": "high",
-    "where": "FUN_8003b2c4: every 8 beats, gauge < 251, table 8001562c (MAME stage: 64,67,108,110)"
+    "where": "FUN_8003b2c4: every 8 beats, gauge < 251, table 8001562c (MAME stage: 64,67,108,110)",
+    "same": {
+     "max": 118,
+     "max2": 125
+    }
    },
    "109": {
     "guess": "play.bad",
@@ -624,7 +858,11 @@
    "111": {
     "guess": "play.bad",
     "conf": "high",
-    "where": "FUN_8003b2c4: every 8 beats, gauge < 251, table 8001562c (MAME stage: 64,67,108,110)"
+    "where": "FUN_8003b2c4: every 8 beats, gauge < 251, table 8001562c (MAME stage: 64,67,108,110)",
+    "same": {
+     "max": 121,
+     "max2": 126
+    }
    },
    "112": {
     "guess": "select.music",
@@ -632,7 +870,11 @@
     "where": "FUN_80027b9c: Select Music init, normal mode (MAME: 112)",
     "role": "",
     "says": "SelectMusic",
-    "by": "ear"
+    "by": "ear",
+    "same": {
+     "max": 122,
+     "max2": 127
+    }
    },
    "113": {
     "guess": "unused",
@@ -642,7 +884,11 @@
    "114": {
     "guess": "unused",
     "conf": "high",
-    "where": "no call site: no constant jal to the clip player and in no resolved table"
+    "where": "no call site: no constant jal to the clip player and in no resolved table",
+    "same": {
+     "max": 127,
+     "max2": 131
+    }
    },
    "115": {
     "guess": "play.ready",
@@ -650,12 +896,20 @@
     "where": "FUN_8003b2c4/FUN_80076498: stage, once just before the first steps (not demo 0x25, not Challenge stage>1) (MAME: 115)",
     "role": "",
     "says": "SongStart1",
-    "by": "ear"
+    "by": "ear",
+    "same": {
+     "max": 128,
+     "max2": 132
+    }
    },
    "116": {
     "guess": "play.start",
     "conf": "high",
-    "where": "FUN_80024938: stage update frame 2, random of 3 (normal mode or first course song) (MAME stage: 118)"
+    "where": "FUN_80024938: stage update frame 2, random of 3 (normal mode or first course song) (MAME stage: 118)",
+    "same": {
+     "max": 129,
+     "max2": 133
+    }
    },
    "117": {
     "guess": "play.start",
@@ -685,12 +939,19 @@
    "124": {
     "guess": "result.grade.d",
     "conf": "high",
-    "where": "FUN_80065f78: grade 6"
+    "where": "FUN_80065f78: grade 6",
+    "same": {
+     "max2": 138
+    }
    },
    "125": {
     "guess": "result.grade.aaa",
     "conf": "high",
-    "where": "FUN_80065f78: result, grade 1 (either player)"
+    "where": "FUN_80065f78: result, grade 1 (either player)",
+    "same": {
+     "max": 135,
+     "max2": 139
+    }
    },
    "126": {
     "guess": "result.grade.e",
@@ -719,27 +980,44 @@
    "129": {
     "guess": "result.extra.encore",
     "conf": "high",
-    "where": "FUN_80065f78: result of the Extra Stage when another (Encore) stage was earned"
+    "where": "FUN_80065f78: result of the Extra Stage when another (Encore) stage was earned",
+    "same": {
+     "max": 137,
+     "max2": 142
+    }
    },
    "130": {
     "guess": "unused",
     "conf": "high",
-    "where": "no call site: no constant jal to the clip player and in no resolved table"
+    "where": "no call site: no constant jal to the clip player and in no resolved table",
+    "same": {
+     "max2": 143
+    }
    },
    "131": {
     "guess": "unused",
     "conf": "high",
-    "where": "no call site: no constant jal to the clip player and in no resolved table"
+    "where": "no call site: no constant jal to the clip player and in no resolved table",
+    "same": {
+     "max": 138,
+     "max2": 144
+    }
    },
    "132": {
     "guess": "result.grade.abc",
     "conf": "high",
-    "where": "FUN_80065f78: grade 3-5, random of table 8001463c"
+    "where": "FUN_80065f78: grade 3-5, random of table 8001463c",
+    "same": {
+     "max2": 145
+    }
    },
    "133": {
     "guess": "result.grade.abc",
     "conf": "high",
-    "where": "FUN_80065f78: grade 3-5, random of table 8001463c"
+    "where": "FUN_80065f78: grade 3-5, random of table 8001463c",
+    "same": {
+     "max2": 146
+    }
    },
    "134": {
     "guess": "nameentry",
@@ -747,7 +1025,11 @@
     "where": "FUN_8009977c: name entry init, scene 0x15 (course record)",
     "role": "",
     "says": "NameEntry",
-    "by": "ear"
+    "by": "ear",
+    "same": {
+     "euromix2": 183,
+     "max2": 147
+    }
    },
    "135": {
     "guess": "nameentry.ranked",
@@ -755,7 +1037,11 @@
     "where": "FUN_80097a34: name entry frame 0xb4, player's rank 1-5 (same clip for 1-3 and 4-5)",
     "role": "",
     "says": "RankingNameEntry",
-    "by": "ear"
+    "by": "ear",
+    "same": {
+     "euromix2": 184,
+     "max2": 149
+    }
    },
    "136": {
     "guess": "result.grade.abc",
@@ -769,7 +1055,10 @@
     "also": [
      "nameentry.ranked"
     ],
-    "flag": "test note"
+    "flag": "test note",
+    "same": {
+     "max": 146
+    }
    },
    "138": {
     "guess": "select.style",
@@ -777,7 +1066,10 @@
     "where": "FUN_800277b8: Select Style init, scene 9 (MAME: 138)",
     "role": "",
     "says": "SelectAStyle",
-    "by": "ear"
+    "by": "ear",
+    "same": {
+     "max2": 151
+    }
    },
    "139": {
     "guess": "select.style.join",
@@ -785,7 +1077,11 @@
     "where": "FUN_800938fc: table [0,139,140] by side when the other player presses Start during the style countdown",
     "role": "",
     "says": "Push1pStart",
-    "by": "ear"
+    "by": "ear",
+    "same": {
+     "max": 148,
+     "max2": 152
+    }
    },
    "140": {
     "guess": "select.style.join",
@@ -793,7 +1089,11 @@
     "where": "FUN_800938fc: table [0,139,140] by side when the other player presses Start during the style countdown",
     "role": "",
     "says": "Push2pStart",
-    "by": "ear"
+    "by": "ear",
+    "same": {
+     "max": 149,
+     "max2": 153
+    }
    },
    "141": {
     "guess": "select.style.single",
@@ -801,7 +1101,10 @@
     "where": "FUN_800938fc: style decided (frame 0x70a), style 1",
     "role": "",
     "says": "SinglePlay",
-    "by": "ear"
+    "by": "ear",
+    "same": {
+     "max2": 154
+    }
    },
    "142": {
     "guess": "select.style.versus",
@@ -809,7 +1112,10 @@
     "where": "FUN_800938fc: style decided, style 5 (two players)",
     "role": "",
     "says": "VSPlay",
-    "by": "ear"
+    "by": "ear",
+    "same": {
+     "max": 151
+    }
    },
    "143": {
     "guess": "select.style.double",
@@ -817,7 +1123,11 @@
     "where": "FUN_800938fc: style decided, style 2",
     "role": "",
     "says": "DoublesPlay",
-    "by": "ear"
+    "by": "ear",
+    "same": {
+     "max": 152,
+     "max2": 156
+    }
    },
    "144": {
     "guess": "select.style.hint",
@@ -825,7 +1135,11 @@
     "where": "FUN_800938fc: frame 0x43 when 8014ba6e!=0 && 8014ba60==0 (credit/free-play hint); stopped on decision",
     "role": "",
     "says": "JointPremium",
-    "by": "ear"
+    "by": "ear",
+    "same": {
+     "max": 153,
+     "max2": 157
+    }
    },
    "145": {
     "guess": "play.mid",
@@ -838,7 +1152,10 @@
     "where": "no call site: no constant jal to the clip player and in no resolved table",
     "role": "",
     "says": "TimerRunningOut",
-    "by": "ear"
+    "by": "ear",
+    "same": {
+     "max": 154
+    }
    },
    "150": {
     "guess": "title",
@@ -855,12 +1172,19 @@
    "29": {
     "guess": "title.idle",
     "conf": "high",
-    "where": "FUN_8001f2c4: every 900 frames"
+    "where": "FUN_8001f2c4: every 900 frames",
+    "same": {
+     "extreme": 28,
+     "max": 28
+    }
    },
    "30": {
     "guess": "result.final",
     "conf": "high",
-    "where": "FUN_80063d30: last stage of the game, random of 6 (8001459c)"
+    "where": "FUN_80063d30: last stage of the game, random of 6 (8001459c)",
+    "same": {
+     "extreme": 32
+    }
    },
    "31": {
     "guess": "result.final",
@@ -868,7 +1192,10 @@
     "where": "FUN_80063d30: last-stage table and Nonstop gauge > 800 table 8001458c",
     "also": [
      "result.course.cleared"
-    ]
+    ],
+    "same": {
+     "extreme": 33
+    }
    },
    "32": {
     "guess": "result.final",
@@ -876,12 +1203,18 @@
     "where": "FUN_80063d30: last-stage table and Nonstop gauge > 800 table 8001458c",
     "also": [
      "result.course.cleared"
-    ]
+    ],
+    "same": {
+     "extreme": 34
+    }
    },
    "33": {
     "guess": "result.final",
     "conf": "high",
-    "where": "FUN_80063d30: last stage of the game, random of 6 (8001459c)"
+    "where": "FUN_80063d30: last stage of the game, random of 6 (8001459c)",
+    "same": {
+     "extreme": 35
+    }
    },
    "34": {
     "guess": "result.final",
@@ -889,7 +1222,10 @@
     "where": "FUN_80063d30: last-stage table and Nonstop gauge > 800 table 8001458c",
     "also": [
      "result.course.cleared"
-    ]
+    ],
+    "same": {
+     "extreme": 37
+    }
    },
    "35": {
     "guess": "result.final",
@@ -897,22 +1233,36 @@
     "where": "FUN_80063d30: last-stage table and Nonstop gauge > 800 table 8001458c",
     "also": [
      "result.course.cleared"
-    ]
+    ],
+    "same": {
+     "extreme": 39,
+     "max": 36
+    }
    },
    "36": {
     "guess": "result.final",
     "conf": "high",
-    "where": "FUN_80063d30: last stage of the game, random of 6 (8001459c)"
+    "where": "FUN_80063d30: last stage of the game, random of 6 (8001459c)",
+    "same": {
+     "extreme": 40
+    }
    },
    "37": {
     "guess": "play.mid",
     "conf": "high",
-    "where": "FUN_80072fc8: gauge 251-500, table 80015644 (MAME stage: 39)"
+    "where": "FUN_80072fc8: gauge 251-500, table 80015644 (MAME stage: 39)",
+    "same": {
+     "max": 37
+    }
    },
    "38": {
     "guess": "play.mid",
     "conf": "high",
-    "where": "FUN_80072fc8: gauge 251-500, table 80015644 (MAME stage: 39)"
+    "where": "FUN_80072fc8: gauge 251-500, table 80015644 (MAME stage: 39)",
+    "same": {
+     "extreme": 43,
+     "max": 38
+    }
    },
    "39": {
     "guess": "play.mid",
@@ -927,42 +1277,70 @@
    "41": {
     "guess": "play.good",
     "conf": "high",
-    "where": "FUN_80072fc8: gauge > 500, table 8001560c"
+    "where": "FUN_80072fc8: gauge > 500, table 8001560c",
+    "same": {
+     "extreme": 44,
+     "max": 42
+    }
    },
    "42": {
     "guess": "play.good",
     "conf": "high",
-    "where": "FUN_80072fc8: gauge > 500, table 8001560c"
+    "where": "FUN_80072fc8: gauge > 500, table 8001560c",
+    "same": {
+     "extreme": 45,
+     "max": 43
+    }
    },
    "43": {
     "guess": "play.good",
     "conf": "high",
-    "where": "FUN_80072fc8: gauge > 500, table 8001560c"
+    "where": "FUN_80072fc8: gauge > 500, table 8001560c",
+    "same": {
+     "max": 44
+    }
    },
    "44": {
     "guess": "play.mid",
     "conf": "high",
-    "where": "FUN_80072fc8: gauge 251-500, table 80015644 (MAME stage: 39)"
+    "where": "FUN_80072fc8: gauge 251-500, table 80015644 (MAME stage: 39)",
+    "same": {
+     "max": 45
+    }
    },
    "45": {
     "guess": "play.bad",
     "conf": "high",
-    "where": "FUN_80072fc8: gauge < 251, table 80015660 (MAME stage: 40,50,123,124)"
+    "where": "FUN_80072fc8: gauge < 251, table 80015660 (MAME stage: 40,50,123,124)",
+    "same": {
+     "max": 46
+    }
    },
    "46": {
     "guess": "play.bad",
     "conf": "high",
-    "where": "FUN_80072fc8: gauge < 251, table 80015660 (MAME stage: 40,50,123,124)"
+    "where": "FUN_80072fc8: gauge < 251, table 80015660 (MAME stage: 40,50,123,124)",
+    "same": {
+     "max": 46
+    }
    },
    "47": {
     "guess": "play.bad",
     "conf": "high",
-    "where": "FUN_80072fc8: gauge < 251, table 80015660 (MAME stage: 40,50,123,124)"
+    "where": "FUN_80072fc8: gauge < 251, table 80015660 (MAME stage: 40,50,123,124)",
+    "same": {
+     "extreme": 46,
+     "max": 47
+    }
    },
    "48": {
     "guess": "play.combo",
     "conf": "high",
-    "where": "FUN_80072fc8: combo reaches another multiple of 100 (over 500)"
+    "where": "FUN_80072fc8: combo reaches another multiple of 100 (over 500)",
+    "same": {
+     "extreme": 47,
+     "max": 48
+    }
    },
    "49": {
     "guess": "play.bad",
@@ -970,47 +1348,82 @@
     "where": "FUN_80072fc8: gauge < 251, table 80015660 (MAME stage: 40,50,123,124); also FUN_8009a978 how-to-play (howtoplay.4)",
     "also": [
      "howtoplay.4"
-    ]
+    ],
+    "same": {
+     "max": 49
+    }
    },
    "50": {
     "guess": "play.bad",
     "conf": "high",
-    "where": "FUN_80072fc8: gauge < 251, table 80015660 (MAME stage: 40,50,123,124)"
+    "where": "FUN_80072fc8: gauge < 251, table 80015660 (MAME stage: 40,50,123,124)",
+    "same": {
+     "extreme": 48,
+     "max": 50
+    }
    },
    "51": {
     "guess": "howtoplay.combo",
     "conf": "high",
-    "where": "FUN_8009a978: tutorial combo over 100"
+    "where": "FUN_8009a978: tutorial combo over 100",
+    "same": {
+     "extreme": 49,
+     "max": 51
+    }
    },
    "52": {
     "guess": "play.combo.100",
     "conf": "high",
-    "where": "FUN_80072fc8: combo reaches 100"
+    "where": "FUN_80072fc8: combo reaches 100",
+    "same": {
+     "extreme": 50,
+     "max": 52
+    }
    },
    "53": {
     "guess": "play.combo.200",
     "conf": "high",
-    "where": "FUN_80072fc8: combo reaches 200"
+    "where": "FUN_80072fc8: combo reaches 200",
+    "same": {
+     "extreme": 51,
+     "max": 53
+    }
    },
    "54": {
     "guess": "play.combo.300",
     "conf": "high",
-    "where": "FUN_80072fc8: combo reaches 300"
+    "where": "FUN_80072fc8: combo reaches 300",
+    "same": {
+     "extreme": 52,
+     "max": 54
+    }
    },
    "55": {
     "guess": "play.combo.400",
     "conf": "high",
-    "where": "FUN_80072fc8: combo reaches 400"
+    "where": "FUN_80072fc8: combo reaches 400",
+    "same": {
+     "extreme": 53,
+     "max": 55
+    }
    },
    "56": {
     "guess": "play.combo.500",
     "conf": "high",
-    "where": "FUN_80072fc8: combo reaches 500"
+    "where": "FUN_80072fc8: combo reaches 500",
+    "same": {
+     "extreme": 54,
+     "max": 56
+    }
    },
    "57": {
     "guess": "play.good",
     "conf": "high",
-    "where": "FUN_80072fc8: gauge > 500, table 8001560c"
+    "where": "FUN_80072fc8: gauge > 500, table 8001560c",
+    "same": {
+     "extreme": 60,
+     "max": 57
+    }
    },
    "58": {
     "guess": "play.good",
@@ -1020,12 +1433,20 @@
    "59": {
     "guess": "play.good",
     "conf": "high",
-    "where": "FUN_80072fc8: gauge > 500, table 8001560c"
+    "where": "FUN_80072fc8: gauge > 500, table 8001560c",
+    "same": {
+     "extreme": 61,
+     "max": 58
+    }
    },
    "60": {
     "guess": "play.good",
     "conf": "high",
-    "where": "FUN_80072fc8: gauge > 500, table 8001560c"
+    "where": "FUN_80072fc8: gauge > 500, table 8001560c",
+    "same": {
+     "extreme": 62,
+     "max": 59
+    }
    },
    "61": {
     "guess": "play.good",
@@ -1035,17 +1456,27 @@
    "62": {
     "guess": "play.bad",
     "conf": "high",
-    "where": "FUN_80072fc8: gauge < 251, table 80015660 (MAME stage: 40,50,123,124)"
+    "where": "FUN_80072fc8: gauge < 251, table 80015660 (MAME stage: 40,50,123,124)",
+    "same": {
+     "extreme": 64,
+     "max": 61
+    }
    },
    "63": {
     "guess": "play.good",
     "conf": "high",
-    "where": "FUN_80072fc8: gauge > 500, table 8001560c"
+    "where": "FUN_80072fc8: gauge > 500, table 8001560c",
+    "same": {
+     "extreme": 65
+    }
    },
    "64": {
     "guess": "play.good",
     "conf": "high",
-    "where": "FUN_80072fc8: gauge > 500, table 8001560c"
+    "where": "FUN_80072fc8: gauge > 500, table 8001560c",
+    "same": {
+     "extreme": 66
+    }
    },
    "65": {
     "guess": "play.bad",
@@ -1053,17 +1484,27 @@
     "where": "FUN_80072fc8: gauge < 251, table 80015660 (MAME stage: 40,50,123,124); also FUN_8009a978 how-to-play (howtoplay.7)",
     "also": [
      "howtoplay.7"
-    ]
+    ],
+    "same": {
+     "extreme": 67,
+     "max": 66
+    }
    },
    "66": {
     "guess": "play.good",
     "conf": "high",
-    "where": "FUN_80072fc8: gauge > 500, table 8001560c"
+    "where": "FUN_80072fc8: gauge > 500, table 8001560c",
+    "same": {
+     "extreme": 68
+    }
    },
    "67": {
     "guess": "play.good",
     "conf": "high",
-    "where": "FUN_80072fc8: gauge > 500, table 8001560c"
+    "where": "FUN_80072fc8: gauge > 500, table 8001560c",
+    "same": {
+     "extreme": 69
+    }
    },
    "68": {
     "guess": "play.good",
@@ -1073,12 +1514,18 @@
    "69": {
     "guess": "play.good",
     "conf": "high",
-    "where": "FUN_80072fc8: gauge > 500, table 8001560c"
+    "where": "FUN_80072fc8: gauge > 500, table 8001560c",
+    "same": {
+     "max": 68
+    }
    },
    "70": {
     "guess": "play.mid",
     "conf": "high",
-    "where": "FUN_80072fc8: gauge 251-500, table 80015644 (MAME stage: 39)"
+    "where": "FUN_80072fc8: gauge 251-500, table 80015644 (MAME stage: 39)",
+    "same": {
+     "max": 69
+    }
    },
    "71": {
     "guess": "play.mid",
@@ -1086,27 +1533,46 @@
     "where": "FUN_80072fc8: gauge 251-500, table 80015644 (MAME stage: 39); also FUN_8009a978 how-to-play (howtoplay.3)",
     "also": [
      "howtoplay.3"
-    ]
+    ],
+    "same": {
+     "extreme": 70,
+     "max": 70
+    }
    },
    "72": {
     "guess": "play.mid",
     "conf": "high",
-    "where": "FUN_80072fc8: gauge 251-500, table 80015644 (MAME stage: 39)"
+    "where": "FUN_80072fc8: gauge 251-500, table 80015644 (MAME stage: 39)",
+    "same": {
+     "extreme": 71
+    }
    },
    "73": {
     "guess": "select.difficulty",
     "conf": "high",
-    "where": "FUN_80027350: Select Difficulty init (MAME: 73)"
+    "where": "FUN_80027350: Select Difficulty init (MAME: 73)",
+    "same": {
+     "extreme": 72,
+     "max": 71
+    }
    },
    "74": {
     "guess": "select.difficulty.basic",
     "conf": "high",
-    "where": "FUN_80098e70: pick 1 (Light); 79 or 74 by param[0x10]&1 (MAME: 79)"
+    "where": "FUN_80098e70: pick 1 (Light); 79 or 74 by param[0x10]&1 (MAME: 79)",
+    "same": {
+     "extreme": 73,
+     "max": 72
+    }
    },
    "75": {
     "guess": "select.difficulty.expert",
     "conf": "high",
-    "where": "FUN_80098e70: pick 3 (Heavy); 81 or 75"
+    "where": "FUN_80098e70: pick 3 (Heavy); 81 or 75",
+    "same": {
+     "extreme": 74,
+     "max": 73
+    }
    },
    "76": {
     "guess": "select.difficulty.difficult",
@@ -1116,7 +1582,10 @@
    "77": {
     "guess": "select.difficulty.mode",
     "conf": "high",
-    "where": "FUN_80098e70: cursor past Heavy into the Nonstop choice"
+    "where": "FUN_80098e70: cursor past Heavy into the Nonstop choice",
+    "same": {
+     "extreme": 76
+    }
    },
    "78": {
     "guess": "unused",
@@ -1126,27 +1595,43 @@
    "79": {
     "guess": "select.difficulty.basic",
     "conf": "high",
-    "where": "FUN_80098e70: pick 1 (Light); 79 or 74 by param[0x10]&1 (MAME: 79)"
+    "where": "FUN_80098e70: pick 1 (Light); 79 or 74 by param[0x10]&1 (MAME: 79)",
+    "same": {
+     "max": 75
+    }
    },
    "80": {
     "guess": "select.difficulty.difficult",
     "conf": "high",
-    "where": "FUN_80098e70: pick 2 (Standard); 80 or 76"
+    "where": "FUN_80098e70: pick 2 (Standard); 80 or 76",
+    "same": {
+     "max": 76
+    }
    },
    "81": {
     "guess": "select.difficulty.expert",
     "conf": "high",
-    "where": "FUN_80098e70: pick 3 (Heavy); 81 or 75"
+    "where": "FUN_80098e70: pick 3 (Heavy); 81 or 75",
+    "same": {
+     "max": 77
+    }
    },
    "82": {
     "guess": "unused",
     "conf": "high",
-    "where": "no call site: no constant jal to the clip player and in no resolved table"
+    "where": "no call site: no constant jal to the clip player and in no resolved table",
+    "same": {
+     "extreme": 77,
+     "max": 78
+    }
    },
    "83": {
     "guess": "howtoplay.end",
     "conf": "high",
-    "where": "FUN_8009b784: tutorial step 0x19"
+    "where": "FUN_8009b784: tutorial step 0x19",
+    "same": {
+     "max": 79
+    }
    },
    "84": {
     "guess": "unused",
@@ -1161,52 +1646,87 @@
    "86": {
     "guess": "unused",
     "conf": "high",
-    "where": "no call site: no constant jal to the clip player and in no resolved table"
+    "where": "no call site: no constant jal to the clip player and in no resolved table",
+    "same": {
+     "max": 82
+    }
    },
    "87": {
     "guess": "ending.failed",
     "conf": "medium",
-    "where": "FUN_800257b8: scene 0x1b frame 0x28 (= EXTREME 79)"
+    "where": "FUN_800257b8: scene 0x1b frame 0x28 (= EXTREME 79)",
+    "same": {
+     "extreme": 79,
+     "max": 83
+    }
    },
    "88": {
     "guess": "unused",
     "conf": "high",
-    "where": "no call site: no constant jal to the clip player and in no resolved table"
+    "where": "no call site: no constant jal to the clip player and in no resolved table",
+    "same": {
+     "max": 84
+    }
    },
    "89": {
     "guess": "stage.intro.extra",
     "conf": "high",
-    "where": "FUN_80023bc4: [6] extra stage"
+    "where": "FUN_80023bc4: [6] extra stage",
+    "same": {
+     "extreme": 80
+    }
    },
    "90": {
     "guess": "unused",
     "conf": "high",
-    "where": "no call site: no constant jal to the clip player and in no resolved table"
+    "where": "no call site: no constant jal to the clip player and in no resolved table",
+    "same": {
+     "extreme": 81,
+     "max": 86
+    }
    },
    "91": {
     "guess": "ending",
     "conf": "medium",
-    "where": "FUN_8006741c: scene 0x17 frame 0x10, random of 5 (800146b0); FUN_800679a0 (after Encore): 91"
+    "where": "FUN_8006741c: scene 0x17 frame 0x10, random of 5 (800146b0); FUN_800679a0 (after Encore): 91",
+    "same": {
+     "extreme": 82,
+     "max": 87
+    }
    },
    "92": {
     "guess": "ending",
     "conf": "medium",
-    "where": "FUN_8006741c: scene 0x17 frame 0x10, random of 5 (800146b0); FUN_800679a0 (after Encore): 91"
+    "where": "FUN_8006741c: scene 0x17 frame 0x10, random of 5 (800146b0); FUN_800679a0 (after Encore): 91",
+    "same": {
+     "extreme": 83,
+     "max": 88
+    }
    },
    "93": {
     "guess": "ending",
     "conf": "medium",
-    "where": "FUN_8006741c: scene 0x17 frame 0x10, random of 5 (800146b0); FUN_800679a0 (after Encore): 91"
+    "where": "FUN_8006741c: scene 0x17 frame 0x10, random of 5 (800146b0); FUN_800679a0 (after Encore): 91",
+    "same": {
+     "max": 89
+    }
    },
    "94": {
     "guess": "ending",
     "conf": "medium",
-    "where": "FUN_8006741c: scene 0x17 frame 0x10, random of 5 (800146b0); FUN_800679a0 (after Encore): 91"
+    "where": "FUN_8006741c: scene 0x17 frame 0x10, random of 5 (800146b0); FUN_800679a0 (after Encore): 91",
+    "same": {
+     "extreme": 84,
+     "max": 90
+    }
    },
    "95": {
     "guess": "ending",
     "conf": "medium",
-    "where": "FUN_8006741c: scene 0x17 frame 0x10, random of 5 (800146b0); FUN_800679a0 (after Encore): 91"
+    "where": "FUN_8006741c: scene 0x17 frame 0x10, random of 5 (800146b0); FUN_800679a0 (after Encore): 91",
+    "same": {
+     "max": 91
+    }
    },
    "96": {
     "guess": "unused",
@@ -1216,22 +1736,34 @@
    "97": {
     "guess": "unused",
     "conf": "high",
-    "where": "no call site: no constant jal to the clip player and in no resolved table"
+    "where": "no call site: no constant jal to the clip player and in no resolved table",
+    "same": {
+     "max": 93
+    }
    },
    "98": {
     "guess": "howtoplay.2",
     "conf": "high",
-    "where": "FUN_8009a978: how-to-play, song time 0x1c00"
+    "where": "FUN_8009a978: how-to-play, song time 0x1c00",
+    "same": {
+     "max": 94
+    }
    },
    "99": {
     "guess": "unused",
     "conf": "high",
-    "where": "no call site: no constant jal to the clip player and in no resolved table"
+    "where": "no call site: no constant jal to the clip player and in no resolved table",
+    "same": {
+     "max": 95
+    }
    },
    "100": {
     "guess": "unused",
     "conf": "high",
-    "where": "no call site: no constant jal to the clip player and in no resolved table"
+    "where": "no call site: no constant jal to the clip player and in no resolved table",
+    "same": {
+     "max": 96
+    }
    },
    "101": {
     "guess": "select.difficulty.course",
@@ -1244,22 +1776,38 @@
    "102": {
     "guess": "stage.intro.1",
     "conf": "high",
-    "where": "FUN_80023bc4: table 80010d00[0] (MAME: 102)"
+    "where": "FUN_80023bc4: table 80010d00[0] (MAME: 102)",
+    "same": {
+     "extreme": 86,
+     "max": 98
+    }
    },
    "103": {
     "guess": "stage.intro.2",
     "conf": "high",
-    "where": "FUN_80023bc4: [1]"
+    "where": "FUN_80023bc4: [1]",
+    "same": {
+     "extreme": 87,
+     "max": 99
+    }
    },
    "104": {
     "guess": "stage.intro.3",
     "conf": "high",
-    "where": "FUN_80023bc4: [2]"
+    "where": "FUN_80023bc4: [2]",
+    "same": {
+     "extreme": 88,
+     "max": 100
+    }
    },
    "105": {
     "guess": "stage.intro.4",
     "conf": "high",
-    "where": "FUN_80023bc4: [3]"
+    "where": "FUN_80023bc4: [3]",
+    "same": {
+     "extreme": 89,
+     "max": 101
+    }
    },
    "106": {
     "guess": "unused",
@@ -1272,7 +1820,11 @@
    "107": {
     "guess": "stage.intro.final",
     "conf": "high",
-    "where": "FUN_80023bc4: [5] final stage"
+    "where": "FUN_80023bc4: [5] final stage",
+    "same": {
+     "extreme": 90,
+     "max": 102
+    }
    },
    "108": {
     "guess": "unused",
@@ -1282,17 +1834,27 @@
    "109": {
     "guess": "howtoplay.5",
     "conf": "high",
-    "where": "FUN_8009a978: song time 0x5800"
+    "where": "FUN_8009a978: song time 0x5800",
+    "same": {
+     "extreme": 91
+    }
    },
    "110": {
     "guess": "stage.failed",
     "conf": "high",
-    "where": "FUN_80024a7c: failed, frame 0x5f, random of 8 (table 80010d8c; 112 skipped)"
+    "where": "FUN_80024a7c: failed, frame 0x5f, random of 8 (table 80010d8c; 112 skipped)",
+    "same": {
+     "extreme": 94,
+     "max": 104
+    }
    },
    "111": {
     "guess": "stage.failed",
     "conf": "high",
-    "where": "FUN_80024a7c: failed, frame 0x5f, random of 8 (table 80010d8c; 112 skipped)"
+    "where": "FUN_80024a7c: failed, frame 0x5f, random of 8 (table 80010d8c; 112 skipped)",
+    "same": {
+     "extreme": 95
+    }
    },
    "112": {
     "guess": "unused",
@@ -1302,17 +1864,27 @@
    "113": {
     "guess": "stage.failed",
     "conf": "high",
-    "where": "FUN_80024a7c: failed, frame 0x5f, random of 8 (table 80010d8c; 112 skipped)"
+    "where": "FUN_80024a7c: failed, frame 0x5f, random of 8 (table 80010d8c; 112 skipped)",
+    "same": {
+     "extreme": 96
+    }
    },
    "114": {
     "guess": "stage.failed",
     "conf": "high",
-    "where": "FUN_80024a7c: failed, frame 0x5f, random of 8 (table 80010d8c; 112 skipped)"
+    "where": "FUN_80024a7c: failed, frame 0x5f, random of 8 (table 80010d8c; 112 skipped)",
+    "same": {
+     "max": 108
+    }
    },
    "115": {
     "guess": "stage.failed",
     "conf": "high",
-    "where": "FUN_80024a7c: failed, frame 0x5f, random of 8 (table 80010d8c; 112 skipped)"
+    "where": "FUN_80024a7c: failed, frame 0x5f, random of 8 (table 80010d8c; 112 skipped)",
+    "same": {
+     "extreme": 98,
+     "max": 110
+    }
    },
    "116": {
     "guess": "stage.failed",
@@ -1325,7 +1897,11 @@
     "where": "FUN_80024a7c: failed, frame 0x5f, random of 8 (table 80010d8c; 112 skipped); also FUN_8009a978 how-to-play (howtoplay.6)",
     "also": [
      "howtoplay.6"
-    ]
+    ],
+    "same": {
+     "extreme": 101,
+     "max": 112
+    }
    },
    "118": {
     "guess": "stage.failed",
@@ -1335,47 +1911,79 @@
    "119": {
     "guess": "memcard.access",
     "conf": "medium",
-    "where": "FUN_8005c040: scene 0x19 step 0x13 (= EXTREME 102)"
+    "where": "FUN_8005c040: scene 0x19 step 0x13 (= EXTREME 102)",
+    "same": {
+     "extreme": 102
+    }
    },
    "120": {
     "guess": "memcard.donttouch",
     "conf": "medium",
-    "where": "FUN_8005c040: scene 0x16 step 0x13 (= EXTREME 103)"
+    "where": "FUN_8005c040: scene 0x16 step 0x13 (= EXTREME 103)",
+    "same": {
+     "extreme": 103,
+     "max": 114
+    }
    },
    "121": {
     "guess": "memcard.ok",
     "conf": "medium",
-    "where": "FUN_8005c040: scene 0x19 step 0x15 (= EXTREME 104)"
+    "where": "FUN_8005c040: scene 0x19 step 0x15 (= EXTREME 104)",
+    "same": {
+     "extreme": 104,
+     "max": 115
+    }
    },
    "122": {
     "guess": "memcard.pullout",
     "conf": "medium",
-    "where": "FUN_8005c040: scene 0x1a frame 2 (= EXTREME 105)"
+    "where": "FUN_8005c040: scene 0x1a frame 2 (= EXTREME 105)",
+    "same": {
+     "extreme": 105,
+     "max": 116
+    }
    },
    "123": {
     "guess": "play.bad",
     "conf": "high",
-    "where": "FUN_80072fc8: gauge < 251, table 80015660 (MAME stage: 40,50,123,124)"
+    "where": "FUN_80072fc8: gauge < 251, table 80015660 (MAME stage: 40,50,123,124)",
+    "same": {
+     "extreme": 106
+    }
    },
    "124": {
     "guess": "play.bad",
     "conf": "high",
-    "where": "FUN_80072fc8: gauge < 251, table 80015660 (MAME stage: 40,50,123,124)"
+    "where": "FUN_80072fc8: gauge < 251, table 80015660 (MAME stage: 40,50,123,124)",
+    "same": {
+     "extreme": 107
+    }
    },
    "125": {
     "guess": "play.bad",
     "conf": "high",
-    "where": "FUN_80072fc8: gauge < 251, table 80015660 (MAME stage: 40,50,123,124)"
+    "where": "FUN_80072fc8: gauge < 251, table 80015660 (MAME stage: 40,50,123,124)",
+    "same": {
+     "extreme": 108,
+     "max": 118
+    }
    },
    "126": {
     "guess": "play.bad",
     "conf": "high",
-    "where": "FUN_80072fc8: gauge < 251, table 80015660 (MAME stage: 40,50,123,124)"
+    "where": "FUN_80072fc8: gauge < 251, table 80015660 (MAME stage: 40,50,123,124)",
+    "same": {
+     "extreme": 111,
+     "max": 121
+    }
    },
    "127": {
     "guess": "select.music",
     "conf": "high",
-    "where": "FUN_80027550: Select Music init, every mode (MAME: 127)"
+    "where": "FUN_80027550: Select Music init, every mode (MAME: 127)",
+    "same": {
+     "extreme": 112
+    }
    },
    "128": {
     "guess": "unused",
@@ -1390,22 +1998,37 @@
    "130": {
     "guess": "unused",
     "conf": "high",
-    "where": "no call site: no constant jal to the clip player and in no resolved table"
+    "where": "no call site: no constant jal to the clip player and in no resolved table",
+    "same": {
+     "max": 125
+    }
    },
    "131": {
     "guess": "play.start",
     "conf": "high",
-    "where": "FUN_80024628: stage frame 2, random of 3 (MAME stage: 134)"
+    "where": "FUN_80024628: stage frame 2, random of 3 (MAME stage: 134)",
+    "same": {
+     "extreme": 114,
+     "max": 127
+    }
    },
    "132": {
     "guess": "play.ready",
     "conf": "high",
-    "where": "FUN_80072fc8: before the first steps (MAME stage intro: 132)"
+    "where": "FUN_80072fc8: before the first steps (MAME stage intro: 132)",
+    "same": {
+     "extreme": 115,
+     "max": 128
+    }
    },
    "133": {
     "guess": "play.start",
     "conf": "high",
-    "where": "FUN_80024628: stage frame 2, random of 3 (MAME stage: 134)"
+    "where": "FUN_80024628: stage frame 2, random of 3 (MAME stage: 134)",
+    "same": {
+     "extreme": 116,
+     "max": 129
+    }
    },
    "134": {
     "guess": "play.start",
@@ -1426,12 +2049,19 @@
     "where": "FUN_80063d30: grade 6 or 7 (D and E share it) (MAME result: 138)",
     "also": [
      "result.grade.d"
-    ]
+    ],
+    "same": {
+     "extreme": 124
+    }
    },
    "139": {
     "guess": "result.grade.aaa",
     "conf": "high",
-    "where": "FUN_80063d30: grade 1"
+    "where": "FUN_80063d30: grade 1",
+    "same": {
+     "extreme": 125,
+     "max": 135
+    }
    },
    "140": {
     "guess": "result.course.bad",
@@ -1441,48 +2071,78 @@
    "141": {
     "guess": "result.fullcombo",
     "conf": "high",
-    "where": "FUN_80063d30: full combo, also at the final stage"
+    "where": "FUN_80063d30: full combo, also at the final stage",
+    "same": {
+     "max": 136
+    }
    },
    "142": {
     "guess": "result.extra.encore",
     "conf": "high",
-    "where": "FUN_80063d30: Extra Stage result with another stage earned"
+    "where": "FUN_80063d30: Extra Stage result with another stage earned",
+    "same": {
+     "extreme": 129,
+     "max": 137
+    }
    },
    "143": {
     "guess": "result.grade.aa",
     "conf": "high",
-    "where": "FUN_80063d30: grade 2"
+    "where": "FUN_80063d30: grade 2",
+    "same": {
+     "extreme": 130
+    }
    },
    "144": {
     "guess": "result.grade.abc",
     "conf": "high",
-    "where": "FUN_80063d30: grade 3-5, random of 3"
+    "where": "FUN_80063d30: grade 3-5, random of 3",
+    "same": {
+     "extreme": 131,
+     "max": 138
+    }
    },
    "145": {
     "guess": "result.grade.abc",
     "conf": "high",
-    "where": "FUN_80063d30: grade 3-5, random of 3"
+    "where": "FUN_80063d30: grade 3-5, random of 3",
+    "same": {
+     "extreme": 132,
+     "max": 139
+    }
    },
    "146": {
     "guess": "result.grade.abc",
     "conf": "high",
-    "where": "FUN_80063d30: grade 3-5, random of 3"
+    "where": "FUN_80063d30: grade 3-5, random of 3",
+    "same": {
+     "extreme": 133
+    }
    },
    "147": {
     "guess": "nameentry",
     "conf": "high",
-    "where": "FUN_80092940: name entry init"
+    "where": "FUN_80092940: name entry init",
+    "same": {
+     "extreme": 134
+    }
    },
    "148": {
     "guess": "nameentry.ranked.top5",
     "conf": "high",
     "where": "FUN_80090a98: rank 4-5",
-    "flag": "test note"
+    "flag": "test note",
+    "same": {
+     "max": 142
+    }
    },
    "149": {
     "guess": "nameentry.ranked",
     "conf": "high",
-    "where": "FUN_80090a98: rank 1-3"
+    "where": "FUN_80090a98: rank 1-3",
+    "same": {
+     "extreme": 135
+    }
    },
    "150": {
     "guess": "unused",
@@ -1491,27 +2151,43 @@
     "also": [
      "nameentry.ranked"
     ],
-    "flag": "test note"
+    "flag": "test note",
+    "same": {
+     "max": 146
+    }
    },
    "151": {
     "guess": "select.style",
     "conf": "high",
-    "where": "FUN_80027250: Select Style init (MAME: 151)"
+    "where": "FUN_80027250: Select Style init (MAME: 151)",
+    "same": {
+     "extreme": 138
+    }
    },
    "152": {
     "guess": "select.style.join",
     "conf": "medium",
-    "where": "FUN_8008cba4: table 80015bac [0,152,153] by side"
+    "where": "FUN_8008cba4: table 80015bac [0,152,153] by side",
+    "same": {
+     "extreme": 139,
+     "max": 148
+    }
    },
    "153": {
     "guess": "select.style.join",
     "conf": "medium",
-    "where": "FUN_8008cba4: table 80015bac [0,152,153] by side"
+    "where": "FUN_8008cba4: table 80015bac [0,152,153] by side",
+    "same": {
+     "extreme": 140
+    }
    },
    "154": {
     "guess": "select.style.single",
     "conf": "high",
-    "where": "FUN_8008cba4: decided, style 1 (MAME: 154)"
+    "where": "FUN_8008cba4: decided, style 1 (MAME: 154)",
+    "same": {
+     "extreme": 141
+    }
    },
    "155": {
     "guess": "select.style.versus",
@@ -1521,12 +2197,20 @@
    "156": {
     "guess": "select.style.double",
     "conf": "high",
-    "where": "FUN_8008cba4: decided, style 2"
+    "where": "FUN_8008cba4: decided, style 2",
+    "same": {
+     "extreme": 143,
+     "max": 152
+    }
    },
    "157": {
     "guess": "select.style.hint",
     "conf": "medium",
-    "where": "FUN_8008cba4 jal at 0x8008ccdc (missing from the decompile) and stopped on decision, like EXTREME 144"
+    "where": "FUN_8008cba4 jal at 0x8008ccdc (missing from the decompile) and stopped on decision, like EXTREME 144",
+    "same": {
+     "extreme": 144,
+     "max": 153
+    }
    },
    "161": {
     "guess": "title",
@@ -1543,7 +2227,11 @@
    "28": {
     "guess": "title.idle",
     "conf": "high",
-    "where": "FUN_80022ca4: every 900 frames"
+    "where": "FUN_80022ca4: every 900 frames",
+    "same": {
+     "extreme": 28,
+     "max2": 29
+    }
    },
    "29": {
     "guess": "unused",
@@ -1583,17 +2271,29 @@
    "36": {
     "guess": "unused",
     "conf": "high",
-    "where": "no call site: no constant jal to the clip player and in no resolved table"
+    "where": "no call site: no constant jal to the clip player and in no resolved table",
+    "same": {
+     "extreme": 39,
+     "max2": 35
+    }
    },
    "37": {
     "guess": "play.mid",
     "conf": "high",
-    "where": "FUN_8006fd88: gauge 251-500, table 80015514 (its 9th entry is effect 157)"
+    "where": "FUN_8006fd88: gauge 251-500, table 80015514 (its 9th entry is effect 157)",
+    "same": {
+     "extreme": 42,
+     "max2": 37
+    }
    },
    "38": {
     "guess": "play.good",
     "conf": "high",
-    "where": "FUN_8006fd88: gauge > 500, table 800154e4"
+    "where": "FUN_8006fd88: gauge > 500, table 800154e4",
+    "same": {
+     "extreme": 43,
+     "max2": 38
+    }
    },
    "39": {
     "guess": "play.good",
@@ -1613,92 +2313,160 @@
    "42": {
     "guess": "play.good",
     "conf": "high",
-    "where": "FUN_8006fd88: gauge > 500, table 800154e4"
+    "where": "FUN_8006fd88: gauge > 500, table 800154e4",
+    "same": {
+     "extreme": 44,
+     "max2": 41
+    }
    },
    "43": {
     "guess": "play.good",
     "conf": "high",
-    "where": "FUN_8006fd88: gauge > 500, table 800154e4"
+    "where": "FUN_8006fd88: gauge > 500, table 800154e4",
+    "same": {
+     "extreme": 45,
+     "max2": 42
+    }
    },
    "44": {
     "guess": "play.good",
     "conf": "high",
-    "where": "FUN_8006fd88: gauge > 500, table 800154e4"
+    "where": "FUN_8006fd88: gauge > 500, table 800154e4",
+    "same": {
+     "max2": 43
+    }
    },
    "45": {
     "guess": "play.mid",
     "conf": "high",
-    "where": "FUN_8006fd88: gauge 251-500, table 80015514 (its 9th entry is effect 157)"
+    "where": "FUN_8006fd88: gauge 251-500, table 80015514 (its 9th entry is effect 157)",
+    "same": {
+     "max2": 44
+    }
    },
    "46": {
     "guess": "play.bad",
     "conf": "high",
-    "where": "FUN_8006fd88: gauge < 251, table 80015538"
+    "where": "FUN_8006fd88: gauge < 251, table 80015538",
+    "same": {
+     "max2": 45
+    }
    },
    "47": {
     "guess": "play.bad",
     "conf": "high",
-    "where": "FUN_8006fd88: gauge < 251, table 80015538"
+    "where": "FUN_8006fd88: gauge < 251, table 80015538",
+    "same": {
+     "extreme": 46,
+     "max2": 47
+    }
    },
    "48": {
     "guess": "play.combo",
     "conf": "high",
-    "where": "FUN_8006fd88: combo reaches another multiple of 100 (over 500)"
+    "where": "FUN_8006fd88: combo reaches another multiple of 100 (over 500)",
+    "same": {
+     "extreme": 47,
+     "max2": 48
+    }
    },
    "49": {
     "guess": "play.bad",
     "conf": "high",
-    "where": "FUN_8006fd88: gauge < 251, table 80015538"
+    "where": "FUN_8006fd88: gauge < 251, table 80015538",
+    "same": {
+     "max2": 49
+    }
    },
    "50": {
     "guess": "play.bad",
     "conf": "high",
-    "where": "FUN_8006fd88: gauge < 251, table 80015538"
+    "where": "FUN_8006fd88: gauge < 251, table 80015538",
+    "same": {
+     "extreme": 48,
+     "max2": 50
+    }
    },
    "51": {
     "guess": "play.good",
     "conf": "high",
-    "where": "FUN_8006fd88: gauge > 500, table 800154e4"
+    "where": "FUN_8006fd88: gauge > 500, table 800154e4",
+    "same": {
+     "extreme": 49,
+     "max2": 51
+    }
    },
    "52": {
     "guess": "play.combo.100",
     "conf": "high",
-    "where": "FUN_8006fd88: combo reaches 100"
+    "where": "FUN_8006fd88: combo reaches 100",
+    "same": {
+     "extreme": 50,
+     "max2": 52
+    }
    },
    "53": {
     "guess": "play.combo.200",
     "conf": "high",
-    "where": "FUN_8006fd88: combo reaches 200"
+    "where": "FUN_8006fd88: combo reaches 200",
+    "same": {
+     "extreme": 51,
+     "max2": 53
+    }
    },
    "54": {
     "guess": "play.combo.300",
     "conf": "high",
-    "where": "FUN_8006fd88: combo reaches 300"
+    "where": "FUN_8006fd88: combo reaches 300",
+    "same": {
+     "extreme": 52,
+     "max2": 54
+    }
    },
    "55": {
     "guess": "play.combo.400",
     "conf": "high",
-    "where": "FUN_8006fd88: combo reaches 400"
+    "where": "FUN_8006fd88: combo reaches 400",
+    "same": {
+     "extreme": 53,
+     "max2": 55
+    }
    },
    "56": {
     "guess": "play.combo.500",
     "conf": "high",
-    "where": "FUN_8006fd88: combo reaches 500"
+    "where": "FUN_8006fd88: combo reaches 500",
+    "same": {
+     "extreme": 54,
+     "max2": 56
+    }
    },
    "57": {
     "guess": "play.good",
     "conf": "high",
-    "where": "FUN_8006fd88: gauge > 500, table 800154e4"
+    "where": "FUN_8006fd88: gauge > 500, table 800154e4",
+    "same": {
+     "extreme": 60,
+     "max2": 57
+    }
    },
    "58": {
     "guess": "play.good",
     "conf": "high",
-    "where": "FUN_8006fd88: gauge > 500, table 800154e4"
+    "where": "FUN_8006fd88: gauge > 500, table 800154e4",
+    "same": {
+     "extreme": 61,
+     "max2": 59
+    }
    },
    "59": {
     "guess": "play.good",
     "conf": "high",
-    "where": "FUN_8006fd88: gauge > 500, table 800154e4"
+    "where": "FUN_8006fd88: gauge > 500, table 800154e4",
+    "same": {
+     "extreme": 62,
+     "max2": 60
+    }
    },
    "60": {
     "guess": "play.mid",
@@ -1708,7 +2476,11 @@
    "61": {
     "guess": "play.bad",
     "conf": "high",
-    "where": "FUN_8006fd88: gauge < 251, table 80015538"
+    "where": "FUN_8006fd88: gauge < 251, table 80015538",
+    "same": {
+     "extreme": 64,
+     "max2": 62
+    }
    },
    "62": {
     "guess": "play.mid",
@@ -1739,7 +2511,11 @@
     "where": "FUN_8006fd88: gauge < 251, table 80015538; also FUN_8008f8dc how-to-play (howtoplay.7)",
     "also": [
      "howtoplay.7"
-    ]
+    ],
+    "same": {
+     "extreme": 67,
+     "max2": 65
+    }
    },
    "67": {
     "guess": "unused",
@@ -1749,12 +2525,18 @@
    "68": {
     "guess": "play.good",
     "conf": "high",
-    "where": "FUN_8006fd88: gauge > 500, table 800154e4"
+    "where": "FUN_8006fd88: gauge > 500, table 800154e4",
+    "same": {
+     "max2": 69
+    }
    },
    "69": {
     "guess": "play.mid",
     "conf": "high",
-    "where": "FUN_8006fd88: gauge 251-500, table 80015514 (its 9th entry is effect 157)"
+    "where": "FUN_8006fd88: gauge 251-500, table 80015514 (its 9th entry is effect 157)",
+    "same": {
+     "max2": 70
+    }
    },
    "70": {
     "guess": "play.mid",
@@ -1762,52 +2544,87 @@
     "where": "FUN_8006fd88: gauge 251-500, table 80015514 (its 9th entry is effect 157); also FUN_8008f8dc how-to-play (howtoplay.3)",
     "also": [
      "howtoplay.3"
-    ]
+    ],
+    "same": {
+     "extreme": 70,
+     "max2": 71
+    }
    },
    "71": {
     "guess": "select.difficulty",
     "conf": "high",
-    "where": "FUN_8002a074: Select Difficulty init"
+    "where": "FUN_8002a074: Select Difficulty init",
+    "same": {
+     "extreme": 72,
+     "max2": 73
+    }
    },
    "72": {
     "guess": "select.difficulty.basic",
     "conf": "high",
-    "where": "FUN_8008f0b0: pick 1 (Light); 75 or 72 by param[0xe]&1"
+    "where": "FUN_8008f0b0: pick 1 (Light); 75 or 72 by param[0xe]&1",
+    "same": {
+     "extreme": 73,
+     "max2": 74
+    }
    },
    "73": {
     "guess": "select.difficulty.expert",
     "conf": "high",
-    "where": "FUN_8008f0b0: pick 3 (Heavy); 77 or 73"
+    "where": "FUN_8008f0b0: pick 3 (Heavy); 77 or 73",
+    "same": {
+     "extreme": 74,
+     "max2": 75
+    }
    },
    "74": {
     "guess": "select.difficulty.difficult",
     "conf": "high",
-    "where": "FUN_8008f0b0: pick 2 (Standard); 76 or 74"
+    "where": "FUN_8008f0b0: pick 2 (Standard); 76 or 74",
+    "same": {
+     "extreme": 75
+    }
    },
    "75": {
     "guess": "select.difficulty.basic",
     "conf": "high",
-    "where": "FUN_8008f0b0: pick 1 (Light); 75 or 72 by param[0xe]&1"
+    "where": "FUN_8008f0b0: pick 1 (Light); 75 or 72 by param[0xe]&1",
+    "same": {
+     "max2": 79
+    }
    },
    "76": {
     "guess": "select.difficulty.difficult",
     "conf": "high",
-    "where": "FUN_8008f0b0: pick 2 (Standard); 76 or 74"
+    "where": "FUN_8008f0b0: pick 2 (Standard); 76 or 74",
+    "same": {
+     "max2": 80
+    }
    },
    "77": {
     "guess": "select.difficulty.expert",
     "conf": "high",
-    "where": "FUN_8008f0b0: pick 3 (Heavy); 77 or 73"
+    "where": "FUN_8008f0b0: pick 3 (Heavy); 77 or 73",
+    "same": {
+     "max2": 81
+    }
    },
    "78": {
     "guess": "howtoplay.4",
     "conf": "high",
-    "where": "FUN_8008f8dc: song time 0x5000"
+    "where": "FUN_8008f8dc: song time 0x5000",
+    "same": {
+     "extreme": 77,
+     "max2": 82
+    }
    },
    "79": {
     "guess": "howtoplay.end",
     "conf": "high",
-    "where": "FUN_800906b4: tutorial step 0x19"
+    "where": "FUN_800906b4: tutorial step 0x19",
+    "same": {
+     "max2": 83
+    }
    },
    "80": {
     "guess": "unused",
@@ -1817,22 +2634,35 @@
    "81": {
     "guess": "unused",
     "conf": "high",
-    "where": "no call site: no constant jal to the clip player and in no resolved table"
+    "where": "no call site: no constant jal to the clip player and in no resolved table",
+    "same": {
+     "extreme": 78
+    }
    },
    "82": {
     "guess": "title",
     "conf": "high",
-    "where": "FUN_80022ca4 frame 6 and FUN_800265e0 frame 1 (= MAX2 161)"
+    "where": "FUN_80022ca4 frame 6 and FUN_800265e0 frame 1 (= MAX2 161)",
+    "same": {
+     "max2": 86
+    }
    },
    "83": {
     "guess": "ending.failed",
     "conf": "medium",
-    "where": "FUN_80028478: scene 0x1b frame 0x28 (= EXTREME 79)"
+    "where": "FUN_80028478: scene 0x1b frame 0x28 (= EXTREME 79)",
+    "same": {
+     "extreme": 79,
+     "max2": 87
+    }
    },
    "84": {
     "guess": "unused",
     "conf": "high",
-    "where": "no call site: no constant jal to the clip player and in no resolved table"
+    "where": "no call site: no constant jal to the clip player and in no resolved table",
+    "same": {
+     "max2": 88
+    }
    },
    "85": {
     "guess": "stage.intro.extra",
@@ -1842,32 +2672,53 @@
    "86": {
     "guess": "unused",
     "conf": "high",
-    "where": "no call site: no constant jal to the clip player and in no resolved table"
+    "where": "no call site: no constant jal to the clip player and in no resolved table",
+    "same": {
+     "max2": 90
+    }
    },
    "87": {
     "guess": "ending",
     "conf": "medium",
-    "where": "FUN_80063edc: scene 0x17 frame 0x10, random of 5 (80014a7c)"
+    "where": "FUN_80063edc: scene 0x17 frame 0x10, random of 5 (80014a7c)",
+    "same": {
+     "extreme": 82,
+     "max2": 91
+    }
    },
    "88": {
     "guess": "ending",
     "conf": "medium",
-    "where": "FUN_80063edc: scene 0x17 frame 0x10, random of 5 (80014a7c)"
+    "where": "FUN_80063edc: scene 0x17 frame 0x10, random of 5 (80014a7c)",
+    "same": {
+     "extreme": 83,
+     "max2": 92
+    }
    },
    "89": {
     "guess": "ending",
     "conf": "medium",
-    "where": "FUN_80063edc: scene 0x17 frame 0x10, random of 5 (80014a7c)"
+    "where": "FUN_80063edc: scene 0x17 frame 0x10, random of 5 (80014a7c)",
+    "same": {
+     "max2": 93
+    }
    },
    "90": {
     "guess": "ending",
     "conf": "medium",
-    "where": "FUN_80063edc: scene 0x17 frame 0x10, random of 5 (80014a7c)"
+    "where": "FUN_80063edc: scene 0x17 frame 0x10, random of 5 (80014a7c)",
+    "same": {
+     "extreme": 84,
+     "max2": 94
+    }
    },
    "91": {
     "guess": "ending",
     "conf": "medium",
-    "where": "FUN_80063edc: scene 0x17 frame 0x10, random of 5 (80014a7c)"
+    "where": "FUN_80063edc: scene 0x17 frame 0x10, random of 5 (80014a7c)",
+    "same": {
+     "max2": 95
+    }
    },
    "92": {
     "guess": "unused",
@@ -1877,22 +2728,34 @@
    "93": {
     "guess": "unused",
     "conf": "high",
-    "where": "no call site: no constant jal to the clip player and in no resolved table"
+    "where": "no call site: no constant jal to the clip player and in no resolved table",
+    "same": {
+     "max2": 97
+    }
    },
    "94": {
     "guess": "howtoplay.2",
     "conf": "high",
-    "where": "FUN_8008f8dc: how-to-play, song time 0x1c00"
+    "where": "FUN_8008f8dc: how-to-play, song time 0x1c00",
+    "same": {
+     "max2": 98
+    }
    },
    "95": {
     "guess": "unused",
     "conf": "high",
-    "where": "no call site: no constant jal to the clip player and in no resolved table"
+    "where": "no call site: no constant jal to the clip player and in no resolved table",
+    "same": {
+     "max2": 99
+    }
    },
    "96": {
     "guess": "unused",
     "conf": "high",
-    "where": "no call site: no constant jal to the clip player and in no resolved table"
+    "where": "no call site: no constant jal to the clip player and in no resolved table",
+    "same": {
+     "max2": 100
+    }
    },
    "97": {
     "guess": "unused",
@@ -1902,27 +2765,46 @@
    "98": {
     "guess": "stage.intro.1",
     "conf": "high",
-    "where": "FUN_80027474: table 80010d60[0]"
+    "where": "FUN_80027474: table 80010d60[0]",
+    "same": {
+     "max2": 102
+    }
    },
    "99": {
     "guess": "stage.intro.2",
     "conf": "high",
-    "where": "FUN_80027474: [1]"
+    "where": "FUN_80027474: [1]",
+    "same": {
+     "extreme": 87,
+     "max2": 103
+    }
    },
    "100": {
     "guess": "stage.intro.3",
     "conf": "high",
-    "where": "FUN_80027474: [2]"
+    "where": "FUN_80027474: [2]",
+    "same": {
+     "extreme": 88,
+     "max2": 104
+    }
    },
    "101": {
     "guess": "stage.intro.4",
     "conf": "high",
-    "where": "FUN_80027474: [3]"
+    "where": "FUN_80027474: [3]",
+    "same": {
+     "extreme": 89,
+     "max2": 105
+    }
    },
    "102": {
     "guess": "stage.intro.final",
     "conf": "high",
-    "where": "FUN_80027474: [4] final stage"
+    "where": "FUN_80027474: [4] final stage",
+    "same": {
+     "extreme": 90,
+     "max2": 107
+    }
    },
    "103": {
     "guess": "unused",
@@ -1932,7 +2814,11 @@
    "104": {
     "guess": "stage.failed",
     "conf": "high",
-    "where": "FUN_80027e64: failed, random of 9"
+    "where": "FUN_80027e64: failed, random of 9",
+    "same": {
+     "extreme": 94,
+     "max2": 110
+    }
    },
    "105": {
     "guess": "stage.failed",
@@ -1952,17 +2838,27 @@
    "108": {
     "guess": "stage.failed",
     "conf": "high",
-    "where": "FUN_80027e64: failed, random of 9"
+    "where": "FUN_80027e64: failed, random of 9",
+    "same": {
+     "max2": 114
+    }
    },
    "109": {
     "guess": "stage.failed",
     "conf": "high",
-    "where": "FUN_80027e64: failed, random of 9"
+    "where": "FUN_80027e64: failed, random of 9",
+    "same": {
+     "extreme": 97
+    }
    },
    "110": {
     "guess": "stage.failed",
     "conf": "high",
-    "where": "FUN_80027e64: failed, random of 9"
+    "where": "FUN_80027e64: failed, random of 9",
+    "same": {
+     "extreme": 98,
+     "max2": 115
+    }
    },
    "111": {
     "guess": "stage.failed",
@@ -1971,12 +2867,19 @@
     "also": [
      "howtoplay.5",
      "howtoplay.6"
-    ]
+    ],
+    "same": {
+     "extreme": 100
+    }
    },
    "112": {
     "guess": "stage.failed",
     "conf": "high",
-    "where": "FUN_80027e64: failed, random of 9"
+    "where": "FUN_80027e64: failed, random of 9",
+    "same": {
+     "extreme": 101,
+     "max2": 117
+    }
    },
    "113": {
     "guess": "memcard.access",
@@ -1986,17 +2889,29 @@
    "114": {
     "guess": "memcard.donttouch",
     "conf": "medium",
-    "where": "FUN_8005b81c: scene 0x16 step 0x13"
+    "where": "FUN_8005b81c: scene 0x16 step 0x13",
+    "same": {
+     "extreme": 103,
+     "max2": 120
+    }
    },
    "115": {
     "guess": "memcard.ok",
     "conf": "medium",
-    "where": "FUN_8005b81c: scene 0x19 step 0x15"
+    "where": "FUN_8005b81c: scene 0x19 step 0x15",
+    "same": {
+     "extreme": 104,
+     "max2": 121
+    }
    },
    "116": {
     "guess": "memcard.pullout",
     "conf": "medium",
-    "where": "FUN_8005b81c: scene 0x1a frame 2"
+    "where": "FUN_8005b81c: scene 0x1a frame 2",
+    "same": {
+     "extreme": 105,
+     "max2": 122
+    }
    },
    "117": {
     "guess": "unused",
@@ -2006,7 +2921,11 @@
    "118": {
     "guess": "unused",
     "conf": "high",
-    "where": "no call site: no constant jal to the clip player and in no resolved table"
+    "where": "no call site: no constant jal to the clip player and in no resolved table",
+    "same": {
+     "extreme": 108,
+     "max2": 125
+    }
    },
    "119": {
     "guess": "unused",
@@ -2021,12 +2940,19 @@
    "121": {
     "guess": "unused",
     "conf": "high",
-    "where": "no call site: no constant jal to the clip player and in no resolved table"
+    "where": "no call site: no constant jal to the clip player and in no resolved table",
+    "same": {
+     "extreme": 111,
+     "max2": 126
+    }
    },
    "122": {
     "guess": "select.music",
     "conf": "high",
-    "where": "FUN_8002a274: Select Music init"
+    "where": "FUN_8002a274: Select Music init",
+    "same": {
+     "extreme": 112
+    }
    },
    "123": {
     "guess": "unused",
@@ -2041,7 +2967,10 @@
    "125": {
     "guess": "unused",
     "conf": "high",
-    "where": "no call site: no constant jal to the clip player and in no resolved table"
+    "where": "no call site: no constant jal to the clip player and in no resolved table",
+    "same": {
+     "max2": 130
+    }
    },
    "126": {
     "guess": "unused",
@@ -2051,17 +2980,29 @@
    "127": {
     "guess": "play.start",
     "conf": "high",
-    "where": "FUN_80027af8: stage frame 2, random of 3"
+    "where": "FUN_80027af8: stage frame 2, random of 3",
+    "same": {
+     "extreme": 114,
+     "max2": 131
+    }
    },
    "128": {
     "guess": "play.ready",
     "conf": "high",
-    "where": "FUN_8006fd88: before the first steps (= MAX2 132)"
+    "where": "FUN_8006fd88: before the first steps (= MAX2 132)",
+    "same": {
+     "extreme": 115,
+     "max2": 132
+    }
    },
    "129": {
     "guess": "play.start",
     "conf": "high",
-    "where": "FUN_80027af8: stage frame 2, random of 3"
+    "where": "FUN_80027af8: stage frame 2, random of 3",
+    "same": {
+     "extreme": 116,
+     "max2": 133
+    }
    },
    "130": {
     "guess": "play.start",
@@ -2097,27 +3038,45 @@
    "135": {
     "guess": "result.grade.aaa",
     "conf": "high",
-    "where": "FUN_800615b4: grade 1"
+    "where": "FUN_800615b4: grade 1",
+    "same": {
+     "extreme": 125,
+     "max2": 139
+    }
    },
    "136": {
     "guess": "result.fullcombo",
     "conf": "high",
-    "where": "FUN_800615b4: full combo, also at the final stage"
+    "where": "FUN_800615b4: full combo, also at the final stage",
+    "same": {
+     "max2": 141
+    }
    },
    "137": {
     "guess": "result.extra.encore",
     "conf": "high",
-    "where": "FUN_800615b4: Extra Stage result with another stage earned"
+    "where": "FUN_800615b4: Extra Stage result with another stage earned",
+    "same": {
+     "extreme": 129,
+     "max2": 142
+    }
    },
    "138": {
     "guess": "result.grade.abc",
     "conf": "high",
-    "where": "FUN_800615b4: grade 3-5, random of 3 (80014594)"
+    "where": "FUN_800615b4: grade 3-5, random of 3 (80014594)",
+    "same": {
+     "extreme": 131,
+     "max2": 144
+    }
    },
    "139": {
     "guess": "result.grade.abc",
     "conf": "high",
-    "where": "FUN_800615b4: grade 3-5, random of 3 (80014594)"
+    "where": "FUN_800615b4: grade 3-5, random of 3 (80014594)",
+    "same": {
+     "max2": 145
+    }
    },
    "140": {
     "guess": "result.grade.abc",
@@ -2133,7 +3092,10 @@
     "guess": "nameentry.ranked.top5",
     "conf": "high",
     "where": "FUN_80088748: rank 4-5",
-    "flag": "test note"
+    "flag": "test note",
+    "same": {
+     "max2": 148
+    }
    },
    "143": {
     "guess": "nameentry.ranked",
@@ -2157,7 +3119,11 @@
     "also": [
      "nameentry.ranked"
     ],
-    "flag": "test note"
+    "flag": "test note",
+    "same": {
+     "extreme": 137,
+     "max2": 150
+    }
    },
    "147": {
     "guess": "select.style",
@@ -2167,12 +3133,19 @@
    "148": {
     "guess": "select.style.join",
     "conf": "medium",
-    "where": "FUN_800854c0: table 80015968 [29(unused idx 0),148,149] by side"
+    "where": "FUN_800854c0: table 80015968 [29(unused idx 0),148,149] by side",
+    "same": {
+     "extreme": 139,
+     "max2": 152
+    }
    },
    "149": {
     "guess": "select.style.join",
     "conf": "medium",
-    "where": "FUN_800854c0: table 80015968 [29(unused idx 0),148,149] by side"
+    "where": "FUN_800854c0: table 80015968 [29(unused idx 0),148,149] by side",
+    "same": {
+     "extreme": 140
+    }
    },
    "150": {
     "guess": "select.style.single",
@@ -2182,22 +3155,36 @@
    "151": {
     "guess": "select.style.versus",
     "conf": "high",
-    "where": "FUN_800854c0: decided, style 5"
+    "where": "FUN_800854c0: decided, style 5",
+    "same": {
+     "extreme": 142
+    }
    },
    "152": {
     "guess": "select.style.double",
     "conf": "high",
-    "where": "FUN_800854c0: decided, style 2"
+    "where": "FUN_800854c0: decided, style 2",
+    "same": {
+     "extreme": 143,
+     "max2": 156
+    }
    },
    "153": {
     "guess": "select.style.hint",
     "conf": "medium",
-    "where": "FUN_800854c0: jal at 0x800855f0 (frame 0x43 hint, = EXTREME 144)"
+    "where": "FUN_800854c0: jal at 0x800855f0 (frame 0x43 hint, = EXTREME 144)",
+    "same": {
+     "extreme": 144,
+     "max2": 157
+    }
    },
    "154": {
     "guess": "sfx.timer",
     "conf": "high",
-    "where": "FUN_80074964: countdown timer at 6 (EXTREME/MAX2 use effect 147/158 there); an effect, not a voice"
+    "where": "FUN_80074964: countdown timer at 6 (EXTREME/MAX2 use effect 147/158 there); an effect, not a voice",
+    "same": {
+     "extreme": 146
+    }
    }
   },
   "dr": {
@@ -3384,7 +4371,10 @@
    "82": {
     "guess": "title",
     "conf": "high",
-    "where": "title call, 18 kHz clip: FUN_8001fa50 title frame 6 and FUN_8002311c scene 0x22 frame 1 -> FUN_800a5494(0x52); MAME title"
+    "where": "title call, 18 kHz clip: FUN_8001fa50 title frame 6 and FUN_8002311c scene 0x22 frame 1 -> FUN_800a5494(0x52); MAME title",
+    "same": {
+     "3rdplus": 131
+    }
    }
   },
   "4thplus": {
