@@ -8,8 +8,8 @@ their name in the role table (it never replaces the owner's labels).
 
 It also writes the hosted version, a folder for a web server (Source/voicesurvey/site/): the same
 page behind a passphrase, where friends press "Send my review" instead of exporting, and an admin
-page (a second passphrase) with the votes and who helped. tools/voicesurvey-server.mjs serves it;
-the folder's README.txt says how to put it behind nginx.
+page (a second passphrase) with the votes and who helped. tools/voicesurvey-server.mjs serves it,
+and tools/voicesurvey-setup.sh (shipped as setup.sh) installs it behind nginx; see the README.txt.
 
 The page holds Konami's recordings, so it is written to Source/ (git-ignored), never to the repo.
 The templates (tools/voicesurvey.html, tools/voicesurvey-admin.html) have no game data.
@@ -106,33 +106,6 @@ def build(out, kbps=48, site=None):
 
 
 SITE_FILES = {
-    "nginx.conf": """# Put this inside the server { ... } block for your domain (the one with HTTPS), then
-#   sudo nginx -t && sudo systemctl reload nginx
-# The survey is then at https://YOUR-DOMAIN/voice/ and the admin page at https://YOUR-DOMAIN/voice/admin
-location = /voice { return 301 /voice/; }
-location /voice/ {
-    proxy_pass http://127.0.0.1:5742/;
-    proxy_set_header Host $host;
-    proxy_set_header X-Real-IP $remote_addr;
-    proxy_set_header X-Forwarded-Proto $scheme;
-    client_max_body_size 4m;
-}
-""",
-    "voice-survey.service": """# systemd unit: sudo cp voice-survey.service /etc/systemd/system/ && sudo systemctl enable --now voice-survey
-[Unit]
-Description=DDRShine voice survey
-After=network.target
-
-[Service]
-WorkingDirectory=/srv/voice-survey
-ExecStart=/usr/bin/env node /srv/voice-survey/server.mjs
-Environment=PORT=5742
-User=www-data
-Restart=on-failure
-
-[Install]
-WantedBy=multi-user.target
-""",
     "README.txt": """DDRShine voice survey, hosted
 =============================
 
@@ -141,34 +114,39 @@ Friends open https://YOUR-DOMAIN/voice/, type the survey passphrase, review clip
 https://YOUR-DOMAIN/voice/admin with the admin passphrase to see the votes and who helped, and
 "Download all reviews" gives one file for:  python tools/announcer.py merge-review FILE
 
-Needs Node 18 or newer on the server (node --version). No npm install: there are no dependencies.
+Setting it up (Linux with systemd; Debian, Ubuntu, Fedora or RHEL-like)
+-----------------------------------------------------------------------
+1. Upload this whole folder to the server, e.g.:
+     scp -r site you@server:voice-survey-upload
 
-1. Copy this whole folder to the server, e.g. to /srv/voice-survey:
-     scp -r site/* you@server:/tmp/voice-survey/ && ssh you@server
-     sudo mkdir -p /srv/voice-survey && sudo cp -r /tmp/voice-survey/* /srv/voice-survey/
+2. Run the setup script from that folder, with your passphrases and your site's domain:
+     cd voice-survey-upload
+     sudo SURVEY_PASS='the one you give friends' ADMIN_PASS='the one only you know' \\
+          DOMAIN=example.com bash setup.sh
+   (Or put them in the settings block at the top of setup.sh and run  sudo bash setup.sh.)
 
-2. Set the two passphrases (they must differ; leave the phrase out to get a made-up one):
-     cd /srv/voice-survey
-     sudo node server.mjs passphrase survey "the one you give friends"
-     sudo node server.mjs passphrase admin  "the one only you know"
-   Then let the service user own the folder (it writes reviews/ and reads config.json):
-     sudo chown -R www-data:www-data /srv/voice-survey && sudo chmod 600 /srv/voice-survey/config.json
+It installs nginx and Node.js 18+ if they're missing, copies the site to /srv/voice-survey, sets
+the passphrases, runs the server as a systemd service (voice-survey) and adds the /voice/ location
+to the nginx server block for DOMAIN (backing that file up to /var/backups/voice-survey first, and
+putting it back if nginx rejects the result). It then checks the survey answers through nginx.
+Leave DOMAIN out to skip the nginx edit: it prints the one include line to add yourself.
 
-3. Run it as a service (edit the paths or User= in the file first if yours differ):
-     sudo cp voice-survey.service /etc/systemd/system/
-     sudo systemctl daemon-reload && sudo systemctl enable --now voice-survey
-     systemctl status voice-survey        # should say "voice survey on http://127.0.0.1:5742/"
-   (With pm2 instead: pm2 start server.mjs --name voice-survey && pm2 save)
+Run it again any time: after uploading a rebuilt site, to change a passphrase, or to repair
+things. It only changes what differs, and never touches reviews/ (everyone's sends) or, unless a
+passphrase changed, config.json.
 
-4. Add nginx.conf's location blocks to your site's server { } block, then:
-     sudo nginx -t && sudo systemctl reload nginx
+The site should be on HTTPS (the passphrases are typed into it). If it isn't yet:
+     sudo certbot --nginx -d example.com
 
-Updating the page later: rebuild with  python tools/voicesurvey.py  and copy index.html, admin.html,
-survey.json and audio/ over the old ones, then  sudo systemctl restart voice-survey. Leave
-config.json and reviews/ alone: they hold the passphrases and everyone's reviews.
+Other settings at the top of setup.sh: URL_PATH (/voice), INSTALL_DIR (/srv/voice-survey),
+PORT (5742), SERVICE, SERVICE_USER.
 
-Back up reviews/ now and then. Change a passphrase the same way as step 2. To sign everybody out,
-delete the "secret" line from config.json and restart the service.
+Day to day
+----------
+Logs:         journalctl -u voice-survey -f
+Back up:      /srv/voice-survey/reviews/
+Sign everyone out: delete the "secret" line from /srv/voice-survey/config.json, then
+              sudo systemctl restart voice-survey
 """,
 }
 
@@ -180,6 +158,11 @@ def write_site(site, page, payload, files):
     shutil.copyfile(page, os.path.join(site, "index.html"))
     shutil.copyfile(os.path.join(HERE, "voicesurvey-admin.html"), os.path.join(site, "admin.html"))
     shutil.copyfile(os.path.join(HERE, "voicesurvey-server.mjs"), os.path.join(site, "server.mjs"))
+    sh = open(os.path.join(HERE, "voicesurvey-setup.sh"), encoding="utf-8").read().replace("\r\n", "\n")
+    open(os.path.join(site, "setup.sh"), "w", encoding="utf-8", newline="\n").write(sh)   # LF, whatever git did
+    for old in ("nginx.conf", "voice-survey.service"):       # setup.sh writes these now
+        if os.path.exists(os.path.join(site, old)):
+            os.remove(os.path.join(site, old))
     json.dump(payload, open(os.path.join(site, "survey.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     keep = {h + ".mp3" for h in files}
     for f in os.listdir(os.path.join(site, "audio")):

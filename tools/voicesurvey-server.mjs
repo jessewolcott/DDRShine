@@ -5,7 +5,9 @@
 //
 //   node server.mjs passphrase survey ["the phrase"]   set the friends' passphrase (made up if left out)
 //   node server.mjs passphrase admin  ["the phrase"]   set the admin passphrase (must differ)
+//   node server.mjs check survey|admin ["the phrase"]  exit 0 if that's the phrase set
 //   node server.mjs                                    serve on 127.0.0.1:5742 (PORT, HOST to change)
+// The phrase can come from the VS_PASSPHRASE environment variable instead (setup.sh does that).
 //
 // Reviews are kept one file per reviewer (by a random token their browser keeps) in reviews/; a
 // resubmission replaces that reviewer's previous one. Put nginx in front: see nginx.conf.
@@ -33,12 +35,18 @@ const checkPhrase = (p, stored) => {
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 };
 
+// `check survey|admin`: exit 0 if the phrase (argument or VS_PASSPHRASE) is the one set (for setup.sh)
+if (process.argv[2] === "check") {
+  const phrase = process.argv.slice(4).join(" ").trim() || process.env.VS_PASSPHRASE || "";
+  process.exit(checkPhrase(phrase, loadConfig()[process.argv[3]]) ? 0 : 1);
+}
 if (process.argv[2] === "passphrase") {
   const who = process.argv[3];
   if (!["survey", "admin"].includes(who)) { console.error("usage: node server.mjs passphrase survey|admin [phrase]"); process.exit(1); }
   const words = ["amber", "arrow", "bass", "beat", "combo", "dance", "disco", "echo", "flare", "freeze", "groove", "jump",
     "laser", "neon", "panel", "pulse", "rave", "rhythm", "shine", "spin", "step", "strobe", "tempo", "turbo", "vinyl", "wave"];
-  const phrase = process.argv.slice(4).join(" ").trim() ||
+  const fromEnv = !process.argv[4] && !!process.env.VS_PASSPHRASE;      // setup.sh passes it this way (not in ps)
+  const phrase = process.argv.slice(4).join(" ").trim() || (process.env.VS_PASSPHRASE || "").trim() ||
     Array.from({ length: 4 }, () => words[crypto.randomInt(words.length)]).join("-");
   if (phrase.length < 8) { console.error("Use at least 8 characters."); process.exit(1); }
   const cfg = loadConfig();
@@ -48,7 +56,7 @@ if (process.argv[2] === "passphrase") {
   cfg[who] = hashPhrase(phrase);
   cfg.secret ||= crypto.randomBytes(32).toString("hex");
   fs.writeFileSync(CONFIG, JSON.stringify(cfg, null, 1), { mode: 0o600 });
-  console.log(`${who} passphrase set: ${phrase}`);
+  console.log(fromEnv ? `${who} passphrase set` : `${who} passphrase set: ${phrase}`);
   if (changed) console.log("People already signed in stay signed in; delete `secret` from config.json and restart to sign everyone out.");
   process.exit(0);
 }

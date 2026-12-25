@@ -274,7 +274,12 @@ changed. The page holds Konami's recordings, so it stays in `Source/` (git-ignor
 `tools/voicesurvey.html` and the builder have no game data.
 
 The builder also writes the hosted version, `Source/voicesurvey/site/`, for a web server behind
-nginx (its `README.txt` has the steps; `nginx.conf` and `voice-survey.service` are ready to copy).
+nginx. Its `setup.sh` (from `tools/voicesurvey-setup.sh`; passphrases and domain as variables)
+installs it and is safe to re-run: it installs nginx and Node 18+ if missing (NodeSource when the
+distro's is too old), copies the site to `/srv/voice-survey` without touching `config.json` or
+`reviews/`, sets a passphrase only when it changed, writes a hardened systemd unit, adds an
+`include` of its nginx snippet to the server block for `DOMAIN` (backed up to
+`/var/backups/voice-survey`, and put back if `nginx -t` fails), then checks the page through nginx.
 `server.mjs` (from `tools/voicesurvey-server.mjs`, Node 18+, no dependencies) asks for a passphrase
 before serving the page (`node server.mjs passphrase survey|admin [phrase]`, stored as scrypt
 hashes in `config.json`, 30-day signed cookies, 8 wrong tries per address per 15 minutes). Served
