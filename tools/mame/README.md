@@ -84,3 +84,8 @@ To play interactively, drop `-nothrottle`, `-sound none` and the script.
   screen shows "EXTREME PRO", and FAST/SLOW indicators appear in the demo.
 - Not yet checked: sound (MAME flags DDR Extreme's sound as imperfect) and
   gameplay with coins inserted.
+
+Since then (December 2026): songs are played through to the result screen by
+`play.lua`, and sound is checked from `test --wav` recordings (`play.wav`): three
+announcer swaps (MAX2, 3rd PLUS, DCT) were matched against the clips they should play,
+at the right speed (`docs/sound.md`).

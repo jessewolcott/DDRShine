@@ -444,6 +444,9 @@ function renderRun() {
 
 // ------------------------------------------------------------------ job drawer
 $("#btn-log").onclick = () => $("#drawer").classList.toggle("open");
+// keep the page clear of the drawer, open or closed: the body's bottom padding follows its height
+new ResizeObserver(([e]) => document.body.style.setProperty("--drawer-h", Math.ceil(e.borderBoxSize[0].blockSize) + "px"))
+  .observe($("#drawer"));
 $("#btn-stop").onclick = () => post("/api/jobs/stop");
 function showJob(j) {
   const dot = $("#job-dot");
@@ -715,7 +718,7 @@ async function drawMatrix() {
     return null;
   };
   let names = Object.keys(rows).sort((a, b) => (NOROLE(a) - NOROLE(b)) || a.localeCompare(b));
-  if (!showUnused) names = names.filter(r => !NOROLE(r));
+  if (!showUnused && !flaggedOnly) names = names.filter(r => !NOROLE(r));
   names = names.filter(r => {
     const cs = mixes.flatMap(m => (rows[r][m] || []).map(x => x.c));
     if (!cs.length) return false;
@@ -739,6 +742,11 @@ async function drawMatrix() {
       (NOROLE(r) ? "" : `<button class="ap" title="${esc(apTip)}">&#10003;</button>`) +
       `<button class="fl" title="${esc(c.flag ? "Flagged" + (note ? ": " + note : "") + " — click to clear" : "Flag to check")}">&#9873;</button></span>`;
   };
+  const allButton = (r) => {
+    if (NOROLE(r)) return "";
+    const st = approvalState(r, rows, mixes);
+    return `<button class="apall ${st}" title="${st === "ok" ? "Withdraw the approvals in this row" : "Approve every clip shown in this row (flagged clips are skipped)"}">${st === "ok" ? "&#10003; all" : "approve all"}</button>`;
+  };
   const cell = (r, m) => {
     const list = rows[r][m] || [];
     if (list.length) return list.map(x => clipHtml(r, m, x)).join("");
@@ -747,10 +755,25 @@ async function drawMatrix() {
     return fb ? `<span class="none" title="No clip: uses ${esc(fb)}">&#8593;</span>`
               : `<span class="none keep" title="No clip: keeps EXTREME's">&middot;</span>`;
   };
+  const setOk = async (role, on, clips) => {
+    const res = await post("/api/voice/approve", { role, on, clips });
+    for (const [m, bySlot] of Object.entries(res))
+      for (const [slot, ok] of Object.entries(bySlot)) {
+        const c = all[m].find(x => x.slot === +slot);
+        if (Object.keys(ok).length) c.ok = ok; else delete c.ok;
+      }
+    drawMatrix();
+  };
   const t = $("#vm-table");
   t.innerHTML = `<thead><tr><th>Role</th>${mixes.map(m => `<th title="${esc(NAMES[m] || m)}">${esc(SHORT[m] || m)}</th>`).join("")}</tr></thead><tbody>` +
-    names.map(r => `<tr class="ap-${approvalState(r, rows, mixes)}"><td class="role">${esc(r)}</td>${mixes.map(m => `<td>${cell(r, m)}</td>`).join("")}</tr>`).join("") + "</tbody>";
+    names.map(r => `<tr class="ap-${approvalState(r, rows, mixes)}" data-role="${esc(r)}"><td class="role">${esc(r)}${allButton(r)}</td>${mixes.map(m => `<td>${cell(r, m)}</td>`).join("")}</tr>`).join("") + "</tbody>";
   t.style.setProperty("--th-top", $(".top").offsetHeight + "px");
+  $$("button.apall", t).forEach(b => b.onclick = async () => {
+    const role = b.closest("tr").dataset.role, on = approvalState(role, rows, mixes) !== "ok";
+    const clips = mixes.flatMap(m => (rows[role][m] || []).filter(x => !(on && x.c.flag)).map(x => [m, x.c.slot]));
+    if (!clips.length) return;
+    try { await setOk(role, on, clips); } catch (err) { toast(err.message, true); }
+  });
   $$(".clip", t).forEach(el => {
     const m = el.dataset.mix, c = all[m].find(x => x.slot === +el.dataset.slot);
     $(".play", el).onclick = () => playClip(c.wav, el);
@@ -759,17 +782,15 @@ async function drawMatrix() {
       const role = el.dataset.role, on = !isOk(c, role);
       if (on && c.flag && !confirm(`${NAMES[m] || m} ${c.slot} is flagged. Approve it as ${role} anyway?`)) return;
       try {
-        const e = await post("/api/voice/approve", { mix: m, slot: c.slot, role, on });
-        if (e.ok) c.ok = e.ok; else delete c.ok;
-        drawMatrix();
+        await setOk(role, on, [[m, c.slot]]);
       } catch (err) { toast(err.message, true); }
     };
     $(".fl", el).onclick = async () => {
       let flag = !c.flag, note = "";
-      if (flag) { note = prompt(`Flag ${NAMES[m] || m} ${c.slot}: note (optional)`, ""); if (note === null) return; }
+      if (flag) { note = prompt(`Flag ${NAMES[m] || m} ${c.slot}: it leaves its role until the flag is cleared. Note (optional)`, ""); if (note === null) return; }
       try {
         const e = await post("/api/voice/flag", { mix: m, slot: c.slot, flag, note });
-        if ("flag" in e) c.flag = e.flag; else delete c.flag;
+        for (const k of ["flag", "role", "was_role", "ok"]) if (k in e) c[k] = e[k]; else delete c[k];
         drawMatrix();
       } catch (err) { toast(err.message, true); }
     };

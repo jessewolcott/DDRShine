@@ -4,8 +4,8 @@
   --r: 10px; --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
 }
 * { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; }
-body { background: var(--bg); color: var(--text); font: 14px/1.45 "Segoe UI", system-ui, sans-serif; padding-bottom: 44px; }
+html, body { margin: 0; } html { height: 100%; } body { min-height: 100%; }
+body { background: var(--bg); color: var(--text); font: 14px/1.45 "Segoe UI", system-ui, sans-serif; padding-bottom: calc(var(--drawer-h, 45px) + 24px); }
 button, input, select { font: inherit; color: inherit; }
 h2 { font-size: 15px; margin: 0 0 12px; letter-spacing: .02em; }
 h2.sub { margin: 26px 0 10px; }
@@ -75,7 +75,7 @@ input:focus, select:focus { outline: 2px solid var(--cyan); outline-offset: -1px
   color: var(--muted); font-size: 12px; }
 
 .detail { position: sticky; top: 70px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r);
-  padding: 14px; max-height: calc(100vh - 140px); overflow: auto; }
+  padding: 14px; max-height: calc(100vh - 86px - var(--drawer-h, 45px)); overflow: auto; }
 .detail.empty { display: grid; place-items: center; color: var(--muted); min-height: 200px; }
 .detail .banner { width: 100%; image-rendering: pixelated; border-radius: 6px; display: block; }
 .detail h3 { margin: 10px 0 2px; font-size: 17px; }
@@ -213,7 +213,7 @@ table.matrix th { position: sticky; top: var(--th-top, 52px); background: var(--
   text-align: left; padding: 4px 3px; border-bottom: 1px solid var(--line); white-space: nowrap; z-index: 2; cursor: help; }
 table.matrix td { padding: 2px 3px; border-bottom: 1px solid var(--line); vertical-align: top; }
 table.matrix tbody tr:hover td { background: var(--panel); }
-table.matrix td.role { font-family: var(--mono); font-size: 12px; max-width: 12em; overflow-wrap: anywhere; padding-top: 5px; }
+table.matrix td.role { font-family: var(--mono); font-size: 12px; white-space: nowrap; padding: 5px 12px 4px 2px; }
 table.matrix tr.ap-ok td.role { color: var(--lime); }
 table.matrix .clip { display: inline-flex; align-items: center; margin: 1px 2px 1px 0; border-radius: 6px; }
 table.matrix .clip button.play { width: auto; height: 22px; padding: 0 4px; font-size: 11px; font-family: var(--mono); white-space: nowrap; color: var(--text); }
@@ -230,3 +230,7 @@ table.matrix .clip .ap:hover { color: var(--lime); }
 table.matrix .clip.ok .ap { color: var(--lime); }
 table.matrix .clip.ok button.play { border-color: var(--lime); }
 table.matrix tr.ap-part td.role { color: var(--cyan); }
+table.matrix .apall { display: block; white-space: nowrap; margin-top: 3px; font-size: 10.5px; padding: 0 7px; border-radius: 9px; border: 1px solid var(--line);
+  background: var(--panel2); color: var(--muted); cursor: pointer; font-family: inherit; }
+table.matrix .apall:hover { border-color: var(--lime); color: var(--text); }
+table.matrix .apall.ok { background: var(--lime); color: #111; border-color: transparent; }

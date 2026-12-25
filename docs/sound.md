@@ -206,7 +206,7 @@ dumps show the MAX2 data uploaded in those scenes, and the recording (`swap1/pla
 So the bank is self-describing: any clip of any size can go in any slot as long as the count, the
 resident budget and the window hold. Nothing in the program needed a change.
 
-### Built: `--announcer` (December 2026, in progress)
+### Built: `--announcer` (December 2026)
 
 `tools/announcer.py` and `spubank.write()`: the bank is rebuilt with the engine's 151 slots and
 parameters, each voice slot taking a source clip of the same role (`tools/mixes/announcer_roles.json`;
@@ -214,9 +214,11 @@ a missing role falls back to its parent, then to the engine's own clip), or the 
 names (the app's Voice tab, `Source/voicepacks/*.json`). The build writes it before the file layout
 and keeps its sectors from new files; a smaller bank frees the rest of the stock extent. `pack()` of
 the parsed stock banks is byte-identical for EXTREME, MAX2 and MAX (5th and 4th PLUS pack
-differently; they aren't sources yet). The role table is being filled from the decompiles (MAX2 and
-MAX decompiled the same way as EXTREME, `Source/agents/announcer/`) and by ear in the Voice tab.
-Not yet tested in MAME with a full table.
+differently; their clips come in through `voice_newer.py`, below). The role table comes from the
+decompiles (`Source/agents/announcer/`, `Source/agents/voice/`) and is being checked by ear in the
+Voice tab. *Observed* in MAME builds of EXTREME with a full table: `--announcer max2` (title and
+caution lines), `3rdplus` (title, caution, Select Music) and `dct` (Select Music), each at its
+original speed in the right scene. The other sources haven't been run.
 
 ### Announcer sources: every mix (December 2026)
 
@@ -256,7 +258,9 @@ The early engine (Disney's Rave, DCT, TKD) speaks only in menus, how-to-play, st
 results, so a swap from it keeps EXTREME's voice for gameplay comments and most result lines; a voice
 pack can fill those from another mix. The Voice tab's Matrix shows every role across the mixes, with
 an approval per clip: "this mix's sound fits this role", stored on the clip as `ok: {role: date}`, so it
-lapses by itself if the clip is later given another role.
+lapses by itself if the clip is later given another role ("approve all" does a role's whole row). Flagging a
+clip takes it off its role (role `unknown`, so a swap no longer uses it; the old role is kept in
+`was_role` and put back when the flag is cleared).
 
 ### Fitting a bank into an engine
 
@@ -270,10 +274,15 @@ lapses by itself if the clip is later given another role.
 
 Source compatibility into EXTREME: MAX2 and MAX voices are the same driver and format (same
 parameter layout, identical shared effects), so their clips drop in with EXTREME's parameters
-(but **not the same rate**: MAX2 and MAX play their banks at 22,050 Hz, *observed* in MAME, r 0.85 and 0.82 for their title calls; EXTREME at 16,000 Hz. The program plays every clip at its own rate, so a moved clip must be resampled, or it plays at 73 % speed: `spubank.convert()` decodes, resamples and re-encodes, 41–51 dB SNR on a re-encode round trip; *observed* at the right speed in MAME afterwards). 5th and 4th PLUS clips are the same ADPCM but from an older driver;
-their rate isn't checked and their bank doesn't mark voice vs effect.
+(but **not the same rate**: MAX2 and MAX play their banks at 22,050 Hz, *observed* in MAME, r 0.85 and 0.82 for their title calls; EXTREME at 16,000 Hz. The program plays every clip at its own rate, so a moved clip must be resampled, or it plays at 73 % speed: `spubank.convert()` decodes, resamples and re-encodes, 41–51 dB SNR on a re-encode round trip; *observed* at the right speed in MAME afterwards). Every other source is
+read as PCM at its own rate (the table above) and goes through the same resample and re-encode.
 
-## Proposal
+## Proposal (December 2026; status)
+
+Status: `--menu-music` and `--announcer` are built (above, and [builder.md](builder.md#build-options));
+`--announcer` takes any of the 13 voice sources, not only the five newer engines named below.
+`--sfx` is not built: EXTREME, MAX2 and MAX share their effects, so it matters only for 5th/4th PLUS.
+The rest of this section is the original design.
 
 Three build options, one per sound layer, plus a theme default:
 
@@ -320,10 +329,11 @@ Risks:
 
 Open questions:
 
-- The role of every voice clip in each engine (needs listening or a full call-site map). The
-  MAME timeline covers only one play path.
-- Whether 5th/4th PLUS clips are also 16 kHz, and whether their effects behave under EXTREME's
-  ADSR/volume parameters.
+- The role of every voice clip in each engine: mapped from the call sites for all 13 mixes, being
+  checked by ear (Voice tab approvals). Clips no code path plays (76 in 3rd PLUS, 66 in EuroMIX 2,
+  35 in DCT) are still unknown.
+- Whether 5th/4th PLUS effects behave under EXTREME's ADSR/volume parameters (their voices are
+  22,050 Hz, measured, and are resampled).
 - How menu tracks loop, and whether a longer or shorter source loop sounds right on screens whose
   animation is timed to the engine's own track.
 - What `p[2]`, `p[3]`, `p[4]` do in the driver, and whether EXTREME's voice ADSR (`ff80e0df`) suits

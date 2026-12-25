@@ -15,6 +15,10 @@ takes a pack file as well as a mix id.
 
 Labels: the table also holds what each clip says ("says") and who placed it ("by": "ear" for a
 label made by listening in the Voice tab, which wins over the decompile-derived guesses).
+Checks from the Voice tab's Matrix live on the clip too: "ok": {role: date} approves the clip for a
+role (lapses when the clip gets another role), and "flag" (with an optional note) takes the clip off
+its role (role "unknown", the old one kept in "was_role") until the flag is cleared, so a swap never
+uses a flagged clip. "same" links a clip to the identical recording in another mix (twins).
 
 Usage:
     python tools/announcer.py roles                      # role x clip count per mix
@@ -25,7 +29,7 @@ JSON for the app (tools/appdata.py style, one object on stdout):
     python tools/announcer.py json-label MIX SLOT ROLE SAYS
     python tools/announcer.py json-fill MIX              # a pack filled by role from MIX
     python tools/announcer.py json-flag MIX SLOT 1|0 [NOTE]   # flag a clip for checking (Matrix)
-    python tools/announcer.py json-approve MIX SLOT ROLE 1|0  # approve a clip for a role (Matrix)
+    python tools/announcer.py json-approve ROLE 1|0 MIX:SLOT... # approve clips for a role (Matrix)
     python tools/announcer.py json-mixes                 # mixes with a voice source / a role table
     python tools/announcer.py merge-guesses MIX ROLES.json    # code-derived roles in as guesses
     python tools/announcer.py twins A B [--link]         # same recordings in two mixes (and link them)
@@ -221,27 +225,33 @@ def role_clips(data=None):
     return out
 
 
-def set_approved(mix, slot, role, on):
-    """Approve one clip for one role (the Voice tab's Matrix): this mix's sound fits the role. Stored on
-    the clip as ok: {role: date}, so it lapses by itself if the clip later moves to another role.
-    on False withdraws it."""
+def set_approved(clips, role, on):
+    """Approve clips for one role (the Voice tab's Matrix): each [mix, slot]'s sound fits the role.
+    Stored on the clip as ok: {role: date}, so it lapses by itself if the clip later moves to another
+    role. Flagged clips are skipped. on False withdraws. Returns {mix: {slot: ok}} for the clips changed."""
     import datetime
     data = table()
-    t = data["mixes"].setdefault(mix, {})
-    e = t.setdefault(str(slot), {})
-    ok = e.get("ok", {})
-    if on:
-        ok[role] = datetime.date.today().isoformat()
-    else:
-        ok.pop(role, None)
-    if ok:
-        e["ok"] = dict(sorted(ok.items()))
-    else:
-        e.pop("ok", None)
-    data["mixes"][mix] = dict(sorted(t.items(), key=lambda kv: int(kv[0])))
-    data.pop("approved", None)              # the old per-role approvals (never used)
+    today = datetime.date.today().isoformat()
+    out = {}
+    for mix, slot in clips:
+        t = data["mixes"].setdefault(mix, {})
+        e = t.setdefault(str(slot), {})
+        if on and e.get("flag"):
+            continue
+        ok = e.get("ok", {})
+        if on:
+            ok[role] = today
+        else:
+            ok.pop(role, None)
+        if ok:
+            e["ok"] = dict(sorted(ok.items()))
+        else:
+            e.pop("ok", None)
+        out.setdefault(mix, {})[slot] = e.get("ok", {})
+    for mix in out:
+        data["mixes"][mix] = dict(sorted(data["mixes"][mix].items(), key=lambda kv: int(kv[0])))
     _save(data)
-    return e
+    return out
 
 
 
@@ -333,15 +343,33 @@ def set_label(mix, slot, role, says):
     return e
 
 
+def _flag(e, flag, note=""):
+    """Flag a clip entry: it is taken off its role (role "unknown", approvals dropped) until the flag is
+    cleared, which puts back the role it had ("was_role"), unless it was relabelled in between."""
+    if flag:
+        if "flag" not in e:
+            e["was_role"] = e.get("role")
+        e["flag"] = note.strip() or True
+        e["role"] = "unknown"
+        e.pop("ok", None)
+    else:
+        e.pop("flag", None)
+        if "was_role" in e:
+            was = e.pop("was_role")
+            if e.get("role") == "unknown":
+                if was is None:
+                    e.pop("role")
+                else:
+                    e["role"] = was
+
+
 def set_flag(mix, slot, flag, note=""):
-    """Flag a clip for checking (the Voice tab's Matrix), with an optional note; flag False clears it."""
+    """Flag a clip for checking (the Voice tab's Matrix), with an optional note; flag False clears it.
+    A flagged clip loses its role until the flag is cleared (_flag)."""
     data = table()
     t = data["mixes"].setdefault(mix, {})
     e = t.setdefault(str(slot), {})
-    if flag:
-        e["flag"] = note.strip() or True
-    else:
-        e.pop("flag", None)
+    _flag(e, flag, note)
     data["mixes"][mix] = dict(sorted(t.items(), key=lambda kv: int(kv[0])))
     _save(data)
     return e
@@ -501,9 +529,11 @@ def main(argv):
         elif cmd == "json-mixes":
             print(json.dumps({"mixes": list(voice_mixes()), "roles": list(mixes())}))
         elif cmd == "json-approve":
-            if argv[1] not in voice_mixes():
-                raise SystemExit(f"no voice source for {argv[1]}")
-            print(json.dumps(set_approved(argv[1], int(argv[2]), argv[3], argv[4] == "1")))
+            clips = [(m, int(k)) for m, k in (a.split(":") for a in argv[3:])]
+            bad = sorted({m for m, _ in clips} - set(voice_mixes()))
+            if bad:
+                raise SystemExit(f"no voice source for {', '.join(bad)}")
+            print(json.dumps(set_approved(clips, argv[1], argv[2] == "1")))
         elif cmd == "json-label":
             print(json.dumps(set_label(argv[1], int(argv[2]), argv[3], argv[4] if len(argv) > 4 else "")))
         elif cmd == "json-flag":

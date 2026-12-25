@@ -27,7 +27,7 @@ not exercised. Addresses are for the EXTREME PRO + Clarity program unless a page
 | [lights.md](lights.md) | Cabinet lamps: the chart's lamp timeline (chunk 4), how the five engines drive the lamps, 3rd-era `.lmp` files, lamps for imports. `tools/disc/lamps.py`, `tools/mame/lua/lamplog.lua`. |
 | [movies.md](movies.md) | Background movies (`MOV/*.SBS`): format, how songs pick them, encoding new ones. `tools/disc/sbs.py`, `songmovie.py`. |
 | [file-table.md](file-table.md) | The flash file table and CD directory limits, and the patch that raises them to 3,071 files. `tools/patch/filetable.py`, `build --filetable`. |
-| [sound.md](sound.md) | Menu music (CD `E*.DAT`, the non-song mdb records), the announcer and sound effects (one SPU bank per engine on the PC card), how each engine compares, a proven voice swap, and the design for `--menu-music` / `--announcer` / `--sfx`. `tools/disc/spubank.py`. |
+| [sound.md](sound.md) | Menu music (CD `E*.DAT`, the non-song mdb records), the announcer and sound effects (one SPU bank per engine on the PC card), how each engine compares, the announcer source, rate and line coverage of all 13 mixes with a voice, shared recordings, and the built `--menu-music` and `--announcer`. `tools/disc/spubank.py`, `voice_newer.py`, `voice_older.py`, `voice_early.py`. |
 | [superdisc.md](superdisc.md) | The SuperDisc installer (`PSX.EXE`): its menu table, limits, install path, how we write discs of our own, and the graphical menu (`tools/disc/fancymenu.py`, `mdecvid.py`, Press Start 2P font). `tools/disc/installer.py`, `isowrite.py`, `ddrshine.py disc`. |
 
 ## Engines and mixes
@@ -133,7 +133,11 @@ import), `onsets.py`/`radar.py` (chart alignment and groove radar), `map_disc.py
 data) sit behind it. `catalogue.py` writes the full song list (Source/catalogue.csv) and
 `wheelart.py` dumps every mix's song-wheel art with to-do lists for redrawing it. `menumusic.py` is
 `build --menu-music`: another mix's menu music, fitted to the preload cache. `announcer.py`:
-`build --announcer`: another mix's announcer by role, or a voice pack from the app's Voice tab.
+`build --announcer`: another mix's announcer by role, or a voice pack from the app's Voice tab; its
+role table (labels, approvals, flags, shared recordings) is `tools/mixes/announcer_roles.json`, and the
+sources are `tools/disc/spubank.py` (EXTREME, MAX2, MAX) and `voice_newer.py` (5th, 4th PLUS,
+EuroMIX 2), `voice_older.py` (3rd PLUS, 3rd KOREA, EuroMIX, Solo 2000) and `voice_early.py`
+(Disney's Rave, DCT, TKD).
 
 ## Timeline
 

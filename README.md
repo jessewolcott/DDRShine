@@ -32,6 +32,7 @@ cabinet's menu.
 - **Cabinet lights:** every song keeps its own lamp track (chart chunk 4) on every engine; 3rd-era songs get theirs from the mix's `.lmp` files, and StepMania imports and the spin-off songs get one made from the chart, the way EXTREME's are ([docs/lights.md](docs/lights.md)).
 - **Five engines:** EXTREME, DDRMAX2, DDRMAX, 5thMIX and 4thMIX PLUS can each be built with any song list. "Restore stock list from…" starts from any mix's songs.
 - **Themes across engines:** put one mix's menus and title on another engine. EXTREME, MAX2 and MAX swap almost completely; 5th and 4th Plus partly ([docs/builder.md](docs/builder.md)).
+- **Menu music and announcer from another mix (EXTREME engine):** `--menu-music` takes MAX2's, MAX's, 5th's or 4th Plus's title, Select Music and results music; `--announcer` takes the announcer from any of 13 mixes (EXTREME to the 3rd-era mixes and the spin-offs), line by line by what each line is for, resampled to EXTREME's rate. Or build your own voice pack clip by clip in the app ([docs/sound.md](docs/sound.md)).
 - **StepMania import:** convert `.sm` song folders into DDR charts, audio, banners and backgrounds ([docs/sm-import.md](docs/sm-import.md)).
 - **Program patches.** Each one is checked, and stock builds stay byte-identical:
   - EXTREME's song cap goes from 248 to 505, and MAX2's from 119 to 179 (155 songs verified in MAME; 160 hangs on loading, see [docs/testing.md](docs/testing.md));
@@ -103,6 +104,11 @@ What doesn't work, or hasn't been checked. Details in the linked docs.
   - MAX 300 is too big for 4th Plus: its chart with 4th Plus's couple and battle charts (23,588 bytes) is over the largest stock chart there, so the build refuses it ([docs/testing.md](docs/testing.md)).
   - HYSTERIA, COW GIRL and MEMORIES have charts that run past the end of their audio.
   - Two 5thMIX banner files (iwas, seve) fail to decode; those songs get a text banner ([docs/mix-5th.md](docs/mix-5th.md)).
+- **Announcer swaps:**
+  - EXTREME engine only.
+  - Each mix's lines were matched to EXTREME's from the game code and are being checked by ear in the app's Voice tab; a line may still play in the wrong place.
+  - Three sources (MAX2, 3rdMIX PLUS, DREAMS COME TRUE) were heard at the right speed in MAME builds; the others haven't been run.
+  - The early spin-offs have no gameplay comments, so a swap from them keeps EXTREME's for those ([docs/sound.md](docs/sound.md)).
 - **Memory cards are off in any changed-library build** (`--memcard auto`; `--memcard stock` keeps the operator setting). There is no card save for omnimix scores; rankings stay on the cabinet. MAME has no card reader, so the card prompt itself was never seen there ([docs/memcard.md](docs/memcard.md)).
 - **Untested on real hardware:** everything is tested in MAME. The installer disc, its MDEC menu video, and load times for song backgrounds read from the CD haven't been tried on a cabinet.
 - **Screenshots** in this README and the docs show Konami's art from games running in MAME.
@@ -120,7 +126,8 @@ What doesn't work, or hasn't been checked. Details in the linked docs.
 | ![Saved builds](docs/images/app-saved.png) | ![Disc tab: order the installer menu](docs/images/app-disc.png) |
 | *Saved builds: their recipe, size and menu title.* | *Pick saved builds and stock mixes, order the menu, and build the disc.* |
 
-More in [app/README.md](app/README.md).
+The Voice tab labels announcer clips by ear, lines up every mix's clips by what they're for in a
+Matrix (play, approve, flag), and builds voice packs. More in [app/README.md](app/README.md).
 
 ## Setup
 

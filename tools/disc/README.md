@@ -10,6 +10,12 @@ output. See `docs/disc-map.md` for the formats.
 - `tim.py`: converts PlayStation TIM images to PIL images.
 - `map_disc.py`: writes `files.csv` and `songs.csv`, and optionally extracts
   everything.
+- `spubank.py`: the SPU sound bank on the PC card (announcer and effects): parse,
+  pack, check against the program's boot validation, write; ADPCM decode/encode,
+  resampling and conversion between mixes' rates (`docs/sound.md`).
+- `voice_newer.py`, `voice_older.py`, `voice_early.py`: every other mix's announcer
+  clips as PCM at the rate its game plays them (5th, 4th PLUS, EuroMIX 2; 3rd PLUS,
+  3rd KOREA, EuroMIX, Solo 2000; Disney's Rave, DCT, TKD), for `tools/announcer.py`.
 
 ```sh
 "/c/Program Files/7-Zip/7z.exe" x -oSource/iso Source/clarity-with-stage2-cd.iso
