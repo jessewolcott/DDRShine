@@ -2199,6 +2199,2718 @@
     "conf": "high",
     "where": "FUN_80074964: countdown timer at 6 (EXTREME/MAX2 use effect 147/158 there); an effect, not a voice"
    }
+  },
+  "dr": {
+   "81": {
+    "guess": "title",
+    "conf": "high",
+    "where": "title screen (demo loop module_title_dct, image title_disney): FUN_8007fe18 loads voice_1a, plays 0x2051"
+   },
+   "82": {
+    "guess": "secret.code",
+    "conf": "medium",
+    "where": "FUN_8005ebac: a 12-step pad sequence (table 0x800c59f0) entered -> plays 0x2052 once; the flag it sets changes the stage count (FUN_80069bd4)"
+   },
+   "83": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "code 0x2053 is in voice_1a/1b/2's code list but no call site, table or computed index reaches it (0x800c9928 has 0 for modes 0 and 2)"
+   },
+   "84": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "code 0x2054 is in voice_1a/1b/2's code list but no call site, table or computed index reaches it (0x800c9928 has 0 for modes 0 and 2)"
+   },
+   "85": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "code 0x2055 is in voice_1a/1b/2's code list but no call site, table or computed index reaches it (0x800c9928 has 0 for modes 0 and 2)"
+   },
+   "86": {
+    "guess": "howtoplay.1",
+    "conf": "high",
+    "where": "instruction_game FUN_80067530 loads voice_1a, plays 0x2056 as the demo starts"
+   },
+   "87": {
+    "guess": "select.music",
+    "conf": "high",
+    "where": "select_music FUN_800796b0 entry; stopped (0x7d) when a song is chosen, FUN_8007bf8c"
+   },
+   "88": {
+    "guess": "select.style",
+    "conf": "high",
+    "where": "select_mode FUN_80076f04 step 3 (DR's style screen; DCT/TKD call it select_style)"
+   },
+   "89": {
+    "guess": "select.music.decide",
+    "conf": "high",
+    "where": "song chosen, FUN_8007bf8c: table 0x80015b48[rand & 3] = 0x2059/0x2064/0x2065/0x2066"
+   },
+   "90": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "code 0x205a is in voice_1a/1b/2's code list but no call site, table or computed index reaches it (0x800c9928 has 0 for modes 0 and 2)"
+   },
+   "91": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "code 0x205b is in voice_1a/1b/2's code list but no call site, table or computed index reaches it (0x800c9928 has 0 for modes 0 and 2)"
+   },
+   "92": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "code 0x205c is in voice_1a/1b/2's code list but no call site, table or computed index reaches it (0x800c9928 has 0 for modes 0 and 2)"
+   },
+   "93": {
+    "guess": "select.style.single",
+    "conf": "medium",
+    "where": "select_mode item 0, FUN_80077224: table 0x800c9928[mode 1]; mode numbers 1 single/3 double/4 versus read from the 2-player and centred-screen checks"
+   },
+   "94": {
+    "guess": "select.style.versus",
+    "conf": "medium",
+    "where": "select_mode item 1, FUN_80077224: table 0x800c9928[mode 4]"
+   },
+   "95": {
+    "guess": "select.style.double",
+    "conf": "medium",
+    "where": "select_mode item 2, FUN_80077224: table 0x800c9928[mode 3]"
+   },
+   "96": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "code 0x2060 is in voice_1a/1b/2's code list but no call site, table or computed index reaches it (0x800c9928 has 0 for modes 0 and 2)"
+   },
+   "97": {
+    "guess": "ending",
+    "conf": "high",
+    "where": "game_over_clear FUN_800656d0 step 3 (all stages played)"
+   },
+   "98": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "code 0x2062 is in voice_1a/1b/2's code list but no call site, table or computed index reaches it (0x800c9928 has 0 for modes 0 and 2)"
+   },
+   "99": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "code 0x2063 is in voice_1a/1b/2's code list but no call site, table or computed index reaches it (0x800c9928 has 0 for modes 0 and 2)"
+   },
+   "100": {
+    "guess": "select.music.decide",
+    "conf": "high",
+    "where": "song chosen, FUN_8007bf8c: table 0x80015b48[rand & 3]"
+   },
+   "101": {
+    "guess": "select.music.decide",
+    "conf": "high",
+    "where": "song chosen, FUN_8007bf8c: table 0x80015b48[rand & 3]"
+   },
+   "102": {
+    "guess": "select.music.decide",
+    "conf": "high",
+    "where": "song chosen, FUN_8007bf8c: table 0x80015b48[rand & 3]"
+   },
+   "103": {
+    "guess": "stage.cleared",
+    "conf": "high",
+    "where": "play module FUN_8006c4c8 frame 0x19 after a cleared song (DCT/TKD's rank comment moment; DR picks at random, not by rank): table 0x800c9254[song byte 1][rand & 3], both rows 0x2067-0x206a"
+   },
+   "104": {
+    "guess": "stage.cleared",
+    "conf": "high",
+    "where": "play module FUN_8006c4c8 frame 0x19 after a cleared song (DCT/TKD's rank comment moment; DR picks at random, not by rank): table 0x800c9254[song byte 1][rand & 3], both rows 0x2067-0x206a"
+   },
+   "105": {
+    "guess": "stage.cleared",
+    "conf": "high",
+    "where": "play module FUN_8006c4c8 frame 0x19 after a cleared song (DCT/TKD's rank comment moment; DR picks at random, not by rank): table 0x800c9254[song byte 1][rand & 3], both rows 0x2067-0x206a"
+   },
+   "106": {
+    "guess": "stage.cleared",
+    "conf": "high",
+    "where": "play module FUN_8006c4c8 frame 0x19 after a cleared song (DCT/TKD's rank comment moment; DR picks at random, not by rank): table 0x800c9254[song byte 1][rand & 3], both rows 0x2067-0x206a"
+   },
+   "107": {
+    "guess": "ending.failed",
+    "conf": "high",
+    "where": "game_over_failed FUN_80065548 -> FUN_80066244 picks 0x800c8f5c[rand % 3], played at step 3 (FUN_800662c0)"
+   },
+   "108": {
+    "guess": "ending.failed",
+    "conf": "high",
+    "where": "game_over_failed: 0x800c8f5c[rand % 3]"
+   },
+   "109": {
+    "guess": "ending.failed",
+    "conf": "high",
+    "where": "game_over_failed: 0x800c8f5c[rand % 3]"
+   },
+   "110": {
+    "guess": "ending.message",
+    "conf": "high",
+    "where": "game_over_clear FUN_80066038 frame 0x96, after 0x2061: 0x800c8f8c[rand % 3] (a character's goodbye)",
+    "also": [
+     "ending"
+    ]
+   },
+   "111": {
+    "guess": "ending.message",
+    "conf": "high",
+    "where": "game_over_clear FUN_80066038 frame 0x96: 0x800c8f8c[rand % 3]",
+    "also": [
+     "ending"
+    ]
+   },
+   "112": {
+    "guess": "ending.message",
+    "conf": "high",
+    "where": "game_over_clear FUN_80066038 frame 0x96: 0x800c8f8c[rand % 3]",
+    "also": [
+     "ending"
+    ]
+   }
+  },
+  "dct": {
+   "12": {
+    "guess": "howtoplay.1",
+    "conf": "high",
+    "where": "instruction_game FUN_80062e14 step 1 (with the sousa.vab background 0x2048)"
+   },
+   "14": {
+    "guess": "select.music",
+    "conf": "high",
+    "where": "select_music FUN_8007b5a4 step 2; stopped (0x7d) when the song is chosen, FUN_8007d474"
+   },
+   "15": {
+    "guess": "ending.failed",
+    "conf": "high",
+    "where": "game_over_failed FUN_80062580 (then thunder 0x2046/0x2047); speaker 1 (higher voice, finis1/dance1/game1/over1)",
+    "also": [
+     "gameover"
+    ]
+   },
+   "16": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "over1 tone 1: never played (over1 tone 0 = failed); by speaker, probably speaker 1's clear line (ending), unheard"
+   },
+   "17": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "over2 tone 0: never played (over2 tone 1 = clear); by speaker, probably speaker 2's failed line (ending.failed), unheard"
+   },
+   "18": {
+    "guess": "ending",
+    "conf": "high",
+    "where": "game_over_clear FUN_80061fc4 frame 0x3c; speaker 2 (lower voice, finis2/dance2/game2/over2)",
+    "also": [
+     "gameover"
+    ]
+   },
+   "19": {
+    "guess": "select.style",
+    "conf": "high",
+    "where": "select_style FUN_8007dddc step 4 (mode2.vab)"
+   },
+   "20": {
+    "guess": "select.music.decide",
+    "conf": "high",
+    "where": "song chosen, FUN_8007d474: table 0x80014f84[rand % 3] (dance1_a/b/c), loaded at Select Music entry; speaker 1 (higher voice, finis1/dance1/game1/over1)"
+   },
+   "21": {
+    "guess": "select.music.decide",
+    "conf": "high",
+    "where": "song chosen, FUN_8007d474: table 0x80014f84[rand % 3] (dance1_a/b/c), loaded at Select Music entry; speaker 1 (higher voice, finis1/dance1/game1/over1)"
+   },
+   "22": {
+    "guess": "select.music.decide",
+    "conf": "high",
+    "where": "song chosen, FUN_8007d474: table 0x80014f84[rand % 3] (dance1_a/b/c), loaded at Select Music entry; speaker 1 (higher voice, finis1/dance1/game1/over1)"
+   },
+   "23": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "dance1_f: never loaded; speaker 1 (higher voice, finis1/dance1/game1/over1)"
+   },
+   "24": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "dance2_a: never loaded; same length as dance1_a (speaker 2's version of the song-chosen line, by duration and pitch)"
+   },
+   "25": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "dance2_b: never loaded; same length as dance1_b (speaker 2's version of the song-chosen line, by duration and pitch)"
+   },
+   "26": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "dance2_c: never loaded; same length as dance1_c (speaker 2's version of the song-chosen line, by duration and pitch)"
+   },
+   "27": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "dance2_f: never loaded; speaker 2 (lower voice, finis2/dance2/game2/over2)"
+   },
+   "28": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "game1 tone 0: never loaded (this engine has no gameplay comments); speaker 1 (higher voice, finis1/dance1/game1/over1)"
+   },
+   "29": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "game1 tone 1: never loaded (this engine has no gameplay comments); speaker 1 (higher voice, finis1/dance1/game1/over1)"
+   },
+   "30": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "game1 tone 2: never loaded (this engine has no gameplay comments); speaker 1 (higher voice, finis1/dance1/game1/over1)"
+   },
+   "31": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "game2 tone 0: never loaded; speaker 2 (lower voice, finis2/dance2/game2/over2)"
+   },
+   "32": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "game2 tone 1: never loaded; speaker 2 (lower voice, finis2/dance2/game2/over2)"
+   },
+   "33": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "game2 tone 2: never loaded; speaker 2 (lower voice, finis2/dance2/game2/over2)"
+   },
+   "34": {
+    "guess": "result.grade.aa",
+    "conf": "high",
+    "where": "rank 1 (AA, >= 80 %): 0x800dcdac[x*7+1], FUN_8006abf8 frame 0x19 (FUN_8006d8cc) after a cleared song; speaker 1 (higher voice, finis1/dance1/game1/over1); per-song byte +1 of the song table 0x800145f4: finis1 for LOVE LOVE LOVE, finis2 for the other 12"
+   },
+   "35": {
+    "guess": "result.grade.abc",
+    "conf": "high",
+    "where": "ranks 2-3 (A >= 72 %, B >= 60 %): 0x800dcdac[x*7+2..3]; speaker 1 (higher voice, finis1/dance1/game1/over1)"
+   },
+   "36": {
+    "guess": "result.grade.d",
+    "conf": "high",
+    "where": "ranks 4-6 (C >= 50 %, D >= 40 %, E): 0x800dcdac[x*7+4..6]; speaker 1 (higher voice, finis1/dance1/game1/over1)",
+    "also": [
+     "result.grade.e"
+    ]
+   },
+   "37": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "finis1_e: in no table and never loaded; speaker 1 (higher voice, finis1/dance1/game1/over1)"
+   },
+   "38": {
+    "guess": "result.grade.aaa",
+    "conf": "high",
+    "where": "rank 0 (no Good/Boo/Miss: AAA): 0x800dcdac[x*7+0]; speaker 1 (higher voice, finis1/dance1/game1/over1)"
+   },
+   "39": {
+    "guess": "stage.failed",
+    "conf": "high",
+    "where": "failed between 30 s and the last 15 s of the song: 0x800dcd7c[x*3+0], FUN_8006dfd8/FUN_8006db78 frame 0x30; speaker 1 (higher voice, finis1/dance1/game1/over1)"
+   },
+   "40": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "0x800dcd7c[x*3+1] but FUN_8006dfd8 only picks index 0 or 2 (TKD uses it: failed in the last 15 s); speaker 1 (higher voice, finis1/dance1/game1/over1)"
+   },
+   "41": {
+    "guess": "stage.failed.early",
+    "conf": "high",
+    "where": "failed before 30 s (0x8ca ticks of 1/75 s): 0x800dcd7c[x*3+2]; speaker 1 (higher voice, finis1/dance1/game1/over1)",
+    "also": [
+     "stage.failed"
+    ]
+   },
+   "42": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "finis1_j: in no table and never loaded; speaker 1 (higher voice, finis1/dance1/game1/over1)"
+   },
+   "43": {
+    "guess": "result.grade.aa",
+    "conf": "high",
+    "where": "rank 1 (AA, >= 80 %): 0x800dcdac[x*7+1], FUN_8006abf8 frame 0x19 (FUN_8006d8cc) after a cleared song; speaker 2 (lower voice, finis2/dance2/game2/over2); per-song byte +1 of the song table 0x800145f4: finis1 for LOVE LOVE LOVE, finis2 for the other 12"
+   },
+   "44": {
+    "guess": "result.grade.abc",
+    "conf": "high",
+    "where": "ranks 2-3 (A >= 72 %, B >= 60 %): 0x800dcdac[x*7+2..3]; speaker 2 (lower voice, finis2/dance2/game2/over2)"
+   },
+   "45": {
+    "guess": "result.grade.d",
+    "conf": "high",
+    "where": "ranks 4-6 (C >= 50 %, D >= 40 %, E): 0x800dcdac[x*7+4..6]; speaker 2 (lower voice, finis2/dance2/game2/over2)",
+    "also": [
+     "result.grade.e"
+    ]
+   },
+   "46": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "finis2_e: in no table and never loaded; speaker 2 (lower voice, finis2/dance2/game2/over2)"
+   },
+   "47": {
+    "guess": "result.grade.aaa",
+    "conf": "high",
+    "where": "rank 0 (no Good/Boo/Miss: AAA): 0x800dcdac[x*7+0]; speaker 2 (lower voice, finis2/dance2/game2/over2)"
+   },
+   "48": {
+    "guess": "stage.failed",
+    "conf": "high",
+    "where": "failed between 30 s and the last 15 s of the song: 0x800dcd7c[x*3+0], FUN_8006dfd8/FUN_8006db78 frame 0x30; speaker 2 (lower voice, finis2/dance2/game2/over2)"
+   },
+   "49": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "0x800dcd7c[x*3+1] but FUN_8006dfd8 only picks index 0 or 2 (TKD uses it: failed in the last 15 s); speaker 2 (lower voice, finis2/dance2/game2/over2)"
+   },
+   "50": {
+    "guess": "stage.failed.early",
+    "conf": "high",
+    "where": "failed before 30 s (0x8ca ticks of 1/75 s): 0x800dcd7c[x*3+2]; speaker 2 (lower voice, finis2/dance2/game2/over2)",
+    "also": [
+     "stage.failed"
+    ]
+   },
+   "51": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "finis2_j: in no table and never loaded; speaker 2 (lower voice, finis2/dance2/game2/over2)"
+   },
+   "1024": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "mode.vab in DCT's flash but in no name table (DCT loads mode2.vab = this VAB's tone 0); byte-identical to TKD's mode.vab, see roles_tkd.json slot 20"
+   },
+   "1025": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "mode.vab in DCT's flash but in no name table (DCT loads mode2.vab = this VAB's tone 0); byte-identical to TKD's mode.vab, see roles_tkd.json slot 21"
+   },
+   "1026": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "mode.vab in DCT's flash but in no name table (DCT loads mode2.vab = this VAB's tone 0); byte-identical to TKD's mode.vab, see roles_tkd.json slot 22"
+   },
+   "1027": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "mode.vab in DCT's flash but in no name table (DCT loads mode2.vab = this VAB's tone 0); byte-identical to TKD's mode.vab, see roles_tkd.json slot 23"
+   },
+   "1028": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "mode.vab in DCT's flash but in no name table (DCT loads mode2.vab = this VAB's tone 0); byte-identical to TKD's mode.vab, see roles_tkd.json slot 24"
+   },
+   "1029": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "mode.vab in DCT's flash but in no name table (DCT loads mode2.vab = this VAB's tone 0); byte-identical to TKD's mode.vab, see roles_tkd.json slot 25"
+   },
+   "1030": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "mode.vab in DCT's flash but in no name table (DCT loads mode2.vab = this VAB's tone 0); byte-identical to TKD's mode.vab, see roles_tkd.json slot 26"
+   },
+   "1031": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "mode.vab in DCT's flash but in no name table (DCT loads mode2.vab = this VAB's tone 0); byte-identical to TKD's mode.vab, see roles_tkd.json slot 27"
+   },
+   "1032": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "mode.vab in DCT's flash but in no name table (DCT loads mode2.vab = this VAB's tone 0); byte-identical to TKD's mode.vab, see roles_tkd.json slot 28"
+   },
+   "1033": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "mode.vab in DCT's flash but in no name table (DCT loads mode2.vab = this VAB's tone 0); byte-identical to TKD's mode.vab, see roles_tkd.json slot 29"
+   },
+   "1034": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "mode.vab in DCT's flash but in no name table (DCT loads mode2.vab = this VAB's tone 0); byte-identical to TKD's mode.vab, see roles_tkd.json slot 30"
+   },
+   "1035": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "mode.vab in DCT's flash but in no name table (DCT loads mode2.vab = this VAB's tone 0); byte-identical to TKD's mode.vab, see roles_tkd.json slot 31"
+   },
+   "1036": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "mode.vab in DCT's flash but in no name table (DCT loads mode2.vab = this VAB's tone 0); byte-identical to TKD's mode.vab, see roles_tkd.json slot 32"
+   },
+   "1037": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "mode.vab in DCT's flash but in no name table (DCT loads mode2.vab = this VAB's tone 0); byte-identical to TKD's mode.vab, see roles_tkd.json slot 33"
+   },
+   "1038": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "mode.vab in DCT's flash but in no name table (DCT loads mode2.vab = this VAB's tone 0); byte-identical to TKD's mode.vab, see roles_tkd.json slot 34"
+   },
+   "1039": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "mode.vab in DCT's flash but in no name table (DCT loads mode2.vab = this VAB's tone 0); byte-identical to TKD's mode.vab, see roles_tkd.json slot 35"
+   }
+  },
+  "tkd": {
+   "12": {
+    "guess": "howtoplay.1",
+    "conf": "high",
+    "where": "STAGE_INSTRUCT FUN_8003cd2c when the demo's clock reaches 0x402"
+   },
+   "14": {
+    "guess": "select.music",
+    "conf": "high",
+    "where": "STAGE_MUSSEL FUN_800394b0; stopped (0x7d) when the song is chosen, FUN_8003a674"
+   },
+   "15": {
+    "guess": "ending.failed",
+    "conf": "high",
+    "where": "STAGE_GAMEOVER state 0 (FUN_80048f28: a stage was lost); speaker 1 (higher voice, finis1/dance1/game1/over1)",
+    "also": [
+     "gameover"
+    ]
+   },
+   "16": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "over1 tone 1: never played (over1 tone 0 = failed); by speaker, probably speaker 1's clear line (ending), unheard"
+   },
+   "17": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "over2 tone 0: never played (over2 tone 1 = clear); by speaker, probably speaker 2's failed line (ending.failed), unheard"
+   },
+   "18": {
+    "guess": "ending",
+    "conf": "high",
+    "where": "STAGE_GAMEOVER state 5 FUN_8004943c frame 0x3c, after Komuro's message; speaker 2 (lower voice, finis2/dance2/game2/over2)",
+    "also": [
+     "gameover"
+    ]
+   },
+   "19": {
+    "guess": "ending.artist",
+    "conf": "high",
+    "where": "tk.vab: STAGE_KOMURO, game-over state 3 FUN_80049144 frame 10 (clear path only): Tetsuya Komuro's message"
+   },
+   "20": {
+    "guess": "select.style",
+    "conf": "high",
+    "where": "mode.vab tone 0: STAGE_STYLE (select_play_style) FUN_800411ec entry"
+   },
+   "21": {
+    "guess": "select.style.confirm",
+    "conf": "high",
+    "where": "mode.vab tone 1: FUN_80041e08: each row confirmed, before the choice's own line (queued 0x30 frames later)"
+   },
+   "22": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "mode.vab tone 2: no table entry (single, couple, standard, normal speed and normal have no voice, -1); maybe lines for those, unheard"
+   },
+   "23": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "mode.vab tone 3: no table entry (single, couple, standard, normal speed and normal have no voice, -1); maybe lines for those, unheard"
+   },
+   "24": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "mode.vab tone 4: no table entry (single, couple, standard, normal speed and normal have no voice, -1); maybe lines for those, unheard"
+   },
+   "25": {
+    "guess": "select.difficulty.basic",
+    "conf": "high",
+    "where": "mode.vab tone 5: choice 'basic' (sequence type), table 0x800b3858"
+   },
+   "26": {
+    "guess": "select.difficulty.difficult",
+    "conf": "high",
+    "where": "mode.vab tone 6: choice 'trick', table 0x800b386c"
+   },
+   "27": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "mode.vab tone 7: no table entry (single, couple, standard, normal speed and normal have no voice, -1); maybe lines for those, unheard"
+   },
+   "28": {
+    "guess": "select.difficulty.expert",
+    "conf": "high",
+    "where": "mode.vab tone 8: choice 'maniac', table 0x800b3880"
+   },
+   "29": {
+    "guess": "select.difficulty.challenge",
+    "conf": "high",
+    "where": "mode.vab tone 9: choice 'super maniac', table 0x800b3894"
+   },
+   "30": {
+    "guess": "select.difficulty.free",
+    "conf": "high",
+    "where": "mode.vab tone 10: choice 'free' (sequence type), table 0x800b38a8"
+   },
+   "31": {
+    "guess": "select.style.versus",
+    "conf": "high",
+    "where": "mode.vab tone 11: choice 'versus' (player type), table 0x800b3844"
+   },
+   "32": {
+    "guess": "select.options.mirror",
+    "conf": "high",
+    "where": "mode.vab tone 12: choice 'mirror', table 0x800b38d0"
+   },
+   "33": {
+    "guess": "select.style.double",
+    "conf": "high",
+    "where": "mode.vab tone 13: choice 'double' (player type), table 0x800b3830"
+   },
+   "34": {
+    "guess": "select.options.hidden",
+    "conf": "high",
+    "where": "mode.vab tone 14: choice 'hidden', table 0x800b3920"
+   },
+   "35": {
+    "guess": "select.options.speed",
+    "conf": "high",
+    "where": "mode.vab tone 15: choice 'high speed', table 0x800b38f8"
+   },
+   "36": {
+    "guess": "select.music.decide",
+    "conf": "high",
+    "where": "song chosen, FUN_8003a674: table 0x800b30fc[rand % 3] (dance1_a/b/c), loaded at Select Music entry FUN_80039334; speaker 1 (higher voice, finis1/dance1/game1/over1); also new_challenger FUN_8003ca54 (a second player joins) plays dance1_a",
+    "also": [
+     "select.style.join"
+    ]
+   },
+   "37": {
+    "guess": "select.music.decide",
+    "conf": "high",
+    "where": "song chosen, FUN_8003a674: table 0x800b30fc[rand % 3] (dance1_a/b/c), loaded at Select Music entry FUN_80039334; speaker 1 (higher voice, finis1/dance1/game1/over1)"
+   },
+   "38": {
+    "guess": "select.music.decide",
+    "conf": "high",
+    "where": "song chosen, FUN_8003a674: table 0x800b30fc[rand % 3] (dance1_a/b/c), loaded at Select Music entry FUN_80039334; speaker 1 (higher voice, finis1/dance1/game1/over1)"
+   },
+   "39": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "dance1_f: never loaded; speaker 1 (higher voice, finis1/dance1/game1/over1)"
+   },
+   "40": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "dance2_a: never loaded; same length as dance1_a (speaker 2's version of the song-chosen line, by duration and pitch)"
+   },
+   "41": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "dance2_b: never loaded; same length as dance1_b (speaker 2's version of the song-chosen line, by duration and pitch)"
+   },
+   "42": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "dance2_c: never loaded; same length as dance1_c (speaker 2's version of the song-chosen line, by duration and pitch)"
+   },
+   "43": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "dance2_f: never loaded; speaker 2 (lower voice, finis2/dance2/game2/over2)"
+   },
+   "44": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "game1 tone 0: never loaded (this engine has no gameplay comments); speaker 1 (higher voice, finis1/dance1/game1/over1)"
+   },
+   "45": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "game1 tone 1: never loaded (this engine has no gameplay comments); speaker 1 (higher voice, finis1/dance1/game1/over1)"
+   },
+   "46": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "game1 tone 2: never loaded (this engine has no gameplay comments); speaker 1 (higher voice, finis1/dance1/game1/over1)"
+   },
+   "47": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "game2 tone 0: never loaded; speaker 2 (lower voice, finis2/dance2/game2/over2)"
+   },
+   "48": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "game2 tone 1: never loaded; speaker 2 (lower voice, finis2/dance2/game2/over2)"
+   },
+   "49": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "game2 tone 2: never loaded; speaker 2 (lower voice, finis2/dance2/game2/over2)"
+   },
+   "50": {
+    "guess": "result.grade.aa",
+    "conf": "high",
+    "where": "rank 1 (AA, >= 80 %): 0x800b3d64[x*7+1], FUN_8004b0c0 after a cleared song; speaker 1 (higher voice, finis1/dance1/game1/over1); per-song word 0x800b3134 + 0x50 n: finis1 for how do you think?, africa, hello again, celebrate nite, over & over, pure mind; finis2 for precious moments, responsibility, sexy planet, can you dig it?, victim"
+   },
+   "51": {
+    "guess": "result.grade.abc",
+    "conf": "high",
+    "where": "ranks 2-3 (A >= 72 %, B >= 60 %): 0x800b3d64[x*7+2..3]; speaker 1 (higher voice, finis1/dance1/game1/over1)"
+   },
+   "52": {
+    "guess": "result.grade.d",
+    "conf": "high",
+    "where": "ranks 4-6 (C >= 50 %, D >= 40 %, E): 0x800b3d64[x*7+4..6]; speaker 1 (higher voice, finis1/dance1/game1/over1)",
+    "also": [
+     "result.grade.e"
+    ]
+   },
+   "53": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "finis1_e: in no table and never loaded; speaker 1 (higher voice, finis1/dance1/game1/over1)"
+   },
+   "54": {
+    "guess": "result.grade.aaa",
+    "conf": "high",
+    "where": "rank 0 (no Good/Boo/Miss: AAA): 0x800b3d64[x*7+0]; speaker 1 (higher voice, finis1/dance1/game1/over1)"
+   },
+   "55": {
+    "guess": "stage.failed",
+    "conf": "high",
+    "where": "failed between 30 s and the last 15 s of the song: 0x800b3d34[x*3+0], FUN_8004b110/FUN_8004b1bc; speaker 1 (higher voice, finis1/dance1/game1/over1)"
+   },
+   "56": {
+    "guess": "stage.failed.late",
+    "conf": "high",
+    "where": "failed in the song's last 15 s (time > length - 0x465 ticks of 1/75 s): 0x800b3d34[x*3+1]; speaker 1 (higher voice, finis1/dance1/game1/over1)",
+    "also": [
+     "stage.failed"
+    ]
+   },
+   "57": {
+    "guess": "stage.failed.early",
+    "conf": "high",
+    "where": "failed before 30 s (0x8ca ticks of 1/75 s): 0x800b3d34[x*3+2]; speaker 1 (higher voice, finis1/dance1/game1/over1)",
+    "also": [
+     "stage.failed"
+    ]
+   },
+   "58": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "finis1_j: in no table and never loaded; speaker 1 (higher voice, finis1/dance1/game1/over1)"
+   },
+   "59": {
+    "guess": "result.grade.aa",
+    "conf": "high",
+    "where": "rank 1 (AA, >= 80 %): 0x800b3d64[x*7+1], FUN_8004b0c0 after a cleared song; speaker 2 (lower voice, finis2/dance2/game2/over2); per-song word 0x800b3134 + 0x50 n: finis1 for how do you think?, africa, hello again, celebrate nite, over & over, pure mind; finis2 for precious moments, responsibility, sexy planet, can you dig it?, victim"
+   },
+   "60": {
+    "guess": "result.grade.abc",
+    "conf": "high",
+    "where": "ranks 2-3 (A >= 72 %, B >= 60 %): 0x800b3d64[x*7+2..3]; speaker 2 (lower voice, finis2/dance2/game2/over2)"
+   },
+   "61": {
+    "guess": "result.grade.d",
+    "conf": "high",
+    "where": "ranks 4-6 (C >= 50 %, D >= 40 %, E): 0x800b3d64[x*7+4..6]; speaker 2 (lower voice, finis2/dance2/game2/over2)",
+    "also": [
+     "result.grade.e"
+    ]
+   },
+   "62": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "finis2_e: in no table and never loaded; speaker 2 (lower voice, finis2/dance2/game2/over2)"
+   },
+   "63": {
+    "guess": "result.grade.aaa",
+    "conf": "high",
+    "where": "rank 0 (no Good/Boo/Miss: AAA): 0x800b3d64[x*7+0]; speaker 2 (lower voice, finis2/dance2/game2/over2)"
+   },
+   "64": {
+    "guess": "stage.failed",
+    "conf": "high",
+    "where": "failed between 30 s and the last 15 s of the song: 0x800b3d34[x*3+0], FUN_8004b110/FUN_8004b1bc; speaker 2 (lower voice, finis2/dance2/game2/over2)"
+   },
+   "65": {
+    "guess": "stage.failed.late",
+    "conf": "high",
+    "where": "failed in the song's last 15 s (time > length - 0x465 ticks of 1/75 s): 0x800b3d34[x*3+1]; speaker 2 (lower voice, finis2/dance2/game2/over2)",
+    "also": [
+     "stage.failed"
+    ]
+   },
+   "66": {
+    "guess": "stage.failed.early",
+    "conf": "high",
+    "where": "failed before 30 s (0x8ca ticks of 1/75 s): 0x800b3d34[x*3+2]; speaker 2 (lower voice, finis2/dance2/game2/over2)",
+    "also": [
+     "stage.failed"
+    ]
+   },
+   "67": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "finis2_j: in no table and never loaded; speaker 2 (lower voice, finis2/dance2/game2/over2)"
+   }
+  },
+  "5th": {
+   "0": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site, table or computed index reaches it"
+   },
+   "1": {
+    "guess": "nameentry",
+    "conf": "high",
+    "where": "name entry (scene 0x15) frame 2: FUN_80079318"
+   },
+   "2": {
+    "guess": "title.idle",
+    "conf": "high",
+    "where": "title screen repeats it every 900 frames (FUN_8001fa50, unless 800d8c9b)"
+   },
+   "3": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "no call site, table or computed index reaches it; identical data is 4th PLUS slot 3, used there as ending.failed"
+   },
+   "4": {
+    "guess": "select.music.special",
+    "conf": "medium",
+    "where": "Select Music, ~20 s (frame 0x4b2) after the cursor rests on a song whose record has a flag set (FUN_8008c208 / FUN_8009b49c: record +0x1c nonzero/0x10); meaning of the flag unresolved"
+   },
+   "5": {
+    "guess": "howtoplay.intro",
+    "conf": "high",
+    "where": "how-to-play attract (scene 0x24) frame 0x5a FUN_80022acc; MAME and HOW TO PLAY snapshot"
+   },
+   "6": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "no call site, table or computed index reaches it; identical data is 4th PLUS slot 6, used there as select.music.decide"
+   },
+   "7": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "no call site, table or computed index reaches it; identical data is 4th PLUS slot 7, used there as select.music.decide"
+   },
+   "8": {
+    "guess": "caution",
+    "conf": "medium",
+    "where": "game start (FUN_80024fe4, scene 0x1b init) -> FUN_800a5494(8); MAME plays it at scene 0x1a just before Select Style. Same place as EXTREME's caution ('Let's DDR')"
+   },
+   "9": {
+    "guess": "play.start",
+    "conf": "high",
+    "where": "song start: random one of table 80010ddc (FUN_800240dc) [9,15,16]; MAME 9"
+   },
+   "10": {
+    "guess": "play.ready",
+    "conf": "high",
+    "where": "gameplay intro (FUN_8007f218 in 5th); MAME"
+   },
+   "11": {
+    "guess": "select.music",
+    "conf": "high",
+    "where": "Select Music (scene 0xc) init -> FUN_800a5494(0xb); MAME"
+   },
+   "12": {
+    "guess": "play.mid",
+    "conf": "high",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge 251-500, table 80015970"
+   },
+   "13": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "no call site, table or computed index reaches it; identical data is 4th PLUS slot 13, used there as select.music.decide"
+   },
+   "14": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "no call site, table or computed index reaches it; identical data is 4th PLUS slot 14, used there as select.music.decide"
+   },
+   "15": {
+    "guess": "play.start",
+    "conf": "high",
+    "where": "song start: random one of table 80010ddc (FUN_800240dc) [9,15,16]; MAME 9"
+   },
+   "16": {
+    "guess": "play.start",
+    "conf": "high",
+    "where": "song start: random one of table 80010ddc (FUN_800240dc) [9,15,16]; MAME 9"
+   },
+   "17": {
+    "guess": "result.final",
+    "conf": "high",
+    "where": "result screen of the final stage (FUN_8006c7f0 frame 1, tables 80014aac): random of [78,79,80,17,25]"
+   },
+   "18": {
+    "guess": "play.mid",
+    "conf": "high",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge 251-500, table 80015970"
+   },
+   "19": {
+    "guess": "play.mid",
+    "conf": "high",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge 251-500, table 80015970"
+   },
+   "20": {
+    "guess": "play.good",
+    "conf": "high",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge > 500, table 80015910"
+   },
+   "21": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge > 500 and difficulty byte 5, 1 in ~2 (table 8001599c); same unresolved condition as clip 52"
+   },
+   "22": {
+    "guess": "play.mid",
+    "conf": "high",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge 251-500, table 80015970"
+   },
+   "23": {
+    "guess": "play.mid",
+    "conf": "high",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge 251-500, table 80015970"
+   },
+   "24": {
+    "guess": "play.good",
+    "conf": "high",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge > 500, table 80015910"
+   },
+   "25": {
+    "guess": "result.final",
+    "conf": "high",
+    "where": "result screen of the final stage (FUN_8006c7f0 frame 1, tables 80014aac): random of [78,79,80,17,25]"
+   },
+   "26": {
+    "guess": "play.good",
+    "conf": "high",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge > 500, table 80015910"
+   },
+   "27": {
+    "guess": "play.good",
+    "conf": "high",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge > 500, table 80015910"
+   },
+   "28": {
+    "guess": "play.good",
+    "conf": "high",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge > 500, table 80015910"
+   },
+   "29": {
+    "guess": "play.good",
+    "conf": "high",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge > 500, table 80015910"
+   },
+   "30": {
+    "guess": "play.good",
+    "conf": "high",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge > 500, table 80015910"
+   },
+   "31": {
+    "guess": "play.good",
+    "conf": "high",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge > 500, table 80015910"
+   },
+   "32": {
+    "guess": "play.good",
+    "conf": "high",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge > 500, table 80015910"
+   },
+   "33": {
+    "guess": "play.good",
+    "conf": "high",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge > 500, table 80015910"
+   },
+   "34": {
+    "guess": "play.combo",
+    "conf": "high",
+    "where": "every 100 combo during play"
+   },
+   "35": {
+    "guess": "play.good",
+    "conf": "high",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge > 500, table 80015910"
+   },
+   "36": {
+    "guess": "play.good",
+    "conf": "high",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge > 500, table 80015910"
+   },
+   "37": {
+    "guess": "play.good",
+    "conf": "high",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge > 500, table 80015910"
+   },
+   "38": {
+    "guess": "play.good",
+    "conf": "high",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge > 500, table 80015910"
+   },
+   "39": {
+    "guess": "play.good",
+    "conf": "high",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge > 500, table 80015910"
+   },
+   "40": {
+    "guess": "play.good",
+    "conf": "high",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge > 500, table 80015910"
+   },
+   "41": {
+    "guess": "play.good",
+    "conf": "high",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge > 500, table 80015910"
+   },
+   "42": {
+    "guess": "stage.intro",
+    "conf": "high",
+    "where": "every stage, one generic clip: FUN_80024354 scene 1 frame 1; MAME"
+   },
+   "43": {
+    "guess": "play.good",
+    "conf": "high",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge > 500, table 80015910"
+   },
+   "44": {
+    "guess": "play.good",
+    "conf": "high",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge > 500, table 80015910"
+   },
+   "45": {
+    "guess": "play.bad",
+    "conf": "high",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge < 251, table 8001598c; MAME 47"
+   },
+   "46": {
+    "guess": "play.bad",
+    "conf": "high",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge < 251, table 8001598c; MAME 47"
+   },
+   "47": {
+    "guess": "play.bad",
+    "conf": "high",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge < 251, table 8001598c; MAME 47"
+   },
+   "48": {
+    "guess": "play.bad",
+    "conf": "high",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge < 251, table 8001598c; MAME 47"
+   },
+   "49": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "no call site, table or computed index reaches it"
+   },
+   "50": {
+    "guess": "play.mid",
+    "conf": "high",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge 251-500, table 80015970"
+   },
+   "51": {
+    "guess": "play.mid",
+    "conf": "high",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge 251-500, table 80015970"
+   },
+   "52": {
+    "guess": "play.start",
+    "conf": "medium",
+    "where": "song start instead of [9,15,16] when the player's difficulty byte (800d8ce8+0x60) is 5; which setting that is is unresolved"
+   },
+   "53": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge > 500 and difficulty byte 5, 1 in ~2 (table 8001599c); same unresolved condition as clip 52"
+   },
+   "54": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge > 500 and difficulty byte 5, 1 in ~2 (table 8001599c); same unresolved condition as clip 52"
+   },
+   "55": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge > 500 and difficulty byte 5, 1 in ~2 (table 8001599c); same unresolved condition as clip 52"
+   },
+   "56": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge > 500 and difficulty byte 5, 1 in ~2 (table 8001599c); same unresolved condition as clip 52"
+   },
+   "57": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge > 500 and difficulty byte 5, 1 in ~2 (table 8001599c); same unresolved condition as clip 52"
+   },
+   "58": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge > 500 and difficulty byte 5, 1 in ~2 (table 8001599c); same unresolved condition as clip 52"
+   },
+   "59": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge > 500 and difficulty byte 5, 1 in ~2 (table 8001599c); same unresolved condition as clip 52"
+   },
+   "60": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge > 500 and difficulty byte 5, 1 in ~2 (table 8001599c); same unresolved condition as clip 52"
+   },
+   "61": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "no call site, table or computed index reaches it"
+   },
+   "62": {
+    "guess": "stage.failed",
+    "conf": "high",
+    "where": "failed stage end: table 80010df4 (FUN_8002492c scene 5 frame 0x5f, flag 800d8c96) random of 6; MAME 62"
+   },
+   "63": {
+    "guess": "stage.failed",
+    "conf": "high",
+    "where": "failed stage end: table 80010df4 (FUN_8002492c scene 5 frame 0x5f, flag 800d8c96) random of 6; MAME 62"
+   },
+   "64": {
+    "guess": "stage.failed",
+    "conf": "high",
+    "where": "failed stage end: table 80010df4 (FUN_8002492c scene 5 frame 0x5f, flag 800d8c96) random of 6; MAME 62"
+   },
+   "65": {
+    "guess": "stage.failed",
+    "conf": "high",
+    "where": "failed stage end: table 80010df4 (FUN_8002492c scene 5 frame 0x5f, flag 800d8c96) random of 6; MAME 62"
+   },
+   "66": {
+    "guess": "stage.failed",
+    "conf": "high",
+    "where": "failed stage end: table 80010df4 (FUN_8002492c scene 5 frame 0x5f, flag 800d8c96) random of 6; MAME 62"
+   },
+   "67": {
+    "guess": "stage.failed",
+    "conf": "high",
+    "where": "failed stage end: table 80010df4 (FUN_8002492c scene 5 frame 0x5f, flag 800d8c96) random of 6; MAME 62"
+   },
+   "68": {
+    "guess": "result.stage",
+    "conf": "high",
+    "where": "result screen of a non-final stage: random of the pool, not tied to the grade"
+   },
+   "69": {
+    "guess": "result.stage",
+    "conf": "high",
+    "where": "result screen of a non-final stage: random of the pool, not tied to the grade"
+   },
+   "70": {
+    "guess": "result.stage",
+    "conf": "high",
+    "where": "result screen of a non-final stage: random of the pool, not tied to the grade"
+   },
+   "71": {
+    "guess": "result.stage",
+    "conf": "high",
+    "where": "result screen of a non-final stage: random of the pool, not tied to the grade"
+   },
+   "72": {
+    "guess": "play.good",
+    "conf": "high",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge > 500, table 80015910"
+   },
+   "73": {
+    "guess": "play.good",
+    "conf": "high",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge > 500, table 80015910"
+   },
+   "74": {
+    "guess": "play.good",
+    "conf": "high",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge > 500, table 80015910"
+   },
+   "75": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "no call site, table or computed index reaches it"
+   },
+   "76": {
+    "guess": "play.good",
+    "conf": "high",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge > 500, table 80015910"
+   },
+   "77": {
+    "guess": "result.stage",
+    "conf": "high",
+    "where": "result screen of a non-final stage: random of the pool, not tied to the grade"
+   },
+   "78": {
+    "guess": "result.final",
+    "conf": "high",
+    "where": "result screen of the final stage (FUN_8006c7f0 frame 1, tables 80014aac): random of [78,79,80,17,25]"
+   },
+   "79": {
+    "guess": "result.final",
+    "conf": "high",
+    "where": "result screen of the final stage (FUN_8006c7f0 frame 1, tables 80014aac): random of [78,79,80,17,25]"
+   },
+   "80": {
+    "guess": "result.final",
+    "conf": "high",
+    "where": "result screen of the final stage (FUN_8006c7f0 frame 1, tables 80014aac): random of [78,79,80,17,25]"
+   },
+   "81": {
+    "guess": "play.good",
+    "conf": "high",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge > 500, table 80015910"
+   },
+   "82": {
+    "guess": "title",
+    "conf": "high",
+    "where": "title call, 18 kHz clip: FUN_8001fa50 title frame 6 and FUN_8002311c scene 0x22 frame 1 -> FUN_800a5494(0x52); MAME title"
+   }
+  },
+  "4thplus": {
+   "0": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site, table or computed index reaches it"
+   },
+   "1": {
+    "guess": "nameentry",
+    "conf": "high",
+    "where": "name entry (scene 0x15) frame 2: FUN_80025114"
+   },
+   "2": {
+    "guess": "title.idle",
+    "conf": "high",
+    "where": "title screen repeats it every 900 frames (title loop)"
+   },
+   "3": {
+    "guess": "ending.failed",
+    "conf": "medium",
+    "where": "FUN_8002613c scene 0x19 frame 0x28 unless 800e8653 (same structure as MAX2 FUN_800257b8 ending.failed); MAME 268.95 s"
+   },
+   "4": {
+    "guess": "select.music.special",
+    "conf": "medium",
+    "where": "Select Music, ~20 s (frame 0x4b2) after the cursor rests on a song whose record has a flag set (FUN_800910a0: record +0x1c nonzero/0x10/0x80); meaning of the flag unresolved"
+   },
+   "5": {
+    "guess": "howtoplay.intro",
+    "conf": "high",
+    "where": "how-to-play attract (scene 0x24) frame 0x2d FUN_8001ce00; MAME and HOW TO PLAY snapshot"
+   },
+   "6": {
+    "guess": "select.music.decide",
+    "conf": "high",
+    "where": "song decided: FUN_8007ce5c picks one of table 80015b24 [6,7,13,14] at decided+0x16 frames; MAME 6"
+   },
+   "7": {
+    "guess": "select.music.decide",
+    "conf": "high",
+    "where": "song decided: FUN_8007ce5c picks one of table 80015b24 [6,7,13,14] at decided+0x16 frames; MAME 6"
+   },
+   "8": {
+    "guess": "caution",
+    "conf": "medium",
+    "where": "game start (FUN_800253c4, scene 0x1b init) -> FUN_8009bb24(8); MAME plays it at scene 0x1a just before Select Style. Same place as EXTREME's caution ('Let's DDR')"
+   },
+   "9": {
+    "guess": "play.start",
+    "conf": "high",
+    "where": "song start: random one of table 80010e38 [9,15,16]; MAME 9"
+   },
+   "10": {
+    "guess": "play.ready",
+    "conf": "high",
+    "where": "gameplay intro (FUN_8007f218 in 5th); MAME"
+   },
+   "11": {
+    "guess": "select.music",
+    "conf": "high",
+    "where": "Select Music (scene 0xc) init -> FUN_8009bb24(0xb); MAME"
+   },
+   "12": {
+    "guess": "play.mid",
+    "conf": "high",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge 251-500, table 800154e8"
+   },
+   "13": {
+    "guess": "select.music.decide",
+    "conf": "high",
+    "where": "song decided: FUN_8007ce5c picks one of table 80015b24 [6,7,13,14] at decided+0x16 frames; MAME 6"
+   },
+   "14": {
+    "guess": "select.music.decide",
+    "conf": "high",
+    "where": "song decided: FUN_8007ce5c picks one of table 80015b24 [6,7,13,14] at decided+0x16 frames; MAME 6"
+   },
+   "15": {
+    "guess": "play.start",
+    "conf": "high",
+    "where": "song start: random one of table 80010e38 [9,15,16]; MAME 9"
+   },
+   "16": {
+    "guess": "play.start",
+    "conf": "high",
+    "where": "song start: random one of table 80010e38 [9,15,16]; MAME 9"
+   },
+   "17": {
+    "guess": "result.final",
+    "conf": "high",
+    "where": "result screen of the final stage or last nonstop stage (FUN_80024dfc frame 0x3c, 80010e68..): random of [78,79,80,17,25]"
+   },
+   "18": {
+    "guess": "play.mid",
+    "conf": "high",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge 251-500, table 800154e8"
+   },
+   "19": {
+    "guess": "play.mid",
+    "conf": "high",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge 251-500, table 800154e8"
+   },
+   "20": {
+    "guess": "play.good",
+    "conf": "high",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge > 500, table 80015488"
+   },
+   "21": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge > 500 and difficulty byte 5, 1 in ~2 (table 80015514); same unresolved condition as clip 52"
+   },
+   "22": {
+    "guess": "play.mid",
+    "conf": "high",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge 251-500, table 800154e8"
+   },
+   "23": {
+    "guess": "play.mid",
+    "conf": "high",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge 251-500, table 800154e8"
+   },
+   "24": {
+    "guess": "play.good",
+    "conf": "high",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge > 500, table 80015488"
+   },
+   "25": {
+    "guess": "result.final",
+    "conf": "high",
+    "where": "result screen of the final stage or last nonstop stage (FUN_80024dfc frame 0x3c, 80010e68..): random of [78,79,80,17,25]"
+   },
+   "26": {
+    "guess": "play.good",
+    "conf": "high",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge > 500, table 80015488"
+   },
+   "27": {
+    "guess": "play.good",
+    "conf": "high",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge > 500, table 80015488"
+   },
+   "28": {
+    "guess": "play.good",
+    "conf": "high",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge > 500, table 80015488"
+   },
+   "29": {
+    "guess": "play.good",
+    "conf": "high",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge > 500, table 80015488"
+   },
+   "30": {
+    "guess": "play.good",
+    "conf": "high",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge > 500, table 80015488"
+   },
+   "31": {
+    "guess": "play.good",
+    "conf": "high",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge > 500, table 80015488"
+   },
+   "32": {
+    "guess": "play.good",
+    "conf": "high",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge > 500, table 80015488"
+   },
+   "33": {
+    "guess": "play.good",
+    "conf": "high",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge > 500, table 80015488"
+   },
+   "34": {
+    "guess": "play.combo",
+    "conf": "high",
+    "where": "every 100 combo during play"
+   },
+   "35": {
+    "guess": "play.good",
+    "conf": "high",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge > 500, table 80015488"
+   },
+   "36": {
+    "guess": "play.good",
+    "conf": "high",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge > 500, table 80015488"
+   },
+   "37": {
+    "guess": "play.good",
+    "conf": "high",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge > 500, table 80015488"
+   },
+   "38": {
+    "guess": "play.good",
+    "conf": "high",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge > 500, table 80015488"
+   },
+   "39": {
+    "guess": "play.good",
+    "conf": "high",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge > 500, table 80015488"
+   },
+   "40": {
+    "guess": "play.good",
+    "conf": "high",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge > 500, table 80015488"
+   },
+   "41": {
+    "guess": "play.good",
+    "conf": "high",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge > 500, table 80015488"
+   },
+   "42": {
+    "guess": "stage.intro",
+    "conf": "high",
+    "where": "every stage, one generic clip: FUN_800246a8 frame 1 -> 0x2a scene 1 frame 1; MAME"
+   },
+   "43": {
+    "guess": "play.good",
+    "conf": "high",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge > 500, table 80015488"
+   },
+   "44": {
+    "guess": "play.good",
+    "conf": "high",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge > 500, table 80015488"
+   },
+   "45": {
+    "guess": "play.bad",
+    "conf": "high",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge < 251, table 80015504; MAME 47"
+   },
+   "46": {
+    "guess": "play.bad",
+    "conf": "high",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge < 251, table 80015504; MAME 47"
+   },
+   "47": {
+    "guess": "play.bad",
+    "conf": "high",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge < 251, table 80015504; MAME 47"
+   },
+   "48": {
+    "guess": "play.bad",
+    "conf": "high",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge < 251, table 80015504; MAME 47"
+   },
+   "49": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "no call site, table or computed index reaches it"
+   },
+   "50": {
+    "guess": "play.mid",
+    "conf": "high",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge 251-500, table 800154e8"
+   },
+   "51": {
+    "guess": "play.mid",
+    "conf": "high",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge 251-500, table 800154e8"
+   },
+   "52": {
+    "guess": "play.start",
+    "conf": "medium",
+    "where": "song start instead of [9,15,16] when the player's difficulty byte (800e8684) is 5; which setting that is is unresolved"
+   },
+   "53": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge > 500 and difficulty byte 5, 1 in ~2 (table 80015514); same unresolved condition as clip 52"
+   },
+   "54": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge > 500 and difficulty byte 5, 1 in ~2 (table 80015514); same unresolved condition as clip 52"
+   },
+   "55": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge > 500 and difficulty byte 5, 1 in ~2 (table 80015514); same unresolved condition as clip 52"
+   },
+   "56": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge > 500 and difficulty byte 5, 1 in ~2 (table 80015514); same unresolved condition as clip 52"
+   },
+   "57": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge > 500 and difficulty byte 5, 1 in ~2 (table 80015514); same unresolved condition as clip 52"
+   },
+   "58": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge > 500 and difficulty byte 5, 1 in ~2 (table 80015514); same unresolved condition as clip 52"
+   },
+   "59": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge > 500 and difficulty byte 5, 1 in ~2 (table 80015514); same unresolved condition as clip 52"
+   },
+   "60": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge > 500 and difficulty byte 5, 1 in ~2 (table 80015514); same unresolved condition as clip 52"
+   },
+   "61": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "no call site, table or computed index reaches it"
+   },
+   "62": {
+    "guess": "stage.failed",
+    "conf": "high",
+    "where": "failed stage end: table 80010e50 (frame 0x32) random of 6; MAME 62"
+   },
+   "63": {
+    "guess": "stage.failed",
+    "conf": "high",
+    "where": "failed stage end: table 80010e50 (frame 0x32) random of 6; MAME 62"
+   },
+   "64": {
+    "guess": "stage.failed",
+    "conf": "high",
+    "where": "failed stage end: table 80010e50 (frame 0x32) random of 6; MAME 62"
+   },
+   "65": {
+    "guess": "stage.failed",
+    "conf": "high",
+    "where": "failed stage end: table 80010e50 (frame 0x32) random of 6; MAME 62"
+   },
+   "66": {
+    "guess": "stage.failed",
+    "conf": "high",
+    "where": "failed stage end: table 80010e50 (frame 0x32) random of 6; MAME 62"
+   },
+   "67": {
+    "guess": "stage.failed",
+    "conf": "high",
+    "where": "failed stage end: table 80010e50 (frame 0x32) random of 6; MAME 62"
+   },
+   "68": {
+    "guess": "result.stage",
+    "conf": "high",
+    "where": "result screen of a non-final stage: random of the pool, not tied to the grade"
+   },
+   "69": {
+    "guess": "result.stage",
+    "conf": "high",
+    "where": "result screen of a non-final stage: random of the pool, not tied to the grade"
+   },
+   "70": {
+    "guess": "result.stage",
+    "conf": "high",
+    "where": "result screen of a non-final stage: random of the pool, not tied to the grade"
+   },
+   "71": {
+    "guess": "result.stage",
+    "conf": "high",
+    "where": "result screen of a non-final stage: random of the pool, not tied to the grade"
+   },
+   "72": {
+    "guess": "play.good",
+    "conf": "high",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge > 500, table 80015488"
+   },
+   "73": {
+    "guess": "play.good",
+    "conf": "high",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge > 500, table 80015488"
+   },
+   "74": {
+    "guess": "play.good",
+    "conf": "high",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge > 500, table 80015488"
+   },
+   "75": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "no call site, table or computed index reaches it"
+   },
+   "76": {
+    "guess": "play.good",
+    "conf": "high",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge > 500, table 80015488"
+   },
+   "77": {
+    "guess": "result.stage",
+    "conf": "high",
+    "where": "result screen of a non-final stage: random of the pool, not tied to the grade"
+   },
+   "78": {
+    "guess": "result.final",
+    "conf": "high",
+    "where": "result screen of the final stage or last nonstop stage (FUN_80024dfc frame 0x3c, 80010e68..): random of [78,79,80,17,25]"
+   },
+   "79": {
+    "guess": "result.final",
+    "conf": "high",
+    "where": "result screen of the final stage or last nonstop stage (FUN_80024dfc frame 0x3c, 80010e68..): random of [78,79,80,17,25]"
+   },
+   "80": {
+    "guess": "result.final",
+    "conf": "high",
+    "where": "result screen of the final stage or last nonstop stage (FUN_80024dfc frame 0x3c, 80010e68..): random of [78,79,80,17,25]"
+   },
+   "81": {
+    "guess": "play.good",
+    "conf": "high",
+    "where": "gameplay comment every few beats (60-frame gate), picked by gauge: gauge > 500, table 80015488; also result.stage: result screen of a non-final stage: random of the pool, not tied to the grade",
+    "also": [
+     "result.stage"
+    ]
+   },
+   "116": {
+    "guess": "title",
+    "conf": "high",
+    "where": "title call: FUN_80021440 frame 6 and FUN_8001bef8 frame 6 -> FUN_8009bb24(0x74); MAME 113.8 s and 310 s"
+   }
+  },
+  "euromix2": {
+   "30": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site, table or computed index reaches it (all 89 player calls and 6 computed indexes checked); no near-identical clip in EXTREME/MAX2/MAX, so it cannot be named by match either"
+   },
+   "31": {
+    "guess": "caution",
+    "conf": "high",
+    "where": "game start FUN_800246e0 (same function as MAX2's caution, clip 28); MAME 116.2 s"
+   },
+   "32": {
+    "guess": "select.music.course",
+    "conf": "medium",
+    "where": "course wheel (scene 0x10, FUN_80094268(2,1)) init; same recording as EXTREME 30 which EXTREME uses the same way; same recording as EXTREME 30 r0.88 (select.music.course, says 'Its SHOWTIME')",
+    "same": {
+     "extreme": 30
+    }
+   },
+   "33": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site, table or computed index reaches it (all 89 player calls and 6 computed indexes checked); no near-identical clip in EXTREME/MAX2/MAX, so it cannot be named by match either"
+   },
+   "34": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site, table or computed index reaches it (all 89 player calls and 6 computed indexes checked); no near-identical clip in EXTREME/MAX2/MAX, so it cannot be named by match either"
+   },
+   "35": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site, table or computed index reaches it (all 89 player calls and 6 computed indexes checked); no near-identical clip in EXTREME/MAX2/MAX, so it cannot be named by match either"
+   },
+   "36": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site, table or computed index reaches it (all 89 player calls and 6 computed indexes checked); no near-identical clip in EXTREME/MAX2/MAX, so it cannot be named by match either"
+   },
+   "37": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site, table or computed index reaches it (all 89 player calls and 6 computed indexes checked); no near-identical clip in EXTREME/MAX2/MAX, so it cannot be named by match either"
+   },
+   "38": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site, table or computed index reaches it (all 89 player calls and 6 computed indexes checked); no near-identical clip in EXTREME/MAX2/MAX, so it cannot be named by match either"
+   },
+   "39": {
+    "guess": "result.final",
+    "conf": "high",
+    "where": "FUN_8005dfcc: result of the final stage (not nonstop), random of 6"
+   },
+   "40": {
+    "guess": "result.final",
+    "conf": "high",
+    "where": "FUN_8005dfcc: result of the final stage (not nonstop), random of 6"
+   },
+   "41": {
+    "guess": "result.final",
+    "conf": "high",
+    "where": "FUN_8005dfcc: result of the final stage (not nonstop), random of 6; same recording as MAX 32 r0.94 (result.final)",
+    "same": {
+     "max": 32
+    }
+   },
+   "42": {
+    "guess": "result.final",
+    "conf": "high",
+    "where": "FUN_8005dfcc: result of the final stage (not nonstop), random of 6"
+   },
+   "43": {
+    "guess": "result.final",
+    "conf": "high",
+    "where": "FUN_8005dfcc: result of the final stage (not nonstop), random of 6; same recording as MAX 34 r0.73 (result.final)",
+    "same": {
+     "max": 34
+    }
+   },
+   "44": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site, table or computed index reaches it (all 89 player calls and 6 computed indexes checked); no near-identical clip in EXTREME/MAX2/MAX, so it cannot be named by match either"
+   },
+   "45": {
+    "guess": "result.final",
+    "conf": "high",
+    "where": "FUN_8005dfcc: result of the final stage (not nonstop), random of 6; same recording as EXTREME 37 r0.95 (result.final, says 'Results6'), MAX2 34 r0.90 (result.final)",
+    "same": {
+     "extreme": 37,
+     "max2": 34
+    }
+   },
+   "46": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site, table or computed index reaches it (all 89 player calls and 6 computed indexes checked); no near-identical clip in EXTREME/MAX2/MAX, so it cannot be named by match either"
+   },
+   "47": {
+    "guess": "play.mid",
+    "conf": "high",
+    "where": "gameplay comment, gauge mid: table 80014d2c; same recording as EXTREME 42 r0.80 (play.mid, says 'MidSong1'), MAX2 37 r0.91 (play.mid), MAX 37 r0.88 (play.mid)",
+    "same": {
+     "extreme": 42,
+     "max2": 37,
+     "max": 37
+    }
+   },
+   "48": {
+    "guess": "play.mid",
+    "conf": "high",
+    "where": "gameplay comment, gauge mid: table 80014d2c; same recording as MAX2 39 r0.96 (play.mid), MAX 39 r0.89 (play.good)",
+    "same": {
+     "max2": 39,
+     "max": 39
+    }
+   },
+   "49": {
+    "guess": "play.good",
+    "conf": "high",
+    "where": "gameplay comment, gauge high: table 80014d04; same recording as MAX 40 r0.94 (play.mid)",
+    "same": {
+     "max": 40
+    }
+   },
+   "50": {
+    "guess": "play.good",
+    "conf": "high",
+    "where": "gameplay comment, gauge high: table 80014d04; same recording as EXTREME 45 r0.98 (play.good, says 'MidSong4'), MAX2 42 r0.87 (play.good), MAX 43 r0.87 (play.good)",
+    "same": {
+     "extreme": 45,
+     "max2": 42,
+     "max": 43
+    }
+   },
+   "51": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site, table or computed index reaches it (all 89 player calls and 6 computed indexes checked); no near-identical clip in EXTREME/MAX2/MAX, so it cannot be named by match either"
+   },
+   "52": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site, table or computed index reaches it (all 89 player calls and 6 computed indexes checked); no near-identical clip in EXTREME/MAX2/MAX, so it cannot be named by match either"
+   },
+   "53": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site, table or computed index reaches it (all 89 player calls and 6 computed indexes checked); no near-identical clip in EXTREME/MAX2/MAX, so it cannot be named by match either"
+   },
+   "54": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "no call site, table or computed index reaches it; same recording as MAX2 44 r0.95 (play.mid), MAX 45 r0.92 (play.mid)",
+    "same": {
+     "max2": 44,
+     "max": 45
+    }
+   },
+   "55": {
+    "guess": "play.combo",
+    "conf": "high",
+    "where": "combo call above 500; same recording as EXTREME 47 r0.89 (play.combo, says 'PerfectCombo'), MAX2 48 r0.95 (play.combo), MAX 48 r0.95 (play.combo)",
+    "same": {
+     "extreme": 47,
+     "max2": 48,
+     "max": 48
+    }
+   },
+   "56": {
+    "guess": "play.bad",
+    "conf": "high",
+    "where": "gameplay comment, gauge low: table 80014d40; MAME 73, 137, 136; same recording as EXTREME 48 r0.91 (play.bad, says 'NG'), MAX2 50 r0.87 (play.bad), MAX 50 r0.89 (play.bad)",
+    "same": {
+     "extreme": 48,
+     "max2": 50,
+     "max": 50
+    }
+   },
+   "57": {
+    "guess": "play.mid",
+    "conf": "high",
+    "where": "gameplay comment, gauge mid: table 80014d2c; same recording as EXTREME 49 r0.97 (play.good, says 'OK'), MAX2 51 r0.95 (howtoplay.combo), MAX 51 r0.95 (play.good)",
+    "same": {
+     "extreme": 49,
+     "max2": 51,
+     "max": 51
+    }
+   },
+   "58": {
+    "guess": "play.combo.100",
+    "conf": "high",
+    "where": "combo 100; same recording as EXTREME 50 r0.90 (play.combo.100, says '100combos'), MAX2 52 r0.94 (play.combo.100), MAX 52 r0.92 (play.combo.100)",
+    "same": {
+     "extreme": 50,
+     "max2": 52,
+     "max": 52
+    }
+   },
+   "59": {
+    "guess": "play.combo.200",
+    "conf": "high",
+    "where": "combo 200; same recording as EXTREME 51 r0.95 (play.combo.200, says '200combos'), MAX2 53 r0.94 (play.combo.200), MAX 53 r0.92 (play.combo.200)",
+    "same": {
+     "extreme": 51,
+     "max2": 53,
+     "max": 53
+    }
+   },
+   "60": {
+    "guess": "play.combo.300",
+    "conf": "high",
+    "where": "combo 300; same recording as EXTREME 52 r0.89 (play.combo.300, says '300combos'), MAX2 54 r0.90 (play.combo.300), MAX 54 r0.91 (play.combo.300)",
+    "same": {
+     "extreme": 52,
+     "max2": 54,
+     "max": 54
+    }
+   },
+   "61": {
+    "guess": "play.combo.400",
+    "conf": "high",
+    "where": "combo 400; same recording as EXTREME 53 r0.92 (play.combo.400, says '400combos'), MAX2 55 r0.97 (play.combo.400), MAX 55 r0.95 (play.combo.400)",
+    "same": {
+     "extreme": 53,
+     "max2": 55,
+     "max": 55
+    }
+   },
+   "62": {
+    "guess": "play.combo.500",
+    "conf": "high",
+    "where": "combo 500; same recording as EXTREME 54 r0.97 (play.combo.500, says '500combos'), MAX2 56 r0.98 (play.combo.500), MAX 56 r0.89 (play.combo.500)",
+    "same": {
+     "extreme": 54,
+     "max2": 56,
+     "max": 56
+    }
+   },
+   "63": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "no call site, table or computed index reaches it; same recording as EXTREME 55 r0.96 (play.combo.600, says '600combos')",
+    "same": {
+     "extreme": 55
+    }
+   },
+   "64": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "no call site, table or computed index reaches it; same recording as EXTREME 56 r0.96 (play.combo.700, says '700combos')",
+    "same": {
+     "extreme": 56
+    }
+   },
+   "65": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "no call site, table or computed index reaches it; same recording as EXTREME 57 r0.89 (play.combo.800, says '800combos')",
+    "same": {
+     "extreme": 57
+    }
+   },
+   "66": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "no call site, table or computed index reaches it; same recording as EXTREME 58 r0.95 (play.combo.900, says '900combos')",
+    "same": {
+     "extreme": 58
+    }
+   },
+   "67": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "no call site, table or computed index reaches it; same recording as EXTREME 59 r0.97 (play.combo.1000, says '1000combos')",
+    "same": {
+     "extreme": 59
+    }
+   },
+   "68": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "no call site, table or computed index reaches it; same recording as EXTREME 60 r0.96 (play.mid, says 'WOW'), MAX2 57 r0.96 (play.good), MAX 57 r0.93 (play.good)",
+    "same": {
+     "extreme": 60,
+     "max2": 57,
+     "max": 57
+    }
+   },
+   "69": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site, table or computed index reaches it (all 89 player calls and 6 computed indexes checked); no near-identical clip in EXTREME/MAX2/MAX, so it cannot be named by match either"
+   },
+   "70": {
+    "guess": "play.good",
+    "conf": "high",
+    "where": "gameplay comment, gauge high: table 80014d04; same recording as EXTREME 62 r0.94 (play.good, says 'P-P-P-PERFECT'), MAX2 60 r0.94 (play.good), MAX 59 r0.95 (play.good)",
+    "same": {
+     "extreme": 62,
+     "max2": 60,
+     "max": 59
+    }
+   },
+   "71": {
+    "guess": "play.good",
+    "conf": "high",
+    "where": "gameplay comment, gauge high: table 80014d04; same recording as EXTREME 63 r0.96 (unused), MAX2 61 r0.93 (play.good)",
+    "same": {
+     "extreme": 63,
+     "max2": 61
+    }
+   },
+   "72": {
+    "guess": "play.mid",
+    "conf": "high",
+    "where": "gameplay comment, gauge mid: table 80014d2c; same recording as MAX 60 r0.96 (play.mid)",
+    "same": {
+     "max": 60
+    }
+   },
+   "73": {
+    "guess": "play.bad",
+    "conf": "high",
+    "where": "gameplay comment, gauge low: table 80014d40; MAME 73, 137, 136; same recording as EXTREME 64 r0.97 (play.bad, says 'Danger1'), MAX2 62 r0.96 (play.bad), MAX 61 r0.94 (play.bad)",
+    "same": {
+     "extreme": 64,
+     "max2": 62,
+     "max": 61
+    }
+   },
+   "74": {
+    "guess": "play.mid",
+    "conf": "high",
+    "where": "gameplay comment, gauge mid: table 80014d2c; same recording as MAX 65 r0.92 (play.good)",
+    "same": {
+     "max": 65
+    }
+   },
+   "75": {
+    "guess": "play.bad",
+    "conf": "high",
+    "where": "gameplay comment, gauge low: table 80014d40; MAME 73, 137, 136; also howtoplay.end: how-to-play script step 10; same recording as EXTREME 67 r0.94 (play.bad, says 'NO'), MAX2 65 r0.95 (play.bad), MAX 66 r0.94 (play.bad)",
+    "also": [
+     "howtoplay.end"
+    ],
+    "same": {
+     "extreme": 67,
+     "max2": 65,
+     "max": 66
+    }
+   },
+   "76": {
+    "guess": "play.good",
+    "conf": "high",
+    "where": "gameplay comment, gauge high: table 80014d04; same recording as EXTREME 68 r0.90 (play.good), MAX2 66 r0.87 (play.good)",
+    "same": {
+     "extreme": 68,
+     "max2": 66
+    }
+   },
+   "77": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site, table or computed index reaches it (all 89 player calls and 6 computed indexes checked); no near-identical clip in EXTREME/MAX2/MAX, so it cannot be named by match either"
+   },
+   "78": {
+    "guess": "play.good",
+    "conf": "high",
+    "where": "gameplay comment, gauge high: table 80014d04"
+   },
+   "79": {
+    "guess": "play.good",
+    "conf": "high",
+    "where": "gameplay comment, gauge high: table 80014d04"
+   },
+   "80": {
+    "guess": "play.good",
+    "conf": "high",
+    "where": "gameplay comment, gauge high: table 80014d04"
+   },
+   "81": {
+    "guess": "select.difficulty",
+    "conf": "high",
+    "where": "difficulty select (scene 0xe) init; same recording as EXTREME 72 r0.94 (select.difficulty, says 'SelectDifficulty'), MAX2 73 r0.94 (select.difficulty), MAX 71 r0.91 (select.difficulty)",
+    "same": {
+     "extreme": 72,
+     "max2": 73,
+     "max": 71
+    }
+   },
+   "82": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site, table or computed index reaches it (all 89 player calls and 6 computed indexes checked); no near-identical clip in EXTREME/MAX2/MAX, so it cannot be named by match either"
+   },
+   "83": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "no call site, table or computed index reaches it; same recording as EXTREME 76 r0.91 (select.difficulty.mode, says 'ThisModeisDifficult'), MAX2 77 r0.89 (select.difficulty.mode)",
+    "same": {
+     "extreme": 76,
+     "max2": 77
+    }
+   },
+   "84": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site, table or computed index reaches it (all 89 player calls and 6 computed indexes checked); no near-identical clip in EXTREME/MAX2/MAX, so it cannot be named by match either"
+   },
+   "85": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site, table or computed index reaches it (all 89 player calls and 6 computed indexes checked); no near-identical clip in EXTREME/MAX2/MAX, so it cannot be named by match either"
+   },
+   "86": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site, table or computed index reaches it (all 89 player calls and 6 computed indexes checked); no near-identical clip in EXTREME/MAX2/MAX, so it cannot be named by match either"
+   },
+   "87": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site, table or computed index reaches it (all 89 player calls and 6 computed indexes checked); no near-identical clip in EXTREME/MAX2/MAX, so it cannot be named by match either"
+   },
+   "88": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site, table or computed index reaches it (all 89 player calls and 6 computed indexes checked); no near-identical clip in EXTREME/MAX2/MAX, so it cannot be named by match either"
+   },
+   "89": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site, table or computed index reaches it (all 89 player calls and 6 computed indexes checked); no near-identical clip in EXTREME/MAX2/MAX, so it cannot be named by match either"
+   },
+   "90": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site, table or computed index reaches it (all 89 player calls and 6 computed indexes checked); no near-identical clip in EXTREME/MAX2/MAX, so it cannot be named by match either"
+   },
+   "91": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site, table or computed index reaches it (all 89 player calls and 6 computed indexes checked); no near-identical clip in EXTREME/MAX2/MAX, so it cannot be named by match either"
+   },
+   "92": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "no call site, table or computed index reaches it; same recording as MAX2 83 r0.88 (howtoplay.end), MAX 79 r0.87 (howtoplay.end)",
+    "same": {
+     "max2": 83,
+     "max": 79
+    }
+   },
+   "93": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site, table or computed index reaches it (all 89 player calls and 6 computed indexes checked); no near-identical clip in EXTREME/MAX2/MAX, so it cannot be named by match either"
+   },
+   "94": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site, table or computed index reaches it (all 89 player calls and 6 computed indexes checked); no near-identical clip in EXTREME/MAX2/MAX, so it cannot be named by match either"
+   },
+   "95": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site, table or computed index reaches it (all 89 player calls and 6 computed indexes checked); no near-identical clip in EXTREME/MAX2/MAX, so it cannot be named by match either"
+   },
+   "96": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site, table or computed index reaches it (all 89 player calls and 6 computed indexes checked); no near-identical clip in EXTREME/MAX2/MAX, so it cannot be named by match either"
+   },
+   "97": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site, table or computed index reaches it (all 89 player calls and 6 computed indexes checked); no near-identical clip in EXTREME/MAX2/MAX, so it cannot be named by match either"
+   },
+   "98": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site, table or computed index reaches it (all 89 player calls and 6 computed indexes checked); no near-identical clip in EXTREME/MAX2/MAX, so it cannot be named by match either"
+   },
+   "99": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site, table or computed index reaches it (all 89 player calls and 6 computed indexes checked); no near-identical clip in EXTREME/MAX2/MAX, so it cannot be named by match either"
+   },
+   "100": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site, table or computed index reaches it (all 89 player calls and 6 computed indexes checked); no near-identical clip in EXTREME/MAX2/MAX, so it cannot be named by match either"
+   },
+   "101": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site, table or computed index reaches it (all 89 player calls and 6 computed indexes checked); no near-identical clip in EXTREME/MAX2/MAX, so it cannot be named by match either"
+   },
+   "102": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site, table or computed index reaches it (all 89 player calls and 6 computed indexes checked); no near-identical clip in EXTREME/MAX2/MAX, so it cannot be named by match either"
+   },
+   "103": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site, table or computed index reaches it (all 89 player calls and 6 computed indexes checked); no near-identical clip in EXTREME/MAX2/MAX, so it cannot be named by match either"
+   },
+   "104": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site, table or computed index reaches it (all 89 player calls and 6 computed indexes checked); no near-identical clip in EXTREME/MAX2/MAX, so it cannot be named by match either"
+   },
+   "105": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site, table or computed index reaches it (all 89 player calls and 6 computed indexes checked); no near-identical clip in EXTREME/MAX2/MAX, so it cannot be named by match either"
+   },
+   "106": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site, table or computed index reaches it (all 89 player calls and 6 computed indexes checked); no near-identical clip in EXTREME/MAX2/MAX, so it cannot be named by match either"
+   },
+   "107": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site, table or computed index reaches it (all 89 player calls and 6 computed indexes checked); no near-identical clip in EXTREME/MAX2/MAX, so it cannot be named by match either"
+   },
+   "108": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site, table or computed index reaches it (all 89 player calls and 6 computed indexes checked); no near-identical clip in EXTREME/MAX2/MAX, so it cannot be named by match either"
+   },
+   "109": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site, table or computed index reaches it (all 89 player calls and 6 computed indexes checked); no near-identical clip in EXTREME/MAX2/MAX, so it cannot be named by match either"
+   },
+   "110": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site, table or computed index reaches it (all 89 player calls and 6 computed indexes checked); no near-identical clip in EXTREME/MAX2/MAX, so it cannot be named by match either"
+   },
+   "111": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site, table or computed index reaches it (all 89 player calls and 6 computed indexes checked); no near-identical clip in EXTREME/MAX2/MAX, so it cannot be named by match either"
+   },
+   "112": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site, table or computed index reaches it (all 89 player calls and 6 computed indexes checked); no near-identical clip in EXTREME/MAX2/MAX, so it cannot be named by match either"
+   },
+   "113": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site, table or computed index reaches it (all 89 player calls and 6 computed indexes checked); no near-identical clip in EXTREME/MAX2/MAX, so it cannot be named by match either"
+   },
+   "114": {
+    "guess": "title",
+    "conf": "high",
+    "where": "FUN_8001eeb4 frame 6 and FUN_800225c0 frame 1 (title); MAME"
+   },
+   "115": {
+    "guess": "ending.failed",
+    "conf": "medium",
+    "where": "FUN_80024244, same function as MAX2 FUN_800257b8 (ending.failed); same recording as EXTREME 79 r0.87 (ending.failed, says 'GameOver'), MAX2 87 r0.86 (ending.failed), MAX 83 r0.83 (ending.failed)",
+    "same": {
+     "extreme": 79,
+     "max2": 87,
+     "max": 83
+    }
+   },
+   "116": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site, table or computed index reaches it (all 89 player calls and 6 computed indexes checked); no near-identical clip in EXTREME/MAX2/MAX, so it cannot be named by match either"
+   },
+   "117": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "no call site, table or computed index reaches it; same recording as MAX2 88 r0.82 (unused), MAX 84 r0.84 (unused)",
+    "same": {
+     "max2": 88,
+     "max": 84
+    }
+   },
+   "118": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "no call site, table or computed index reaches it; same recording as EXTREME 82 r0.76 (ending, says 'ThankYouForPlaying'), MAX2 91 r0.78 (ending), MAX 87 r0.84 (ending)",
+    "same": {
+     "extreme": 82,
+     "max2": 91,
+     "max": 87
+    }
+   },
+   "119": {
+    "guess": "ending",
+    "conf": "high",
+    "where": "ending: table 8001430c holds 119 five times, frame 0x10; same recording as EXTREME 83 r0.97 (ending, says 'Thanks'), MAX2 92 r0.96 (ending), MAX 88 r0.97 (ending)",
+    "same": {
+     "extreme": 83,
+     "max2": 92,
+     "max": 88
+    }
+   },
+   "120": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "no call site, table or computed index reaches it; same recording as EXTREME 84 r0.84 (ending, says 'ComeBackAgain'), MAX2 94 r0.95 (ending), MAX 90 r0.93 (ending)",
+    "same": {
+     "extreme": 84,
+     "max2": 94,
+     "max": 90
+    }
+   },
+   "121": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "no call site, table or computed index reaches it; same recording as MAX2 95 r0.91 (ending), MAX 91 r0.91 (ending)",
+    "same": {
+     "max2": 95,
+     "max": 91
+    }
+   },
+   "122": {
+    "guess": "stage.intro.1",
+    "conf": "high",
+    "where": "stage intro table 80010bf4[0]; MAME; same recording as EXTREME 86 r0.90 (stage.intro.1, says 'FirstStage'), MAX2 102 r0.92 (stage.intro.1), MAX 98 r0.94 (stage.intro.1)",
+    "same": {
+     "extreme": 86,
+     "max2": 102,
+     "max": 98
+    }
+   },
+   "123": {
+    "guess": "stage.intro.2",
+    "conf": "high",
+    "where": "stage intro table 80010bf4[1]; same recording as EXTREME 87 r0.90 (stage.intro.2, says 'SecondStage'), MAX2 103 r0.91 (stage.intro.2), MAX 99 r0.87 (stage.intro.2)",
+    "same": {
+     "extreme": 87,
+     "max2": 103,
+     "max": 99
+    }
+   },
+   "124": {
+    "guess": "stage.intro.3",
+    "conf": "high",
+    "where": "stage intro table 80010bf4[2]; same recording as EXTREME 88 r0.96 (stage.intro.3, says 'ThirdStage'), MAX2 104 r0.96 (stage.intro.3), MAX 100 r0.94 (stage.intro.3)",
+    "same": {
+     "extreme": 88,
+     "max2": 104,
+     "max": 100
+    }
+   },
+   "125": {
+    "guess": "stage.intro.4",
+    "conf": "high",
+    "where": "stage intro table 80010bf4[3]; same recording as EXTREME 89 r0.95 (stage.intro.4, says 'FourthStage'), MAX2 105 r0.94 (stage.intro.4), MAX 101 r0.95 (stage.intro.4)",
+    "same": {
+     "extreme": 89,
+     "max2": 105,
+     "max": 101
+    }
+   },
+   "126": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "table 80010bf4[4] (a 5th stage) is never indexed; would be stage.intro.5; same recording as MAX2 106 r0.91 (unused)",
+    "same": {
+     "max2": 106
+    }
+   },
+   "127": {
+    "guess": "stage.intro.final",
+    "conf": "high",
+    "where": "table 80010bf4[5] and [6] (final stage, and extra stage); same recording as EXTREME 90 r0.96 (stage.intro.final, says 'FinalStage'), MAX2 107 r0.94 (stage.intro.final), MAX 102 r0.94 (stage.intro.final)",
+    "also": [
+     "stage.intro.extra"
+    ],
+    "same": {
+     "extreme": 90,
+     "max2": 107,
+     "max": 102
+    }
+   },
+   "128": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site, table or computed index reaches it (all 89 player calls and 6 computed indexes checked); no near-identical clip in EXTREME/MAX2/MAX, so it cannot be named by match either"
+   },
+   "129": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "no call site, table or computed index reaches it; same recording as EXTREME 92 r0.93 (select.difficulty.beginner, says 'BeginnersMode')",
+    "same": {
+     "extreme": 92
+    }
+   },
+   "130": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "no call site, table or computed index reaches it; same recording as EXTREME 93 r0.85 (unused, says 'ExpertsMode')",
+    "same": {
+     "extreme": 93
+    }
+   },
+   "131": {
+    "guess": "stage.failed",
+    "conf": "high",
+    "where": "failed stage: table 80010c80, frame 0x5f (not nonstop)"
+   },
+   "132": {
+    "guess": "stage.failed",
+    "conf": "high",
+    "where": "failed stage: table 80010c80, frame 0x5f (not nonstop); same recording as MAX 106 r0.90 (stage.failed)",
+    "same": {
+     "max": 106
+    }
+   },
+   "133": {
+    "guess": "stage.failed",
+    "conf": "high",
+    "where": "failed stage: table 80010c80, frame 0x5f (not nonstop); same recording as EXTREME 98 r0.88 (stage.failed), MAX2 115 r0.91 (stage.failed), MAX 110 r0.93 (stage.failed)",
+    "same": {
+     "extreme": 98,
+     "max2": 115,
+     "max": 110
+    }
+   },
+   "134": {
+    "guess": "stage.failed",
+    "conf": "high",
+    "where": "failed stage: table 80010c80, frame 0x5f (not nonstop); same recording as EXTREME 100 r0.79 (stage.failed), MAX 111 r0.86 (stage.failed)",
+    "same": {
+     "extreme": 100,
+     "max": 111
+    }
+   },
+   "135": {
+    "guess": "stage.failed",
+    "conf": "high",
+    "where": "failed stage: table 80010c80, frame 0x5f (not nonstop); same recording as EXTREME 101 r0.97 (unused), MAX2 117 r0.97 (stage.failed), MAX 112 r0.93 (stage.failed)",
+    "same": {
+     "extreme": 101,
+     "max2": 117,
+     "max": 112
+    }
+   },
+   "136": {
+    "guess": "play.bad",
+    "conf": "high",
+    "where": "gameplay comment, gauge low: table 80014d40; MAME 73, 137, 136; same recording as EXTREME 108 r0.95 (play.bad), MAX2 125 r0.96 (play.bad), MAX 118 r0.96 (unused)",
+    "same": {
+     "extreme": 108,
+     "max2": 125,
+     "max": 118
+    }
+   },
+   "137": {
+    "guess": "play.bad",
+    "conf": "high",
+    "where": "gameplay comment, gauge low: table 80014d40; MAME 73, 137, 136; same recording as MAX 120 r0.94 (unused)",
+    "same": {
+     "max": 120
+    }
+   },
+   "138": {
+    "guess": "play.bad",
+    "conf": "high",
+    "where": "gameplay comment, gauge low: table 80014d40; MAME 73, 137, 136; same recording as EXTREME 111 r0.94 (play.bad), MAX2 126 r0.94 (play.bad), MAX 121 r0.91 (unused)",
+    "same": {
+     "extreme": 111,
+     "max2": 126,
+     "max": 121
+    }
+   },
+   "139": {
+    "guess": "select.music",
+    "conf": "high",
+    "where": "Select Music (scene 0xd) init; MAME; same recording as EXTREME 112 r0.90 (select.music, says 'SelectMusic'), MAX2 127 r0.89 (select.music), MAX 122 r0.83 (select.music)",
+    "same": {
+     "extreme": 112,
+     "max2": 127,
+     "max": 122
+    }
+   },
+   "140": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site, table or computed index reaches it (all 89 player calls and 6 computed indexes checked); no near-identical clip in EXTREME/MAX2/MAX, so it cannot be named by match either"
+   },
+   "141": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site, table or computed index reaches it (all 89 player calls and 6 computed indexes checked); no near-identical clip in EXTREME/MAX2/MAX, so it cannot be named by match either"
+   },
+   "142": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "no call site, table or computed index reaches it; same recording as MAX 124 r0.90 (unused)",
+    "same": {
+     "max": 124
+    }
+   },
+   "143": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site, table or computed index reaches it (all 89 player calls and 6 computed indexes checked); no near-identical clip in EXTREME/MAX2/MAX, so it cannot be named by match either"
+   },
+   "144": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "no call site, table or computed index reaches it; same recording as EXTREME 114 r0.95 (unused), MAX2 131 r0.92 (play.start), MAX 127 r0.90 (play.start)",
+    "same": {
+     "extreme": 114,
+     "max2": 131,
+     "max": 127
+    }
+   },
+   "145": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site, table or computed index reaches it (all 89 player calls and 6 computed indexes checked); no near-identical clip in EXTREME/MAX2/MAX, so it cannot be named by match either"
+   },
+   "146": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site, table or computed index reaches it (all 89 player calls and 6 computed indexes checked); no near-identical clip in EXTREME/MAX2/MAX, so it cannot be named by match either"
+   },
+   "147": {
+    "guess": "play.ready",
+    "conf": "high",
+    "where": "gameplay intro; MAME; same recording as EXTREME 115 r0.86 (play.ready, says 'SongStart1'), MAX2 132 r0.91 (play.ready), MAX 128 r0.91 (play.ready)",
+    "same": {
+     "extreme": 115,
+     "max2": 132,
+     "max": 128
+    }
+   },
+   "148": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site, table or computed index reaches it (all 89 player calls and 6 computed indexes checked); no near-identical clip in EXTREME/MAX2/MAX, so it cannot be named by match either"
+   },
+   "149": {
+    "guess": "play.start",
+    "conf": "high",
+    "where": "song start: table 80010be8, frame 2 (not later nonstop songs); MAME 149, 150; same recording as EXTREME 116 r0.96 (play.start), MAX2 133 r0.91 (play.start), MAX 129 r0.91 (play.start)",
+    "same": {
+     "extreme": 116,
+     "max2": 133,
+     "max": 129
+    }
+   },
+   "150": {
+    "guess": "play.start",
+    "conf": "high",
+    "where": "song start: table 80010be8, frame 2 (not later nonstop songs); MAME 149, 150"
+   },
+   "151": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site, table or computed index reaches it (all 89 player calls and 6 computed indexes checked); no near-identical clip in EXTREME/MAX2/MAX, so it cannot be named by match either"
+   },
+   "152": {
+    "guess": "play.start",
+    "conf": "high",
+    "where": "song start: table 80010be8, frame 2 (not later nonstop songs); MAME 149, 150; same recording as EXTREME 117 r0.86 (play.start)",
+    "same": {
+     "extreme": 117
+    }
+   },
+   "153": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site, table or computed index reaches it (all 89 player calls and 6 computed indexes checked); no near-identical clip in EXTREME/MAX2/MAX, so it cannot be named by match either"
+   },
+   "154": {
+    "guess": "stage.intro.nonstop",
+    "conf": "high",
+    "where": "table 80010bf4[7] (nonstop); same recording as MAX2 136 r0.96 (?), MAX 132 r0.95 (unused)",
+    "same": {
+     "max2": 136,
+     "max": 132
+    }
+   },
+   "155": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site, table or computed index reaches it (all 89 player calls and 6 computed indexes checked); no near-identical clip in EXTREME/MAX2/MAX, so it cannot be named by match either"
+   },
+   "156": {
+    "guess": "result.grade.aaa",
+    "conf": "high",
+    "where": "FUN_8005dfcc: grade AAA; same recording as EXTREME 125 r0.94 (result.grade.aaa), MAX2 139 r0.88 (result.grade.aaa), MAX 135 r0.91 (result.grade.aaa)",
+    "same": {
+     "extreme": 125,
+     "max2": 139,
+     "max": 135
+    }
+   },
+   "157": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site, table or computed index reaches it (all 89 player calls and 6 computed indexes checked); no near-identical clip in EXTREME/MAX2/MAX, so it cannot be named by match either"
+   },
+   "158": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site, table or computed index reaches it (all 89 player calls and 6 computed indexes checked); no near-identical clip in EXTREME/MAX2/MAX, so it cannot be named by match either"
+   },
+   "159": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site, table or computed index reaches it (all 89 player calls and 6 computed indexes checked); no near-identical clip in EXTREME/MAX2/MAX, so it cannot be named by match either"
+   },
+   "160": {
+    "guess": "result.grade.aa",
+    "conf": "high",
+    "where": "FUN_8005dfcc: grade AA; same recording as EXTREME 130 r0.96 (unused), MAX2 143 r0.88 (result.grade.aa)",
+    "also": [
+     "result.grade.abc"
+    ],
+    "same": {
+     "extreme": 130,
+     "max2": 143
+    }
+   },
+   "161": {
+    "guess": "result.grade.e",
+    "conf": "high",
+    "where": "FUN_8005dfcc: grades D and E; MAME 161; same recording as EXTREME 131 r0.92 (unused), MAX2 144 r0.94 (result.grade.abc), MAX 138 r0.87 (result.grade.abc)",
+    "also": [
+     "result.grade.d"
+    ],
+    "same": {
+     "extreme": 131,
+     "max2": 144,
+     "max": 138
+    }
+   },
+   "162": {
+    "guess": "result.grade.abc",
+    "conf": "high",
+    "where": "FUN_8005dfcc: grades A/B/C pool [160,162,163]; same recording as EXTREME 132 r0.95 (result.grade.abc), MAX2 145 r0.93 (result.grade.abc), MAX 139 r0.88 (result.grade.abc)",
+    "same": {
+     "extreme": 132,
+     "max2": 145,
+     "max": 139
+    }
+   },
+   "163": {
+    "guess": "result.grade.abc",
+    "conf": "high",
+    "where": "FUN_8005dfcc: grades A/B/C pool [160,162,163]; same recording as EXTREME 133 r0.94 (result.grade.abc), MAX2 146 r0.94 (result.grade.abc), MAX 140 r0.84 (result.grade.abc)",
+    "same": {
+     "extreme": 133,
+     "max2": 146,
+     "max": 140
+    }
+   },
+   "164": {
+    "guess": "select.style",
+    "conf": "high",
+    "where": "Select Style (scene 9) init; MAME; same recording as EXTREME 138 r0.95 (select.style, says 'SelectAStyle'), MAX2 151 r0.95 (select.style), MAX 147 r0.87 (select.style)",
+    "same": {
+     "extreme": 138,
+     "max2": 151,
+     "max": 147
+    }
+   },
+   "165": {
+    "guess": "select.style.join",
+    "conf": "high",
+    "where": "second player joins: table 8001521c [0,165,166] by side"
+   },
+   "166": {
+    "guess": "select.style.join",
+    "conf": "high",
+    "where": "second player joins: table 8001521c [0,165,166] by side"
+   },
+   "167": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site, table or computed index reaches it (all 89 player calls and 6 computed indexes checked); no near-identical clip in EXTREME/MAX2/MAX, so it cannot be named by match either"
+   },
+   "168": {
+    "guess": "title.idle",
+    "conf": "high",
+    "where": "title screen repeats it every 900 frames"
+   },
+   "169": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site, table or computed index reaches it (all 89 player calls and 6 computed indexes checked); no near-identical clip in EXTREME/MAX2/MAX, so it cannot be named by match either"
+   },
+   "170": {
+    "guess": "howtoplay.step",
+    "conf": "high",
+    "where": "how-to-play script FUN_8008eedc steps 2 and 6; MAME attract scene 0x29"
+   },
+   "171": {
+    "guess": "select.style.single",
+    "conf": "high",
+    "where": "FUN_80082384: style decided, 800dacac == 1; same recording as EXTREME 141 r0.94 (select.style.single, says 'SinglePlay'), MAX2 154 r0.94 (select.style.single), MAX 150 r0.87 (select.style.single)",
+    "same": {
+     "extreme": 141,
+     "max2": 154,
+     "max": 150
+    }
+   },
+   "172": {
+    "guess": "select.style.versus",
+    "conf": "high",
+    "where": "FUN_80082384: style decided, 800dacac == 5; same recording as EXTREME 142 r0.90 (select.style.versus, says 'VSPlay'), MAX2 155 r0.92 (select.style.versus), MAX 151 r0.85 (select.style.versus)",
+    "same": {
+     "extreme": 142,
+     "max2": 155,
+     "max": 151
+    }
+   },
+   "173": {
+    "guess": "select.style.double",
+    "conf": "high",
+    "where": "FUN_80082384: style decided, 800dacac == 2; same recording as EXTREME 143 r0.96 (select.style.double, says 'DoublesPlay'), MAX2 156 r0.94 (select.style.double), MAX 152 r0.89 (select.style.double)",
+    "same": {
+     "extreme": 143,
+     "max2": 156,
+     "max": 152
+    }
+   },
+   "174": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "no call site, table or computed index reaches it; same recording as EXTREME 144 r0.95 (select.style.hint, says 'JointPremium'), MAX2 157 r0.93 (select.style.hint), MAX 153 r0.88 (select.style.hint)",
+    "same": {
+     "extreme": 144,
+     "max2": 157,
+     "max": 153
+    }
+   },
+   "175": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "would be select.style.hint: FUN_80082384 plays it at Select Style frame 0x43 (jal 0x800824bc), but the branch at 0x800824ac (li v0,1; bnez v0) always skips it; only the stop call FUN_8009e4b0(0xaf) remains. Slot 174 is the MAX2/EXTREME hint recording, also unplayed"
+   },
+   "176": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site, table or computed index reaches it (all 89 player calls and 6 computed indexes checked); no near-identical clip in EXTREME/MAX2/MAX, so it cannot be named by match either"
+   },
+   "177": {
+    "guess": "play.good",
+    "conf": "high",
+    "where": "gameplay comment, gauge high: table 80014d04"
+   },
+   "178": {
+    "guess": "play.good",
+    "conf": "high",
+    "where": "gameplay comment, gauge high: table 80014d04"
+   },
+   "179": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site, table or computed index reaches it (all 89 player calls and 6 computed indexes checked); no near-identical clip in EXTREME/MAX2/MAX, so it cannot be named by match either"
+   },
+   "180": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site, table or computed index reaches it (all 89 player calls and 6 computed indexes checked); no near-identical clip in EXTREME/MAX2/MAX, so it cannot be named by match either"
+   },
+   "181": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site, table or computed index reaches it (all 89 player calls and 6 computed indexes checked); no near-identical clip in EXTREME/MAX2/MAX, so it cannot be named by match either"
+   },
+   "183": {
+    "guess": "nameentry",
+    "conf": "high",
+    "where": "name entry init; same recording as EXTREME 134 r0.86 (nameentry, says 'NameEntry'), MAX2 147 r0.92 (nameentry), MAX 141 r0.94 (nameentry)",
+    "same": {
+     "extreme": 134,
+     "max2": 147,
+     "max": 141
+    }
+   },
+   "184": {
+    "guess": "nameentry.ranked",
+    "conf": "high",
+    "where": "name entry, ranks 1-5 (one clip for all); same recording as EXTREME 135 r0.90 (nameentry.ranked, says 'RankingNameEntry'), MAX2 149 r0.86 (nameentry.ranked)",
+    "same": {
+     "extreme": 135,
+     "max2": 149
+    }
+   },
+   "185": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "only FUN_8008843c plays it and nothing calls that; same recording as MAX2 150 (nameentry.ranked)"
+   }
   }
  },
  "approved": {}

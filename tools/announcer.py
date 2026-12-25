@@ -252,6 +252,8 @@ def merge_guesses(mix, path):
                 e[f] = v[f]
         if v.get("also"):
             e["also"] = v["also"]
+        if v.get("same"):
+            e["same"] = v["same"]           # {mix: slot}: the same recording in another mix
     data["mixes"][mix] = dict(sorted(t.items(), key=lambda kv: int(kv[0])))
     _save(data)
     return len(g)
@@ -427,6 +429,12 @@ def main(argv):
                 return len(c["adpcm"]) // 16 * 28 / c["rate"]
             out = [{"slot": i, "secs": round(secs(src[i]), 2), "rate": src[i]["rate"], "wav": paths[i],
                     **labels.get(str(i), {})} for i in voice_slots(mix)]
+            for c in out:                       # what the same recording says in another mix
+                for m2, s2 in (c.get("same") or {}).items():
+                    twin = data["mixes"].get(m2, {}).get(str(s2), {})
+                    if twin.get("says"):
+                        c["twin"] = {"mix": m2, "slot": s2, "says": twin["says"]}
+                        break
             rolenames = sorted({role_of(v) for t in data["mixes"].values() for v in t.values()} - set(NO_ROLE))
             print(json.dumps({"mix": mix, "clips": out, "roles": rolenames, "approved": data.get("approved", {})}))
         elif cmd == "json-mixes":

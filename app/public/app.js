@@ -584,7 +584,7 @@ async function drawLabels() {
     `<tr data-slot="${c.slot}"><td><button class="play" title="Play">&#9654;</button></td><td class="n">${c.slot}</td>
      <td class="s">${c.secs.toFixed(1)} s</td>
      <td><input class="role" list="v-roles" value="${esc(c.role || "")}" placeholder="${esc(c.guess || "role")}" title="${esc(c.guess ? "guess from the program: " + c.guess + (c.also ? " (also " + c.also.join(", ") + ")" : "") + " · " + (c.where || "") : "")}"></td>
-     <td><input class="says" value="${esc(c.says || "")}" placeholder="what it says"></td>
+     <td><input class="says" value="${esc(c.says || "")}" placeholder="${esc(c.twin ? "≈ " + c.twin.says + " (same as " + (NAMES[c.twin.mix] || c.twin.mix) + " " + c.twin.slot + ")" : "what it says")}"></td>
      <td>${c.by === "ear" ? '<span class="by ear">ear</span> ' : ""}${c.guess && !c.role ? `<span class="by guess" title="${esc(c.where || "")}">guess${c.conf ? " · " + c.conf : ""}</span>` : ""}</td></tr>`).join("");
   $$("tr[data-slot]", t).forEach(row => {
     const c = clips.find(x => x.slot === +row.dataset.slot);
@@ -741,7 +741,7 @@ async function drawMatrix() {
       const note = typeof c.flag === "string" ? c.flag : "";
       return `<div class="clip${c.flag ? " flagged" : ""}" data-mix="${m}" data-slot="${c.slot}">
         <button class="play" title="Play">&#9654;</button><span class="n">${c.slot}</span>
-        <span class="w ${c.says ? "" : "guessed"}" title="${esc((c.by === "ear" ? "labelled by ear" : "guess" + (c.conf ? " (" + c.conf + ")" : "") + ": " + (c.where || "")) + (also ? " (also this role)" : ""))}">${c.says ? esc(c.says) : "(not labelled)"}${also ? " <i>also</i>" : ""}</span>
+        <span class="w ${c.says ? "" : "guessed"}" title="${esc((c.by === "ear" ? "labelled by ear" : "guess" + (c.conf ? " (" + c.conf + ")" : "") + ": " + (c.where || "")) + (also ? " (also this role)" : ""))}">${c.says ? esc(c.says) : c.twin ? `≈ ${esc(c.twin.says)} <span class="hint">(= ${esc(NAMES[c.twin.mix] || c.twin.mix)} ${c.twin.slot})</span>` : "(not labelled)"}${also ? " <i>also</i>" : ""}</span>
         <button class="fl" title="${esc(c.flag ? "Flagged" + (note ? ": " + note : "") + " — click to clear" : "Flag to check")}">&#9873;</button></div>`;
     }).join("");
   };
