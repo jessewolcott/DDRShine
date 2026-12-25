@@ -25,6 +25,9 @@ JSON for the app (tools/appdata.py style, one object on stdout):
     python tools/announcer.py json-label MIX SLOT ROLE SAYS
     python tools/announcer.py json-fill MIX              # a pack filled by role from MIX
     python tools/announcer.py json-flag MIX SLOT 1|0 [NOTE]   # flag a clip for checking (Matrix)
+    python tools/announcer.py json-approve ROLE 1|0 [NOTE]    # approve a role's mapping (Matrix)
+    python tools/announcer.py json-mixes                 # mixes with a voice source / a role table
+    python tools/announcer.py merge-guesses MIX ROLES.json    # code-derived roles in as guesses
 """
 import json
 import os
@@ -39,9 +42,76 @@ import spubank  # noqa: E402
 
 ROLES_FILE = os.path.join(HERE, "mixes", "announcer_roles.json")
 NO_ROLE = ("unknown", "unused", "sfx", "")
-VOICE_MIXES = ("extreme", "max2", "max")          # same driver and parameter layout (docs/sound.md)
+BANK_MIXES = ("extreme", "max2", "max")           # same driver and parameter layout (docs/sound.md)
+# Every mix that may have a voice source, in mix order. A mix other than the three above is a source
+# when a tools/disc/voice_<family>.py module lists it in MIXES and gives its clips (clips(mix):
+# [{"slot", "pcm" (s16le mono), "rate", "kind": voice|sfx|music}]).
+MIX_ORDER = ("extreme", "max2", "max", "5th", "4thplus", "euromix2", "3rdplus", "3rdkorea", "euromix1",
+             "solo2000", "dr", "dct", "tkd")
 SOURCE = spubank.SOURCE
 CACHE = os.path.join(SOURCE, "cache", "announcer")
+_MODULES = None
+_SOURCES = {}
+
+
+def modules():
+    """{mix: module} from tools/disc/voice_*.py."""
+    global _MODULES
+    if _MODULES is None:
+        import glob
+        import importlib
+        _MODULES = {}
+        for path in sorted(glob.glob(os.path.join(HERE, "disc", "voice_*.py"))):
+            name = os.path.basename(path)[:-3]
+            try:
+                mod = importlib.import_module(name)
+            except Exception as e:  # noqa: BLE001  a broken extractor must not break the others
+                print(f"announcer: {name}: {e}", file=sys.stderr)
+                continue
+            for m in getattr(mod, "MIXES", ()):
+                if m not in BANK_MIXES:
+                    _MODULES[m] = mod
+    return _MODULES
+
+
+def voice_mixes():
+    """Mixes with a voice source, in mix order."""
+    have = set(BANK_MIXES) | set(modules())
+    return tuple(m for m in MIX_ORDER if m in have) + tuple(sorted(have - set(MIX_ORDER)))
+
+
+VOICE_MIXES = BANK_MIXES                          # kept for callers; see voice_mixes()
+
+
+def source(mix):
+    """{slot: {"slot", "kind", "rate", "adpcm"?, "pcm"?}} for every clip of a mix."""
+    if mix in _SOURCES:
+        return _SOURCES[mix]
+    if mix in BANK_MIXES:
+        bank = spubank.load(mix)
+        ext = spubank.load("extreme") if mix != "extreme" else bank
+        sfx = {bytes(c["data"]) for c in ext if c["params"][5] != 0x39}
+        out = {}
+        for c in bank:
+            voice = c["params"][5] == 0x39 if mix == "extreme" else bytes(c["data"]) not in sfx
+            out[c["i"]] = {"slot": c["i"], "kind": "voice" if voice else "sfx", "rate": spubank.RATES[mix],
+                           "adpcm": c["data"]}
+    elif mix in modules():
+        out = {}
+        for c in modules()[mix].clips(mix):
+            out[int(c["slot"])] = {"slot": int(c["slot"]), "kind": c.get("kind", "voice"), "rate": int(c["rate"]),
+                                   "pcm": bytes(c["pcm"])}
+    else:
+        raise SystemExit(f"announcer: no voice source for {mix} (have {', '.join(voice_mixes())})")
+    _SOURCES[mix] = out
+    return out
+
+
+def _pcm(c):
+    """16-bit samples of a source clip (list of ints)."""
+    if "pcm" in c:
+        return list(struct.unpack(f"<{len(c['pcm']) // 2}h", c["pcm"][:len(c["pcm"]) // 2 * 2]))
+    return spubank.decode(c["adpcm"])
 
 
 def table():
@@ -74,50 +144,117 @@ def also():
 
 
 def mixes():
-    return tuple(m for m in roles() if m in VOICE_MIXES)
+    """Mixes the announcer can come from: a voice source and a role table."""
+    have = set(roles())
+    return tuple(m for m in voice_mixes() if m in have)
 
 
 def voice_slots(mix):
-    """Slot numbers of a bank that are voice, not effects: EXTREME marks voices (params[5] 0x39); in
-    the other banks an effect is a clip whose samples are also one of EXTREME's effects."""
-    ext = spubank.load("extreme")
-    sfx = {bytes(c["data"]) for c in ext if c["params"][5] != 0x39}
-    return [c["i"] for c in spubank.load(mix) if (c["params"][5] == 0x39 if mix == "extreme" else bytes(c["data"]) not in sfx)]
+    """Slot numbers of a mix's voice clips (not effects or music). EXTREME marks voices (params[5]
+    0x39); in MAX2/MAX an effect is a clip whose samples are also one of EXTREME's effects; other mixes
+    say so in their extractor."""
+    return [s for s, c in sorted(source(mix).items()) if c["kind"] == "voice"]
 
 
 def wavs(mix):
-    """{slot: WAV path} for every clip of a mix, written once to Source/cache/announcer/<mix>/."""
-    d = os.path.join(CACHE, f"{mix}-{spubank.RATES[mix]}")
-    clips = spubank.load(mix)
-    os.makedirs(d, exist_ok=True)
+    """{slot: WAV path} for every voice clip of a mix at its own rate, written once to
+    Source/cache/announcer/<mix>-<rate>/."""
     out = {}
-    for c in clips:
-        p = os.path.join(d, f"{c['i']:03}.wav")
+    for slot in voice_slots(mix):
+        c = source(mix)[slot]
+        d = os.path.join(CACHE, f"{mix}-{c['rate']}")
+        p = os.path.join(d, f"{slot:03}.wav")
         if not os.path.exists(p):
-            pcm = spubank.decode(c["data"])
-            w = wave.open(p, "wb")
-            w.setnchannels(1); w.setsampwidth(2); w.setframerate(spubank.RATES[mix])
+            os.makedirs(d, exist_ok=True)
+            pcm = _pcm(c)
+            w = wave.open(p + ".tmp", "wb")
+            w.setnchannels(1); w.setsampwidth(2); w.setframerate(c["rate"])
             w.writeframes(struct.pack(f"<{len(pcm)}h", *pcm))
             w.close()
-        out[c["i"]] = p
+            os.replace(p + ".tmp", p)
+        out[slot] = p
     return out
 
 
-def converted(src_mix, clip, engine, data):
-    """A source clip at the engine's playback rate (spubank.convert), cached in
-    Source/cache/announcer/conv/ by content."""
-    if spubank.RATES[src_mix] == spubank.RATES[engine]:
-        return data
+def converted(src_mix, clip, engine):
+    """A source clip as ADPCM at the engine's playback rate, cached in Source/cache/announcer/conv/ by
+    content: a bank clip at the same rate is used as it is; anything else is decoded, resampled and
+    re-encoded (spubank.resample/encode)."""
+    c = source(src_mix)[clip]
+    dst = spubank.RATES[engine]
+    if "adpcm" in c and c["rate"] == dst:
+        return c["adpcm"]
     import hashlib
-    key = hashlib.sha1(data).hexdigest()[:16]
-    p = os.path.join(CACHE, "conv", f"{src_mix}_{clip:03}_{spubank.RATES[engine]}_{key}.adpcm")
+    raw = c.get("adpcm") or c["pcm"]
+    key = hashlib.sha1(raw).hexdigest()[:16]
+    p = os.path.join(CACHE, "conv", f"{src_mix}_{clip:03}_{dst}_{key}.adpcm")
     if os.path.exists(p):
         return open(p, "rb").read()
-    out = spubank.convert(data, src_mix, engine)
+    pcm = _pcm(c)
+    if "adpcm" in c:
+        pcm = pcm[28:]                          # the clip's own silent first block; encode() adds one
+    out = spubank.encode(spubank.resample(pcm, c["rate"], dst) if c["rate"] != dst else pcm,
+                         loop_start=engine == "extreme")
     os.makedirs(os.path.dirname(p), exist_ok=True)
     open(p + ".tmp", "wb").write(out)
     os.replace(p + ".tmp", p)
     return out
+
+
+def _save(data):
+    tmp = ROLES_FILE + ".tmp"
+    json.dump(data, open(tmp, "w", encoding="utf-8"), indent=1, ensure_ascii=False)
+    os.replace(tmp, ROLES_FILE)
+
+
+def role_clips(data=None):
+    """{role: {mix: [slots]}} by effective role (and "also" roles), voice clips only."""
+    data = data or table()
+    out = defaultdict(lambda: defaultdict(list))
+    for mix, t in data["mixes"].items():
+        for k, e in t.items():
+            r = role_of(e)
+            for rr in [r] + (e.get("also", []) if not e.get("role") else []):
+                if rr and not _no_role(rr):
+                    out[rr][mix].append(int(k))
+    return out
+
+
+def set_approved(role, on, note=""):
+    """Approve a role's mapping across the mixes (the Matrix), recording which clips it had then, so a
+    later change to the row shows. on False withdraws it."""
+    import datetime
+    data = table()
+    ap = data.setdefault("approved", {})
+    if on:
+        clips = role_clips(data).get(role, {})
+        ap[role] = {"at": datetime.date.today().isoformat(), "clips": {m: sorted(v) for m, v in sorted(clips.items())}}
+        if note.strip():
+            ap[role]["note"] = note.strip()
+    else:
+        ap.pop(role, None)
+    data["approved"] = dict(sorted(ap.items()))
+    _save(data)
+    return ap.get(role, {})
+
+
+def merge_guesses(mix, path):
+    """Code-derived roles for a mix (an agent's roles_<mix>.json) into the table as guesses; labels made
+    by ear are kept."""
+    data = table()
+    t = data["mixes"].setdefault(mix, {})
+    g = json.load(open(path, encoding="utf-8"))
+    for k, v in g.items():
+        e = t.setdefault(str(int(k)), {})
+        e["guess"] = v.get("role", "")
+        for f in ("conf", "where"):
+            if v.get(f):
+                e[f] = v[f]
+        if v.get("also"):
+            e["also"] = v["also"]
+    data["mixes"][mix] = dict(sorted(t.items(), key=lambda kv: int(kv[0])))
+    _save(data)
+    return len(g)
 
 
 def set_label(mix, slot, role, says):
@@ -129,9 +266,7 @@ def set_label(mix, slot, role, says):
     if not e["says"]:
         del e["says"]
     data["mixes"][mix] = dict(sorted(t.items(), key=lambda kv: int(kv[0])))
-    tmp = ROLES_FILE + ".tmp"
-    json.dump(data, open(tmp, "w", encoding="utf-8"), indent=1, ensure_ascii=False)
-    os.replace(tmp, ROLES_FILE)
+    _save(data)
     return e
 
 
@@ -145,16 +280,14 @@ def set_flag(mix, slot, flag, note=""):
     else:
         e.pop("flag", None)
     data["mixes"][mix] = dict(sorted(t.items(), key=lambda kv: int(kv[0])))
-    tmp = ROLES_FILE + ".tmp"
-    json.dump(data, open(tmp, "w", encoding="utf-8"), indent=1, ensure_ascii=False)
-    os.replace(tmp, ROLES_FILE)
+    _save(data)
     return e
 
 
 def load_pack(path):
     pack = json.load(open(path, encoding="utf-8"))
     for slot, pick in pack.get("slots", {}).items():
-        if not (isinstance(pick, list) and len(pick) == 2 and pick[0] in VOICE_MIXES and isinstance(pick[1], int)):
+        if not (isinstance(pick, list) and len(pick) == 2 and pick[0] in voice_mixes() and isinstance(pick[1], int)):
             raise SystemExit(f"{path}: slot {slot}: expected [mix, clip], got {pick!r}")
     return pack
 
@@ -201,17 +334,16 @@ def plan_pack(engine, path, card=None):
     """(clips, report lines) for a voice pack file: each listed slot gets the named clip."""
     pack = load_pack(path)
     own = spubank.load(engine, card)
-    banks = {}
     clips = list(own)
     for slot, (mix, clip) in pack["slots"].items():
         slot = int(slot)
         if not 0 <= slot < len(own):
             raise SystemExit(f"{path}: no slot {slot} in {engine}")
-        if mix not in banks:
-            banks[mix] = spubank.load(mix)
+        if clip not in source(mix):
+            raise SystemExit(f"{path}: slot {slot}: {mix} has no clip {clip}")
         if mix == engine and clip == slot:
             continue
-        clips[slot] = {**own[slot], "data": converted(mix, clip, engine, banks[mix][clip]["data"]), "from": clip, "mix": mix,
+        clips[slot] = {**own[slot], "data": converted(mix, clip, engine), "from": clip, "mix": mix,
                        "role": f"{mix}{clip}"}
     swapped = sum(1 for c in clips if "from" in c)
     by = defaultdict(int)
@@ -238,7 +370,7 @@ def plan(engine, mix, card=None, source_card=None):
         if m not in tables:
             raise SystemExit(f"announcer: no role table for {m} (have {', '.join(tables)}; {ROLES_FILE})")
     own = spubank.load(engine, card)
-    src = spubank.load(mix, source_card)
+    source(mix)
     pools = _pools(tables[mix], also().get(mix))
     used = defaultdict(int)
     clips, kept, fell_back = [], [], defaultdict(int)
@@ -258,7 +390,7 @@ def plan(engine, mix, card=None, source_card=None):
             fell_back[f"{role} <- {via}"] += 1
         pick = slots[used[role] % len(slots)]
         used[role] += 1
-        clips.append({**c, "data": converted(mix, pick, engine, src[pick]["data"]), "from": pick, "role": role})
+        clips.append({**c, "data": converted(mix, pick, engine), "from": pick, "role": role})
     swapped = sum(1 for c in clips if "from" in c)
     old = len(spubank.pack(own))
     new = len(spubank.pack(clips))
@@ -282,21 +414,34 @@ def main(argv):
         cmd = argv[0]
         if cmd == "json-clips":
             mix = argv[1]
-            if mix not in VOICE_MIXES:
-                raise SystemExit(f"no voice bank for {mix}")
-            labels = table()["mixes"].get(mix, {})
+            if mix not in voice_mixes():
+                raise SystemExit(f"no voice source for {mix}")
+            data = table()
+            labels = data["mixes"].get(mix, {})
             paths = wavs(mix)
-            bank = spubank.load(mix)
-            out = [{"slot": i, "secs": round(len(bank[i]["data"]) // 16 * 28 / spubank.RATES[mix], 2), "wav": paths[i],
+            src = source(mix)
+
+            def secs(c):
+                if "pcm" in c:
+                    return len(c["pcm"]) / 2 / c["rate"]
+                return len(c["adpcm"]) // 16 * 28 / c["rate"]
+            out = [{"slot": i, "secs": round(secs(src[i]), 2), "rate": src[i]["rate"], "wav": paths[i],
                     **labels.get(str(i), {})} for i in voice_slots(mix)]
-            rolenames = sorted({role_of(v) for t in table()["mixes"].values() for v in t.values()} - set(NO_ROLE))
-            print(json.dumps({"mix": mix, "clips": out, "roles": rolenames}))
+            rolenames = sorted({role_of(v) for t in data["mixes"].values() for v in t.values()} - set(NO_ROLE))
+            print(json.dumps({"mix": mix, "clips": out, "roles": rolenames, "approved": data.get("approved", {})}))
+        elif cmd == "json-mixes":
+            print(json.dumps({"mixes": list(voice_mixes()), "roles": list(mixes())}))
+        elif cmd == "json-approve":
+            print(json.dumps(set_approved(argv[1], argv[2] == "1", argv[3] if len(argv) > 3 else "")))
         elif cmd == "json-label":
             print(json.dumps(set_label(argv[1], int(argv[2]), argv[3], argv[4] if len(argv) > 4 else "")))
         elif cmd == "json-flag":
             print(json.dumps(set_flag(argv[1], int(argv[2]), argv[3] == "1", argv[4] if len(argv) > 4 else "")))
         elif cmd == "json-fill":
             print(json.dumps(fill("extreme", argv[1])))
+        return
+    if argv and argv[0] == "merge-guesses":
+        print(f"{merge_guesses(argv[1], argv[2])} guesses merged for {argv[1]}")
         return
     if not argv or argv[0] not in ("roles", "plan", "wav"):
         raise SystemExit(__doc__)

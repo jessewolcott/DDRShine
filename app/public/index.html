@@ -78,10 +78,13 @@
         <input type="search" id="vm-q" placeholder="Filter role or words">
         <label class="inl check"><input type="checkbox" id="vm-flagged"> Flagged only</label>
         <label class="inl check"><input type="checkbox" id="vm-unused"> Show unused clips</label>
+        <label class="inl check"><input type="checkbox" id="vm-todo"> Not approved only</label>
         <p class="hint">Each role and the clips that say it in each mix. &#9873; flags a clip to check (click again to clear);
-          a cell without a clip says what the swap does instead.</p>
+          "approve" marks the role's mapping across the mixes as checked (it turns to "re-check" if its clips change later);
+          a cell without a clip says what the swap does instead. Tick the mixes to show.</p>
       </div>
-      <table class="voice matrix" id="vm-table"></table>
+      <div class="toolbar" id="vm-cols"></div>
+      <div class="matrix-wrap"><table class="voice matrix" id="vm-table"></table></div>
     </div>
     <div id="v-pack" hidden>
       <div class="toolbar">
@@ -120,7 +123,7 @@
       <label>Announcer
         <select id="b-announcer" title="--announcer: the announcer voice of another mix, matched line by line by role (docs/sound.md)">
           <option value="">The engine's own</option><option value="theme">Follow the theme</option>
-          <option value="max2">DDRMAX2</option><option value="max">DDRMAX</option>
+          <optgroup label="Mixes (by role)" id="b-announcer-mixes"><option value="max2">DDRMAX2</option><option value="max">DDRMAX</option></optgroup>
           <optgroup label="Voice packs (Voice tab)" id="b-announcer-packs"></optgroup></select></label>
       <label>Song cap (--songcap) <input id="b-songcap" type="number" min="0" placeholder="stock"
         title="Extreme 248-505, MAX2 120-179: patch the program for more songs"></label>

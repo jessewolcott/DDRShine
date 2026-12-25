@@ -218,3 +218,11 @@ table.matrix .clip .fl { background: none; border: 0; cursor: pointer; color: va
 table.matrix .clip.flagged .fl { color: var(--red); }
 table.matrix .none { color: var(--muted); font-size: 12px; font-style: italic; }
 table.matrix .none.keep { color: var(--amber); }
+
+.matrix-wrap { overflow-x: auto; }
+table.matrix td.apc { width: 7.5em; }
+table.matrix button.ap { font-size: 11.5px; padding: 2px 8px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel2); cursor: pointer; color: var(--muted); }
+table.matrix button.ap.ok { background: var(--lime); color: #111; border-color: transparent; }
+table.matrix button.ap.changed { background: var(--amber); color: #111; border-color: transparent; }
+table.matrix tr.ap-ok td.role { color: var(--lime); }
+table.matrix td { min-width: 12em; }

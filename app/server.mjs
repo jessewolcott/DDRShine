@@ -170,7 +170,7 @@ function jobFromRequest(b) {
         args.push("--menu-music", b.menuMusic);
       }
       if (typeof b.announcer === "string" && b.announcer) {     // MIX or theme
-        if (!/^(theme|extreme|max2|max)$/.test(b.announcer) &&
+        if (!/^(theme|[a-z0-9]{2,12})$/.test(b.announcer) &&
             !(b.announcer.endsWith(".json") && inside(b.announcer, VOICEPACKS) && fs.existsSync(b.announcer)))
           throw new Error(`bad announcer ${b.announcer}`);
         args.push("--announcer", b.announcer);
@@ -319,10 +319,17 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, await pyJson(args));
     }
     // Voice tab: announcer clips, labels and voice packs (tools/announcer.py)
-    const VOICE_MIXES = ["extreme", "max2", "max"];
+    const isMix = (m) => typeof m === "string" && /^[a-z0-9]{2,12}$/.test(m);   // tools/announcer.py checks it has a source
+    const VOICE_MIXES = { includes: isMix };
+    if (url.pathname === "/api/voice/mixes") return send(res, 200, await pyJson(["json-mixes"], "announcer.py"));
+    if (url.pathname === "/api/voice/approve" && req.method === "POST") {
+      const b = JSON.parse((await readBody(req)).toString() || "{}");
+      if (typeof b.role !== "string" || !/^[a-z0-9_.]{1,60}$/.test(b.role)) return send(res, 400, { error: "role" });
+      return send(res, 200, await pyJson(["json-approve", b.role, b.on ? "1" : "0", String(b.note || "").slice(0, 200)], "announcer.py"));
+    }
     if (url.pathname === "/api/voice/clips") {
       const mix = q.get("mix");
-      if (!VOICE_MIXES.includes(mix)) return send(res, 400, { error: "mix: extreme, max2 or max" });
+      if (!VOICE_MIXES.includes(mix)) return send(res, 400, { error: "mix id" });
       return send(res, 200, await pyJson(["json-clips", mix], "announcer.py"));
     }
     if (url.pathname === "/api/voice/label" && req.method === "POST") {
@@ -339,7 +346,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (url.pathname === "/api/voice/fill") {
       const mix = q.get("mix");
-      if (!VOICE_MIXES.includes(mix)) return send(res, 400, { error: "mix: extreme, max2 or max" });
+      if (!VOICE_MIXES.includes(mix)) return send(res, 400, { error: "mix id" });
       return send(res, 200, await pyJson(["json-fill", mix], "announcer.py"));
     }
     if (url.pathname === "/api/voicepacks" && req.method === "GET") {
