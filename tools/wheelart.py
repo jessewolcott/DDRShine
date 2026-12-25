@@ -21,6 +21,7 @@ Kinds:
     title_strip   192x32   _nm: the title/artist row on the wheel, at most 16 colours
     wheel_banner  192x55   4thMIX PLUS / 3rdMIX / EuroMIX _ta.cmt: the slanted wheel banner
     solo_logo     192x96   Solo 2000 _ta.cmt
+    disc_label    112x40   DS featuring TRUE KiSS DESTiNATiON mussel_label_NN.lz
 """
 import argparse
 import csv
@@ -42,6 +43,7 @@ KINDS = {
     "title_strip": ((192, 32), 16, "title/artist row on the song wheel; black background, 16 colours"),
     "wheel_banner": ((192, 55), 256, "slanted banner on the song wheel (4thMIX PLUS, 3rdMIX, EuroMIX)"),
     "solo_logo": ((192, 96), 256, "Solo 2000 song logo"),
+    "disc_label": ((112, 40), 256, "DS featuring TRUE KiSS DESTiNATiON: the song's disc label on the select wheel"),
 }
 
 # engines: (workspace, {file suffix: kind}); the theme mixes, which get a to-do list
@@ -61,6 +63,7 @@ EXPORTS = {
     "solo2000": {"logo.png": "solo_logo"},
     "dr": {},
     "dct": {},
+    "tkd": {"label.png": "disc_label"},
 }
 
 

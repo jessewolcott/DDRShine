@@ -27,6 +27,7 @@ not exercised. Addresses are for the EXTREME PRO + Clarity program unless a page
 | [lights.md](lights.md) | Cabinet lamps: the chart's lamp timeline (chunk 4), how the five engines drive the lamps, 3rd-era `.lmp` files, lamps for imports. `tools/disc/lamps.py`, `tools/mame/lua/lamplog.lua`. |
 | [movies.md](movies.md) | Background movies (`MOV/*.SBS`): format, how songs pick them, encoding new ones. `tools/disc/sbs.py`, `songmovie.py`. |
 | [file-table.md](file-table.md) | The flash file table and CD directory limits, and the patch that raises them to 3,071 files. `tools/patch/filetable.py`, `build --filetable`. |
+| [sound.md](sound.md) | Menu music (CD `E*.DAT`, the non-song mdb records), the announcer and sound effects (one SPU bank per engine on the PC card), how each engine compares, a proven voice swap, and the design for `--menu-music` / `--announcer` / `--sfx`. `tools/disc/spubank.py`. |
 | [superdisc.md](superdisc.md) | The SuperDisc installer (`PSX.EXE`): its menu table, limits, install path, how we write discs of our own, and the graphical menu (`tools/disc/fancymenu.py`, `mdecvid.py`, Press Start 2P font). `tools/disc/installer.py`, `isowrite.py`, `ddrshine.py disc`. |
 
 ## Engines and mixes

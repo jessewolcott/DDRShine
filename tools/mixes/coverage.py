@@ -40,6 +40,7 @@ MIX_NAMES = {
     "max": "DDRMAX 6thMIX", "5th": "DDR 5thMIX", "4thplus": "DDR 4thMIX PLUS",
     "solo2000": "DDR Solo 2000", "3rdplus": "DDR 3rdMIX PLUS", "3rdkorea": "DDR 3rdMIX Ver.KOREA2",
     "euromix1": "DS EuroMIX", "dr": "DS feat. Disney's Rave", "dct": "DS feat. Dreams Come True",
+    "tkd": "DS feat. TRUE KiSS DESTiNATiON",
 }
 SYSTEM = {"titl", "tosh", "sele", "selc", "inst", "name", "netp", "staf", "rand", "scal"}
 REASONS = {  # (mix, code) -> reason, from docs/mixes-older.md and docs/mixes-early.md

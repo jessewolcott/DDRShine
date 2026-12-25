@@ -1,0 +1,113 @@
+"""Read-only look at the SPU sound bank (announcer voice + sound effects) on a 573 DDR PC card.
+
+The bank sits on the PC card outside the file table; each program registers it with a fixed
+address (docs/sound.md). Layout:
+
+    u32 count
+    count x {u32 12*i, u32 offset, u32 size}      directory (offset from the data start)
+    count x 12 bytes                              per-clip parameters (p[0] 0 = SPU-resident,
+                                                  p[1] volume, p[3]/p[4] sound numbers,
+                                                  p[5] 0x39 = EXTREME voice, p[8:12] ADSR)
+    data                                          SPU ADPCM, 16-byte blocks, 16 kHz mono
+
+Usage:
+    python spubank.py list  MIX [CARD_IMAGE]          # clip table
+    python spubank.py wav   MIX OUTDIR [CARD_IMAGE]   # every clip as 16 kHz mono WAV
+    python spubank.py compare                         # identical clips between the five engines
+CARD_IMAGE defaults to Source/refs/ws-<mix>/base/<card>. Nothing is written except WAVs.
+"""
+import hashlib
+import os
+import struct
+import sys
+import wave
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SOURCE = os.environ.get("DDRSHINE_SOURCE") or os.path.join(HERE, "..", "..", "Source")
+
+# mix: (card image name, card offset, clip count). The program passes 0x8000000 + window*0x400000
+# + offset to the bank registration (EXTREME FUN_800b2894: 0x98c0000) and checks the count.
+BANKS = {
+    "extreme": ("8C", 0x18C0000, 151),
+    "max2": ("7C", 0xC71800, 162),
+    "max": ("6C", 0xC8A800, 158),
+    "5th": ("5C", 0xD1C000, 120),
+    "4thplus": ("4PC", 0xD1C000, 117),
+}
+RATE = 16000                      # observed: EXTREME clips match a MAME recording at 16 kHz
+_F = [(0, 0), (60, 0), (115, -52), (98, -55), (122, -60)]
+
+
+def card_path(mix):
+    return os.path.join(SOURCE, "refs", f"ws-{mix}", "base", BANKS[mix][0])
+
+
+def load(mix, card=None):
+    img = open(card or card_path(mix), "rb").read()
+    _, off, _ = BANKS[mix]
+    n = struct.unpack_from("<I", img, off)[0]
+    data0 = off + 4 + 24 * n
+    clips = []
+    for i in range(n):
+        _, o, s = struct.unpack_from("<3I", img, off + 4 + 12 * i)
+        p = img[off + 4 + 12 * n + 12 * i: off + 4 + 12 * n + 12 * i + 12]
+        clips.append({"i": i, "offset": o, "size": s, "params": p, "data": img[data0 + o: data0 + o + s]})
+    return clips
+
+
+def kind(mix, clip):
+    """'voice' or 'sfx' where the bank says so (EXTREME marks voices with p[5] = 0x39);
+    otherwise '?' (MAX2/MAX/5th/4thPLUS don't mark them)."""
+    if mix == "extreme":
+        return "voice" if clip["params"][5] == 0x39 else "sfx"
+    return "?"
+
+
+def decode(adpcm):
+    out, s1, s2 = [], 0, 0
+    for k in range(0, len(adpcm) - 15, 16):
+        blk = adpcm[k:k + 16]
+        sh, fl = blk[0] & 15, min(blk[0] >> 4, 4)
+        f0, f1 = _F[fl]
+        for byte in blk[2:]:
+            for nib in (byte & 15, byte >> 4):
+                v = ((nib - 16 if nib >= 8 else nib) << 12) >> sh
+                v = max(-32768, min(32767, v + ((s1 * f0 + s2 * f1 + 32) >> 6)))
+                out.append(v)
+                s2, s1 = s1, v
+        if blk[1] & 1 and not blk[1] & 2:
+            break
+    return out
+
+
+def main(argv):
+    if not argv or argv[0] not in ("list", "wav", "compare"):
+        raise SystemExit(__doc__)
+    if argv[0] == "compare":
+        sums = {m: {hashlib.sha1(c["data"]).hexdigest(): c["i"] for c in load(m)} for m in BANKS}
+        for a in BANKS:
+            print(a, ", ".join(f"{b} {len(set(sums[a]) & set(sums[b]))}" for b in BANKS if b != a))
+        return
+    mix = argv[1]
+    card = argv[3] if argv[0] == "wav" and len(argv) > 3 else (argv[2] if argv[0] == "list" and len(argv) > 2 else None)
+    clips = load(mix, card)
+    if argv[0] == "list":
+        total = sum(c["size"] for c in clips)
+        print(f"{mix}: {len(clips)} clips, {total} bytes of ADPCM at card 0x{BANKS[mix][1]:x}")
+        for c in clips:
+            secs = len(c["data"]) // 16 * 28 / RATE
+            print(f"{c['i']:4} {kind(mix, c):5} {c['size']:7} B {secs:6.2f} s  params {c['params'].hex()}")
+        return
+    out = argv[2]
+    os.makedirs(out, exist_ok=True)
+    for c in clips:
+        pcm = decode(c["data"])
+        w = wave.open(os.path.join(out, f"{mix}_{c['i']:03}.wav"), "wb")
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(RATE)
+        w.writeframes(struct.pack(f"<{len(pcm)}h", *pcm))
+        w.close()
+    print(f"{len(clips)} WAVs in {out}")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

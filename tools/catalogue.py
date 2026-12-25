@@ -112,6 +112,8 @@ def _ours():
         k = k or _key(m["code"], m["title"])
         by_code.setdefault(m["code"], k)
         e = songs.setdefault(k, dict(code=m["code"], title=m["title"], status="exported", versions=[]))
+        if m.get("artist") and not e.get("artist"):
+            e["artist"] = m["artist"]              # used when RemyWiki gives none
         if len(m["title"]) > len(e["title"]) and e["status"] == "exported":
             e["title"] = m["title"]                # the fullest title (EuroMIX2 drops subtitles)
         e["versions"].append(f"{m['mix']}/{m['code']}")
@@ -149,7 +151,8 @@ def build():
         w = lookup(k if not k.startswith("code:") else norm(e["title"]))
         if w:
             used.add(w)
-        rows.append(dict(key=k, code=e["code"], title=e["title"], artist=wiki_artist.get(w, "") if w else "",
+        rows.append(dict(key=k, code=e["code"], title=e["title"],
+                         artist=(wiki_artist.get(w, "") if w else "") or e.get("artist", ""),
                          status=e["status"], versions=" ".join(e["versions"]),
                          games=" ".join(sorted(wiki_games.get(w, ()))) if w else ""))
     extra = os.path.join(WIKI, "artists-extra.tsv")

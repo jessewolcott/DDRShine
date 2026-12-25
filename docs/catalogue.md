@@ -64,6 +64,19 @@ files in its CD folder. Their charts end at about 80 s. Nothing else turned up i
 MAX2, MAX, 5thMIX, 4thMIX PLUS, EuroMIX2 or Solo 2000, and the four codes Ver.KOREA2 skips
 (kor1, kor3, kor4, korb) left no files.
 
+The arcade discs say the same (*observed*, December 2026):
+
+- **3rdMIX PLUS game and install CDs** (`DDR_3RDPLUS_GM.ISO`, `_IN.ISO`): the same 184 audio files
+  as the DVD's 3rdplus, byte for byte, and the same 973-file flash with the same 98 song records.
+  The records use all 184 audio entries, no flash file is big enough to be a track, and the
+  disc has no unreferenced sectors. Only the program differs (CD paths, and the switch and
+  security reads the SuperDisc copy hard-wires). The program also keeps a leftover five-song
+  course, `xana, foll, tota, rock, endo`: TOTAL RECALL was meant for a course too. Its audio
+  exists only in beatmania 5thMIX.
+- **Dancing Stage EuroMIX arcade CD**: the same game as the DVD's euromix1 (78 audio files and
+  the flash data identical; only the program's CD paths and switch reads differ). No audio for
+  `beat`, and none of the first Dancing Stage's three songs.
+
 ## Missing songs
 
 `status = missing` rows are songs RemyWiki lists that no export has, with the pages they're on.
@@ -72,7 +85,6 @@ By source, for the releases up to EXTREME:
 | Source | Songs |
 |---|---|
 | 2ndMIX CLUB VERSiON 1 and 2 (arcade; also the CLUB VERSiON Dreamcast disc) | 33 |
-| Dancing Stage featuring TRUE KiSS DESTiNATiON (arcade or PS1) | 9 |
 | Dancing Stage, the first European release (arcade) | 3 |
 | Dancing Stage featuring DREAMS COME TRUE (PS1 extras) | 4 |
 | Japanese consoles: DDRMAX2 CS, EXTREME CS, Party Collection, Oha Suta, Tokimeki, Olympics 2000 | 32 |
@@ -81,6 +93,11 @@ By source, for the releases up to EXTREME:
 | European consoles: MegaMiX, Fever, Fusion, PARTY EDiTiON | 34 |
 
 Every one needs that game's data and, for the console games, a new extractor.
+
+Dancing Stage featuring TRUE KiSS DESTiNATiON's 9 songs came off its arcade CD in December 2026
+(`tools/mixes/tkd.py`, [mixes-early.md](mixes-early.md)) and are exported as mix `tkd`. That disc
+also has one unused song as CD audio only (tracks 12 and 13: a 114 s track and its preview, no
+record, chart or art), so it can't be built.
 
 ## Picking a library: `library select`
 

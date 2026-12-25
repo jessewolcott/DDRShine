@@ -72,8 +72,8 @@ SYNC_TOLERANCE_MS = 45.0
 
 
 # ------------------------------------------------------------------ reading exports
-# Spin-off mixes (Disney's Rave, Dreams Come True) stay out of an import unless named with --mix.
-SPINOFFS = {"dr", "dct"}
+# Spin-off mixes (Disney's Rave, Dreams Come True, TRUE KiSS DESTiNATiON) stay out of an import unless named with --mix.
+SPINOFFS = {"dr", "dct", "tkd"}
 
 
 def find_exports(root, mixes=None, exclude=None):

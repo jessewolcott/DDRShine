@@ -225,7 +225,7 @@ def check(log, chart, t0=0.0):
 
 # ---------------------------------------------------------------- backfill of existing exports
 OLDER_MIXES = ("3rdplus", "3rdkorea", "euromix1", "solo2000")
-EARLY_MIXES = ("dr", "dct")
+EARLY_MIXES = ("dr", "dct", "tkd")
 
 
 def backfill(exports, mixes, dry_run=False, log=print):

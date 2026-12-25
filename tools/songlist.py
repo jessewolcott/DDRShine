@@ -28,7 +28,7 @@ from ddrfs import FlashFS  # noqa: E402
 MIX_NAMES = {"extreme": "EXTREME", "max2": "MAX2", "max": "MAX", "5th": "5thMIX", "4thplus": "4thMIX PLUS",
              "euromix2": "EuroMIX 2", "euromix1": "EuroMIX", "3rdplus": "3rdMIX PLUS",
              "3rdkorea": "3rdMIX Ver.KOREA2", "solo2000": "Solo 2000", "dr": "Disney's Rave",
-             "dct": "Dreams Come True"}
+             "dct": "Dreams Come True", "tkd": "TRUE KiSS DESTiNATiON"}
 
 
 def rows(build):

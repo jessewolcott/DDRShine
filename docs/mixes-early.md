@@ -88,3 +88,40 @@ of the MP3: with no offset the notes sit +16 ms (median, 40 songs) before the mu
   ambiguity is likely; the other 29 cluster at +5..+25 ms). Listed in each meta.json's notes;
   test them in MAME (`tools/synctest.py`) before release.
 - No MAME boot of DR/DCT was attempted: the strings and tables identify both games.
+
+## Dancing Stage featuring TRUE KiSS DESTiNATiON (`tkd`, separate CD)
+
+`Source/DancingStage feat True Kiss Destination/DSfeatTKD.CUE` (GN884 JAA, 2000; not on the
+SuperDisc DVD). `tools/mixes/tkd.py` reads the BIN/CUE directly:
+
+```
+python tools/mixes/tkd.py list | match | export [--disc CUE] [--out DIR]   # default Source/exports
+```
+
+- **Disc:** track 1 MODE2/2352 (ISO 9660: `PSX.EXE`, the flash installer, and `GN884JA.BIN`, the
+  16 MB onboard flash image), tracks 2-33 Red Book audio. Song music is **CD-DA**, not k573 MP3:
+  tracks 10-33 are preview (24 s) / full (~100 s) pairs; 2-6 system music; 7-9 silent.
+- **Flash:** `GN884JAA` header, PS-X EXE header at +0x24, text at +0x824 (0x80010000). Same
+  plain-name filesystem as DR/DCT (`early_iffs.py`), one directory copy (entries 4-11 MB).
+- **Song record** (0x50 bytes, 11 of them from 0x800B3140): title/artist pointers (lower case:
+  "pure mind 120"), u16 song number ×4, u8 preview track, u8 full track (= CD track numbers),
+  i16 ratings at +0x1C on another scale. Select-wheel art: `mussel_label_<num>.lz` (112×40 TIM).
+- **Charts** `seq<NNN>00.bin`: 12 × (u32 present, u32 count, u32 start) then 4-byte events from
+  0x90 (u8 pad-1 arrows, u8 pad-2 arrows, u8 measure, u8 fraction/256); no end events.
+  Slots: 4 single easy, 0-2 single Basic/Trick/Maniac, 3 single hardest, 5-7 couple, 11 double
+  easy, 8-10 double Basic/Trick/Maniac. Exported as single Beginner/Basic/Difficult/Expert/
+  Challenge and double Basic/Difficult/Expert; couple and double easy dropped.
+- **Timing** `ttb<NNN>01.bin`: (beats, start in 1/75 s) per measure from measure 0, then (0, end),
+  counted from the start of the CD track (INDEX 01). No header pairs (unlike DCT).
+- seq/ttb numbers are not song numbers (`SEQ_OF`: seq003 and seq009 don't exist). Found by the
+  onset fit of every chart against every track, the two 176-BPM songs by length. All 11 charts
+  then sit +8..+17 ms before the music's onsets (How do you think? +42, SEXY PLANET −10) with no
+  offset; the onset check needs a narrow window (±100 ms), the music is periodic.
+- **Export:** 11 songs in `Source/exports/tkd`: the 9 TKD originals (vict, prec, howd, pure, digi,
+  helo, afri, over, resp) plus CELEBRATE NITE and SEXY PLANET (Extreme codes nite, sexy; the
+  importer skips them as stock). Audio is encoded from the CD at 160 kbit/s with the LAME_DELAY
+  alignment (`mix_import.encode_aligned`), 1.9-2.3 MB. Feet estimated (radar fit).
+- **Unused audio:** tracks 12/13 are a 12th preview/full pair (113.8 s, the preview is the
+  full track from 44 s) with no song record, chart or art. No other chart data in the flash.
+- Hidden-song brute force (docs/catalogue.md) doesn't apply: file names are stored in plain
+  text, and every seq/ttb/label file belongs to a song record.
