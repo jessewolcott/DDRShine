@@ -109,9 +109,9 @@ SITE_FILES = {
     "README.txt": """DDRShine voice survey, hosted
 =============================
 
-Friends open https://YOUR-DOMAIN/voice/, type the survey passphrase, review clips and press
+Friends open http://links.jessewolcott.com/ddr/, type the survey passphrase, review clips and press
 "Send my review" (they can send again; each send replaces their last one). You open
-https://YOUR-DOMAIN/voice/admin with the admin passphrase to see the votes and who helped, and
+http://links.jessewolcott.com/ddr/admin with the admin passphrase to see the votes and who helped, and
 "Download all reviews" gives one file for:  python tools/announcer.py merge-review FILE
 
 Setting it up (Linux with systemd; Debian, Ubuntu, Fedora or RHEL-like)
@@ -122,24 +122,26 @@ Setting it up (Linux with systemd; Debian, Ubuntu, Fedora or RHEL-like)
 2. Run the setup script from that folder, with your passphrases and your site's domain:
      cd voice-survey-upload
      sudo SURVEY_PASS='the one you give friends' ADMIN_PASS='the one only you know' \\
-          DOMAIN=example.com bash setup.sh
+          bash setup.sh   (DOMAIN and URL_PATH are already set at the top)
    (Or put them in the settings block at the top of setup.sh and run  sudo bash setup.sh.)
 
 It installs nginx and Node.js 18+ if they're missing, copies the site to /srv/voice-survey, sets
-the passphrases, runs the server as a systemd service (voice-survey) and adds the /voice/ location
+the passphrases, runs the server as a systemd service (voice-survey) and adds the /ddr/ location
 to the nginx server block for DOMAIN (backing that file up to /var/backups/voice-survey first, and
 putting it back if nginx rejects the result). It then checks the survey answers through nginx.
-Leave DOMAIN out to skip the nginx edit: it prints the one include line to add yourself.
+Set DOMAIN='' to skip the nginx edit: it prints the one include line to add yourself.
 
 Run it again any time: after uploading a rebuilt site, to change a passphrase, or to repair
 things. It only changes what differs, and never touches reviews/ (everyone's sends) or, unless a
 passphrase changed, config.json.
 
-The site should be on HTTPS (the passphrases are typed into it). If it isn't yet:
-     sudo certbot --nginx -d example.com
+HTTPS: if the site has no certificate yet, setup.sh gets one from Let's Encrypt (certbot, with
+--no-redirect) and then sends http:// visits to /ddr/ over to https://. Only /ddr/ is redirected:
+the site root and everything else on it stay as they were. The domain must point at this server
+and port 80 must be open. Optional: CERTBOT_EMAIL='you@...' for expiry notices; HTTPS=no to skip.
 
-Other settings at the top of setup.sh: URL_PATH (/voice), INSTALL_DIR (/srv/voice-survey),
-PORT (5742), SERVICE, SERVICE_USER.
+Other settings at the top of setup.sh: URL_PATH (/ddr), DOMAIN (links.jessewolcott.com), INSTALL_DIR (/srv/voice-survey),
+HTTPS (yes), CERTBOT_EMAIL, PORT (5742), SERVICE, SERVICE_USER.
 
 Day to day
 ----------

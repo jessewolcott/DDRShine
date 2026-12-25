@@ -6,14 +6,17 @@
 # It never touches the reviews people have sent (reviews/) and only resets a passphrase that changed.
 #
 # Settings: edit them here, or pass them in, e.g.
-#   sudo SURVEY_PASS='...' ADMIN_PASS='...' DOMAIN=example.com bash setup.sh
+#   sudo SURVEY_PASS='...' ADMIN_PASS='...' bash setup.sh
 set -euo pipefail
 
 # ---------------------------------------------------------------------------------------------
 SURVEY_PASS="${SURVEY_PASS:-}"            # the passphrase you give friends (8+ characters)
 ADMIN_PASS="${ADMIN_PASS:-}"              # the admin passphrase, only for you (must differ)
-DOMAIN="${DOMAIN:-}"                      # your site's server_name, e.g. example.com ('' = don't edit nginx)
-URL_PATH="${URL_PATH:-/voice}"            # where the survey lives on that site (admin: $URL_PATH/admin)
+DOMAIN="${DOMAIN:-links.jessewolcott.com}"  # your site's server_name ('' = don't edit nginx)
+URL_PATH="${URL_PATH:-/ddr}"              # where the survey lives on that site (admin: $URL_PATH/admin)
+HTTPS="${HTTPS:-yes}"                     # yes = get a Let's Encrypt certificate with certbot if the site has none,
+                                          # and send http:// visits to $URL_PATH over to https:// (only that path)
+CERTBOT_EMAIL="${CERTBOT_EMAIL:-}"        # optional: Let's Encrypt expiry notices go here
 INSTALL_DIR="${INSTALL_DIR:-/srv/voice-survey}"
 PORT="${PORT:-5742}"                      # local port nginx passes requests to
 SERVICE="${SERVICE:-voice-survey}"        # systemd unit name
@@ -37,7 +40,8 @@ done
 [ -n "$SURVEY_PASS" ] && [ -n "$ADMIN_PASS" ] || die "set SURVEY_PASS and ADMIN_PASS (at the top of setup.sh, or before the command)"
 [ "${#SURVEY_PASS}" -ge 8 ] && [ "${#ADMIN_PASS}" -ge 8 ] || die "passphrases need at least 8 characters"
 [ "$SURVEY_PASS" != "$ADMIN_PASS" ] || die "SURVEY_PASS and ADMIN_PASS must differ"
-[[ "$URL_PATH" =~ ^/[A-Za-z0-9._-]+$ ]] || die "URL_PATH should look like /voice"
+[[ "$URL_PATH" =~ ^/[A-Za-z0-9._-]+$ ]] || die "URL_PATH should look like /ddr (one folder below the site root; never the root itself)"
+[[ "$HTTPS" =~ ^(yes|no)$ ]] || die "HTTPS should be yes or no"
 URL_PATH="${URL_PATH%/}"
 command -v systemctl >/dev/null || die "this script needs systemd"
 
@@ -178,33 +182,59 @@ say "nginx"
 SNIPPET_DIR=/etc/nginx/snippets
 SNIPPET="$SNIPPET_DIR/$SERVICE.conf"
 mkdir -p "$SNIPPET_DIR"
-NEW_SNIPPET="$(cat <<EOF
-# DDRShine voice survey (written by setup.sh; run it again rather than editing this)
-location = $URL_PATH { return 301 $URL_PATH/; }
-location $URL_PATH/ {
+# Everything here is inside $URL_PATH: the site root and its other locations are never changed.
+write_snippet() {                                  # $1 = yes: send http:// visits to $URL_PATH over to https://
+  local to_https="" bare="return 301 $URL_PATH/;" new
+  if [ "$1" = yes ]; then
+    to_https='    if ($scheme = http) { return 301 https://$host$request_uri; }'
+    bare="return 301 https://\$host$URL_PATH/;"
+  fi
+  new="# DDRShine voice survey (written by setup.sh; run it again rather than editing this)
+location = $URL_PATH { $bare }
+location $URL_PATH/ {"
+  [ -n "$to_https" ] && new="$new
+$to_https"
+  new="$new
     proxy_pass http://127.0.0.1:$PORT/;
     proxy_set_header Host \$host;
     proxy_set_header X-Real-IP \$remote_addr;
     proxy_set_header X-Forwarded-Proto \$scheme;
     proxy_buffering off;
     client_max_body_size 4m;
+}"
+  if [ ! -f "$SNIPPET" ] || [ "$(cat "$SNIPPET")" != "$new" ]; then
+    if [ -f "$SNIPPET" ]; then cp -p "$SNIPPET" "$SNIPPET.prev"; else rm -f "$SNIPPET.prev"; fi
+    printf '%s\n' "$new" > "$SNIPPET"; NGINX_CHANGED=1; EDITED+=("$SNIPPET|$SNIPPET.prev")
+    ok "wrote $SNIPPET$([ "$1" = yes ] && echo " (http:// on $URL_PATH goes to https://)")"
+  else ok "$SNIPPET unchanged"; fi
 }
-EOF
-)"
-NGINX_CHANGED=""
-if [ ! -f "$SNIPPET" ] || [ "$(cat "$SNIPPET")" != "$NEW_SNIPPET" ]; then
-  printf '%s\n' "$NEW_SNIPPET" > "$SNIPPET"; NGINX_CHANGED=1; ok "wrote $SNIPPET"
-else ok "$SNIPPET unchanged"; fi
+has_https() { [ "${#FILES[@]}" -gt 0 ] && grep -qE "^[[:space:]]*listen[^;]*443" "${FILES[@]}"; }
+apply_nginx() {                                    # test, then reload; on failure put every edited file back
+  if [ -z "$NGINX_CHANGED" ]; then ok "nothing to reload"; return; fi
+  if nginx -t >/dev/null 2>&1; then systemctl reload nginx; ok "config tested and reloaded"
+  else
+    nginx -t || true
+    for e in "${EDITED[@]}"; do
+      if [ -f "${e#*|}" ]; then cp -p "${e#*|}" "${e%%|*}"; else rm -f "${e%%|*}"; fi
+    done
+    die "nginx rejected the config; your site files were put back as they were"
+  fi
+  NGINX_CHANGED=""; EDITED=()
+}
 
+NGINX_CHANGED=""
 INCLUDE="include $SNIPPET;"
 FILES=(); EDITED=()
 BACKUPS=/var/backups/voice-survey                  # outside /etc/nginx, so nginx never loads a backup
+find_files() {                                     # every server block naming DOMAIN (sites-enabled symlinks skipped)
+  local dom_re="${DOMAIN//./\\.}"
+  mapfile -t FILES < <(grep -rlE "^[[:space:]]*server_name[^;]*[[:space:]]$dom_re([[:space:]]|;)" /etc/nginx/ 2>/dev/null \
+                       | grep -vE '\.(bak|orig|dpkg-[a-z]+|save|prev)$' | sort -u)
+}
 if [ -n "$DOMAIN" ]; then
-  DOM_RE="${DOMAIN//./\\.}"
-  # every server block naming DOMAIN (sites-enabled symlinks are skipped: their targets are edited)
-  mapfile -t FILES < <(grep -rlE "^[[:space:]]*server_name[^;]*[[:space:]]$DOM_RE([[:space:]]|;)" /etc/nginx/ 2>/dev/null \
-                       | grep -vE '\.(bak|orig|dpkg-[a-z]+|save)$' | sort -u)
+  find_files
   [ "${#FILES[@]}" -gt 0 ] || die "no nginx server block has server_name $DOMAIN: set DOMAIN correctly, or DOMAIN='' and add '$INCLUDE' yourself"
+  write_snippet "$( [ "$HTTPS" = yes ] && has_https && echo yes || echo no )"
   for f in "${FILES[@]}"; do
     if grep -qF "$INCLUDE" "$f"; then ok "$f already includes it"; continue; fi
     mkdir -p "$BACKUPS"
@@ -219,26 +249,49 @@ if [ -n "$DOMAIN" ]; then
       }' "$b" > "$f"
     EDITED+=("$f|$b"); NGINX_CHANGED=1; ok "added the include to $f (backup: $b)"
   done
-  grep -qE "listen[^;]*443" "${FILES[@]}" || warn "no HTTPS (listen 443) for $DOMAIN: passphrases would cross the internet in the clear. Try: certbot --nginx -d $DOMAIN"
+  apply_nginx
+
+  # ---- HTTPS: certbot adds a certificate to the server block. --no-redirect: the rest of the site is left alone;
+  # only $URL_PATH sends http:// visits to https:// (from the snippet above).
+  if [ "$HTTPS" = yes ] && ! has_https; then
+    say "HTTPS for $DOMAIN (Let's Encrypt)"
+    if ! command -v certbot >/dev/null || ! certbot plugins 2>/dev/null | grep -q 'nginx'; then
+      if ( pkg_install certbot python3-certbot-nginx ); then ok "installed certbot"; fi
+    fi
+    if command -v certbot >/dev/null; then
+      mkdir -p "$BACKUPS"; stamp="$(date +%Y%m%d-%H%M%S)"; CB_BACK=()
+      for f in "${FILES[@]}"; do b="$BACKUPS/$(echo "$f" | tr / _).$stamp-certbot"; cp -p "$f" "$b"; CB_BACK+=("$f|$b"); done
+      if [ -n "$CERTBOT_EMAIL" ]; then EMAIL_ARGS=(-m "$CERTBOT_EMAIL"); else EMAIL_ARGS=(--register-unsafely-without-email); fi
+      CB_LOG=/var/log/voice-survey-certbot.log
+      if certbot --nginx -d "$DOMAIN" --no-redirect --keep-until-expiring --non-interactive --agree-tos \
+           "${EMAIL_ARGS[@]}" >"$CB_LOG" 2>&1 && nginx -t >/dev/null 2>&1; then
+        find_files; ok "certificate installed for $DOMAIN (it renews itself; the site root is not redirected)"
+      else
+        for e in "${CB_BACK[@]}"; do cp -p "${e#*|}" "${e%%|*}"; done
+        if nginx -t >/dev/null 2>&1; then systemctl reload nginx; fi
+        tail -n 12 "$CB_LOG" | sed 's/^/    | /' >&2 || true
+        warn "certbot couldn't get a certificate (log: $CB_LOG); the server block was put back. Check that $DOMAIN"
+        warn "points at this server and port 80 is open, then run this again. The survey works on http:// for now."
+      fi
+    else
+      warn "certbot isn't available here: install certbot and python3-certbot-nginx, then run this again"
+    fi
+    if has_https; then write_snippet yes; apply_nginx; fi
+  elif [ "$HTTPS" = no ] && ! has_https; then
+    warn "no HTTPS for $DOMAIN: passphrases would cross the internet in the clear (HTTPS=yes sets it up)"
+  fi
 else
+  write_snippet no; apply_nginx
   warn "DOMAIN not set: add this line inside your site's server { } block, then run this again:"
   warn "    $INCLUDE"
 fi
 
-if [ -n "$NGINX_CHANGED" ]; then
-  if nginx -t >/dev/null 2>&1; then systemctl reload nginx; ok "config tested and reloaded"
-  else
-    nginx -t || true
-    for e in "${EDITED[@]}"; do cp -p "${e#*|}" "${e%%|*}"; done
-    die "nginx rejected the config; your site files were put back as they were"
-  fi
-else ok "nothing to reload"; fi
-
 # ---- check through nginx
 if [ -n "$DOMAIN" ]; then
   code=""
+  SCHEMES="http"; if has_https; then SCHEMES="https http"; fi
   for i in $(seq 1 10); do                         # a reload takes a moment to reach the workers
-    for scheme in https http; do
+    for scheme in $SCHEMES; do
       port=443; [ $scheme = http ] && port=80
       code="$(curl -sk -o /dev/null -w '%{http_code}' --resolve "$DOMAIN:$port:127.0.0.1" "$scheme://$DOMAIN$URL_PATH/" || true)"
       if [ "$code" = 200 ]; then ok "$scheme://$DOMAIN$URL_PATH/ answers"; break 2; fi
@@ -250,7 +303,8 @@ fi
 
 echo
 say "Done"
-echo "    Survey:  https://${DOMAIN:-your-domain}$URL_PATH/        (passphrase: SURVEY_PASS)"
-echo "    Admin:   https://${DOMAIN:-your-domain}$URL_PATH/admin   (passphrase: ADMIN_PASS)"
+SCHEME=http; if [ -n "$DOMAIN" ] && has_https; then SCHEME=https; fi
+echo "    Survey:  $SCHEME://${DOMAIN:-your-domain}$URL_PATH/        (passphrase: SURVEY_PASS)"
+echo "    Admin:   $SCHEME://${DOMAIN:-your-domain}$URL_PATH/admin   (passphrase: ADMIN_PASS)"
 echo "    Reviews: $INSTALL_DIR/reviews/   (back these up)"
 echo "    Logs:    journalctl -u $SERVICE -f"
