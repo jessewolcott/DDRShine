@@ -850,6 +850,7 @@ def cmd_test(args):
     print("power cycling (DIP 4 on, test held)...")
     env.update(DDRS_TEST_HOLD="8", DDRS_STOP=str(args.seconds), DDRS_SHOT_EVERY=os.environ.get("DDRS_SHOT_EVERY", "15"))
     script = os.path.abspath(args.script) if args.script else os.path.join(lua, "play.lua")
+    env.setdefault("DDRS_OUT", os.path.join(out, "script_out.txt"))   # log for themeshots/roulette/versionwheel
     extra = ["-wavwrite", os.path.join(out, "play.wav")] if args.wav else []
     if args.song or getattr(args, "song_id", None):
         import mdb as mdbmod

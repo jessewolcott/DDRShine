@@ -206,6 +206,26 @@ last five (155 songs, including the five that pushed it to 160) also works, so i
 a particular song. The limit is somewhere from 156 to 159. Until it's traced, treat **155** as
 the most songs verified on MAX2 (`omni-max2-155`); `--songcap 179` still builds more.
 
+## Screen checks: scripts for `test --script`
+
+Three MAME scripts in `tools/mame/lua/` drive an EXTREME-engine build to one screen and record
+what is there. Each is run on a build that already has a disc image (`build` without `--nochd`):
+
+```
+python tools/ddrshine.py test --out BUILD --seconds 330 --script tools/mame/lua/themeshots.lua
+python tools/ddrshine.py test --out BUILD --seconds 420 --script tools/mame/lua/roulette.lua
+python tools/ddrshine.py test --out BUILD --seconds 400 --script tools/mame/lua/versionwheel.lua
+```
+
+| Script | What it checks | Output |
+|---|---|---|
+| `themeshots.lua` | A theme's Select Difficulty and Select Option screens: screenshots as the cursor moves on each ([theme.md](theme.md)) | Screenshots |
+| `roulette.lua` | RANDOM and ROULETTE on Select Music: spins ROULETTE, stops it, plays the song. They are only on the wheel in the new sort, so build with `--default-sort new`; the wheel opens just below ROULETTE | Screenshots; the log lists each highlighted song id |
+| `versionwheel.lua` | The version sort's order: opens each version folder and logs its songs, for checking title order (`wheelsort.py`, [mods.md](mods.md)). The build must open in the version sort (the omnimix default) | `T id rank title` per song and `F folder ids` per folder |
+
+Screenshots go to `BUILD/snap/` and a contact sheet to `BUILD/boot_sheet.png`; the log is
+`BUILD/script_out.txt` (`DDRS_OUT`). Each script coins in at 110 s (`DDRS_COIN_AT`).
+
 ## Song lists
 
 `tools/songlist.py BUILD_DIR --md FILE --csv FILE` lists every song on a build's wheel, read

@@ -306,7 +306,7 @@ Open on this screen:
 
 ## Select Option and the EXTREME-only lime pieces
 
-Added 2026-12-23 (`Source/agents/themecheck`). Select Option opens when Start is held for about
+Added 2026-12-23; recheck with `tools/mame/lua/themeshots.lua` ([testing.md](testing.md#screen-checks-scripts-for-test---script)). Select Option opens when Start is held for about
 3.5 s on a song. Before, every themed EXTREME build drew it in EXTREME's lime: `kslwi_16` (window,
 464×94 vs MAX2's 520×94) and `kslob_25` (labels, 320×112 vs 320×240) were skipped by the aspect
 check, and the Select Difficulty frame pieces had no counterpart at all.
