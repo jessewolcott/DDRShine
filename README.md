@@ -27,7 +27,7 @@ cabinet's menu.
 ## Features
 
 - **Omnimix:**
-  - every song from 4thMIX PLUS, 5thMIX, DDRMAX, DDRMAX2 and the EuroMIX/Solo mixes, exported from the SuperDisc DVD with its charts, audio and art, and added to EXTREME (all 203 extra songs fit);
+  - adds every song EXTREME lacks from the other mixes on the SuperDisc, with its charts, audio and art: 203 songs on top of EXTREME's 241, for 444 in all. By origin: 5thMIX 63, 4thMIX PLUS 38, Disney's Rave 20, EuroMIX 2 18, Solo 2000 18, Dreams Come True 12, MAX2 11, 3rdMIX Ver.KOREA2 11, EuroMIX 8, MAX 4 ([docs/songlists/](docs/songlists/));
   - imported licensed songs land in RANDOM DANCEMANIA, and the Random Nonstop courses pick from the whole library.
 - **Cabinet lights:** every song keeps its own lamp track (chart chunk 4) on every engine; 3rd-era songs get theirs from the mix's `.lmp` files, and StepMania imports and the spin-off songs get one made from the chart, the way EXTREME's are ([docs/lights.md](docs/lights.md)).
 - **Five engines:** EXTREME, DDRMAX2, DDRMAX, 5thMIX and 4thMIX PLUS can each be built with any song list. "Restore stock list from…" starts from any mix's songs.
@@ -55,7 +55,7 @@ cabinet's menu.
 
 All of these screenshots are from MAME runs of real builds. The test battery is in [docs/testing.md](docs/testing.md).
 
-**A 444-song EXTREME omnimix.** Every pre-EXTREME song, up to Zip-A-Dee-Doo-Dah at song id 476, with new scores saved under OMNI. Full lists: [docs/songlists/](docs/songlists/).
+**A 444-song EXTREME omnimix.** EXTREME's 241 songs plus the 203 it lacks from the other mixes on the discs; the last one, Zip-A-Dee-Doo-Dah, sits at song id 476. New scores are saved under OMNI. Full lists: [docs/songlists/](docs/songlists/).
 
 <img src="docs/images/battery-extreme-omni-zipa-result.png" width="32%"> <img src="docs/images/battery-extreme-omni-omni-ranking.png" width="32%"> <img src="docs/images/battery-extreme-max2-list-version-folders.png" width="32%">
 
