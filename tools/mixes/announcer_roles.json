@@ -32,7 +32,7 @@
    },
    "32": {
     "role": "",
-    "says": "Results1",
+    "says": "You showed us the ultimate dance, I can't stop crying buckets of tears!",
     "by": "ear",
     "guess": "result.final",
     "conf": "high",
@@ -40,7 +40,7 @@
    },
    "33": {
     "role": "",
-    "says": "Results2",
+    "says": "You're so fantastic, I was almost DAZZLED!",
     "by": "ear",
     "guess": "result.final",
     "conf": "high",
@@ -51,7 +51,7 @@
    },
    "34": {
     "role": "",
-    "says": "Results3",
+    "says": "Legend, you are a legend!",
     "by": "ear",
     "guess": "result.final",
     "conf": "high",

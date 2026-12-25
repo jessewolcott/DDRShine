@@ -230,7 +230,7 @@ Not yet tested in MAME with a full table.
 
 Source compatibility into EXTREME: MAX2 and MAX voices are the same driver and format (same
 parameter layout, identical shared effects), so their clips drop in with EXTREME's parameters
-(16 kHz *inferred* for them). 5th and 4th PLUS clips are the same ADPCM but from an older driver;
+(but **not the same rate**: MAX2 and MAX play their banks at 22,050 Hz, *observed* in MAME, r 0.85 and 0.82 for their title calls; EXTREME at 16,000 Hz. The program plays every clip at its own rate, so a moved clip must be resampled, or it plays at 73 % speed: `spubank.convert()` decodes, resamples and re-encodes, 41–51 dB SNR on a re-encode round trip; *observed* at the right speed in MAME afterwards). 5th and 4th PLUS clips are the same ADPCM but from an older driver;
 their rate isn't checked and their bank doesn't mark voice vs effect.
 
 ## Proposal

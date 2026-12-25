@@ -86,7 +86,7 @@ def voice_slots(mix):
 
 def wavs(mix):
     """{slot: WAV path} for every clip of a mix, written once to Source/cache/announcer/<mix>/."""
-    d = os.path.join(CACHE, mix)
+    d = os.path.join(CACHE, f"{mix}-{spubank.RATES[mix]}")
     clips = spubank.load(mix)
     os.makedirs(d, exist_ok=True)
     out = {}
@@ -95,10 +95,27 @@ def wavs(mix):
         if not os.path.exists(p):
             pcm = spubank.decode(c["data"])
             w = wave.open(p, "wb")
-            w.setnchannels(1); w.setsampwidth(2); w.setframerate(spubank.RATE)
+            w.setnchannels(1); w.setsampwidth(2); w.setframerate(spubank.RATES[mix])
             w.writeframes(struct.pack(f"<{len(pcm)}h", *pcm))
             w.close()
         out[c["i"]] = p
+    return out
+
+
+def converted(src_mix, clip, engine, data):
+    """A source clip at the engine's playback rate (spubank.convert), cached in
+    Source/cache/announcer/conv/ by content."""
+    if spubank.RATES[src_mix] == spubank.RATES[engine]:
+        return data
+    import hashlib
+    key = hashlib.sha1(data).hexdigest()[:16]
+    p = os.path.join(CACHE, "conv", f"{src_mix}_{clip:03}_{spubank.RATES[engine]}_{key}.adpcm")
+    if os.path.exists(p):
+        return open(p, "rb").read()
+    out = spubank.convert(data, src_mix, engine)
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    open(p + ".tmp", "wb").write(out)
+    os.replace(p + ".tmp", p)
     return out
 
 
@@ -177,7 +194,7 @@ def plan_pack(engine, path, card=None):
             banks[mix] = spubank.load(mix)
         if mix == engine and clip == slot:
             continue
-        clips[slot] = {**own[slot], "data": banks[mix][clip]["data"], "from": clip, "mix": mix,
+        clips[slot] = {**own[slot], "data": converted(mix, clip, engine, banks[mix][clip]["data"]), "from": clip, "mix": mix,
                        "role": f"{mix}{clip}"}
     swapped = sum(1 for c in clips if "from" in c)
     by = defaultdict(int)
@@ -224,7 +241,7 @@ def plan(engine, mix, card=None, source_card=None):
             fell_back[f"{role} <- {via}"] += 1
         pick = slots[used[role] % len(slots)]
         used[role] += 1
-        clips.append({**c, "data": src[pick]["data"], "from": pick, "role": role})
+        clips.append({**c, "data": converted(mix, pick, engine, src[pick]["data"]), "from": pick, "role": role})
     swapped = sum(1 for c in clips if "from" in c)
     old = len(spubank.pack(own))
     new = len(spubank.pack(clips))
@@ -253,7 +270,7 @@ def main(argv):
             labels = table()["mixes"].get(mix, {})
             paths = wavs(mix)
             bank = spubank.load(mix)
-            out = [{"slot": i, "secs": round(len(bank[i]["data"]) // 16 * 28 / spubank.RATE, 2), "wav": paths[i],
+            out = [{"slot": i, "secs": round(len(bank[i]["data"]) // 16 * 28 / spubank.RATES[mix], 2), "wav": paths[i],
                     **labels.get(str(i), {})} for i in voice_slots(mix)]
             rolenames = sorted({role_of(v) for t in table()["mixes"].values() for v in t.values()} - set(NO_ROLE))
             print(json.dumps({"mix": mix, "clips": out, "roles": rolenames}))
@@ -285,7 +302,7 @@ def main(argv):
             continue
         pcm = spubank.decode(c["data"])
         w = wave.open(os.path.join(out, f"{c['i']:03}_{c['role']}_{c.get('mix', argv[1])}{c['from']}.wav"), "wb")
-        w.setnchannels(1); w.setsampwidth(2); w.setframerate(spubank.RATE)
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(spubank.RATES["extreme"])
         w.writeframes(struct.pack(f"<{len(pcm)}h", *pcm))
         w.close()
     print(f"WAVs in {out}")

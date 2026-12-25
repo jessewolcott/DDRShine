@@ -36,6 +36,9 @@ BANKS = {
     "4thplus": ("4PC", 0xD1C000, 117),
 }
 RATE = 16000                      # observed: EXTREME clips match a MAME recording at 16 kHz
+# Playback rate of each bank's program (observed in MAME: EXTREME 16 kHz, MAX2 22.05 kHz). The program
+# plays every clip at its own rate, so a clip moved between engines must be resampled (convert()).
+RATES = {"extreme": 16000, "max2": 22050, "max": 22050, "5th": 16000, "4thplus": 16000}
 _F = [(0, 0), (60, 0), (115, -52), (98, -55), (122, -60)]
 
 
@@ -125,6 +128,74 @@ def write(img, mix, clips):
     return off, off + len(blob)
 
 
+def _encode_block(x, s1, s2):
+    """One 28-sample SPU ADPCM block: the filter/shift with the least error. Returns (16 bytes, s1, s2)."""
+    best = None
+    for fl, (f0, f1) in enumerate(_F):
+        # shift from the largest residual against an unquantised prediction
+        p1, p2, peak = s1, s2, 0
+        for v in x:
+            r = v - ((p1 * f0 + p2 * f1 + 32) >> 6)
+            peak = max(peak, abs(r))
+            p2, p1 = p1, v
+        sh = 12
+        while sh > 0 and peak > (7 << (12 - sh)):
+            sh -= 1
+        q1, q2, err, nibs = s1, s2, 0, []
+        for v in x:
+            pred = (q1 * f0 + q2 * f1 + 32) >> 6
+            n = (v - pred) * (1 << sh)
+            n = (n + (1 << 11)) >> 12 if n >= 0 else -((-n + (1 << 11)) >> 12)
+            n = max(-8, min(7, n))
+            d = max(-32768, min(32767, ((n << 12) >> sh) + pred))
+            err += (v - d) ** 2
+            nibs.append(n & 15)
+            q2, q1 = q1, d
+        if best is None or err < best[0]:
+            best = (err, fl, sh, nibs, q1, q2)
+    _, fl, sh, nibs, q1, q2 = best
+    body = bytes(nibs[k] | nibs[k + 1] << 4 for k in range(0, 28, 2))
+    return bytes([sh | fl << 4, 0]) + body, q1, q2
+
+
+def encode(pcm, loop_start=True):
+    """SPU ADPCM in the banks' clip layout: a silent block, the audio (flag 4 on its first block as in
+    EXTREME's voices, flag 1 on its last), then the stock end block 00 07 77..."""
+    pcm = list(pcm) + [0] * (-len(pcm) % 28)
+    out = bytearray(16)
+    s1 = s2 = 0
+    for k in range(0, len(pcm), 28):
+        blk, s1, s2 = _encode_block(pcm[k:k + 28], s1, s2)
+        out += blk
+    out[17] = 4 if loop_start else 0
+    out[-15] |= 1
+    return bytes(out) + bytes([0, 7]) + b"\x77" * 14
+
+
+def resample(pcm, src, dst):
+    """Band-limited resample (FFT) of a short clip."""
+    import numpy as np
+    x = np.asarray(pcm, dtype=np.float64)
+    n = len(x)
+    m = int(round(n * dst / src))
+    pad = 1 << int(np.ceil(np.log2(n + 64)))
+    big = int(round(pad * dst / src))
+    X = np.fft.rfft(x, pad)
+    Y = np.zeros(big // 2 + 1, dtype=complex)
+    k = min(len(X), len(Y))
+    Y[:k] = X[:k]
+    y = np.fft.irfft(Y, big) * big / pad
+    return [int(v) for v in np.clip(np.round(y[:m]), -32768, 32767)]
+
+
+def convert(data, src_mix, dst_mix):
+    """A clip's ADPCM from one bank, re-encoded at another bank's playback rate (same bytes if equal)."""
+    if RATES[src_mix] == RATES[dst_mix]:
+        return data
+    pcm = decode(data)[28:]                     # the clip's own silent first block; encode() adds one
+    return encode(resample(pcm, RATES[src_mix], RATES[dst_mix]), loop_start=dst_mix == "extreme")
+
+
 def decode(adpcm):
     out, s1, s2 = [], 0, 0
     for k in range(0, len(adpcm) - 15, 16):
@@ -157,7 +228,7 @@ def main(argv):
         total = sum(c["size"] for c in clips)
         print(f"{mix}: {len(clips)} clips, {total} bytes of ADPCM at card 0x{BANKS[mix][1]:x}")
         for c in clips:
-            secs = len(c["data"]) // 16 * 28 / RATE
+            secs = len(c["data"]) // 16 * 28 / RATES[mix]
             print(f"{c['i']:4} {kind(mix, c):5} {c['size']:7} B {secs:6.2f} s  params {c['params'].hex()}")
         return
     out = argv[2]
@@ -165,7 +236,7 @@ def main(argv):
     for c in clips:
         pcm = decode(c["data"])
         w = wave.open(os.path.join(out, f"{mix}_{c['i']:03}.wav"), "wb")
-        w.setnchannels(1); w.setsampwidth(2); w.setframerate(RATE)
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(RATES[mix])
         w.writeframes(struct.pack(f"<{len(pcm)}h", *pcm))
         w.close()
     print(f"{len(clips)} WAVs in {out}")
