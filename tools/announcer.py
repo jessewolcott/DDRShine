@@ -19,6 +19,8 @@ Checks from the Voice tab's Matrix live on the clip too: "ok": {role: date} appr
 role (lapses when the clip gets another role), and "flag" (with an optional note) takes the clip off
 its role (role "unknown", the old one kept in "was_role") until the flag is cleared, so a swap never
 uses a flagged clip. "same" links a clip to the identical recording in another mix (twins).
+"reviews": {name: {...}} holds friends' answers from the voice survey (tools/voicesurvey.py,
+merge-review); they never change the fields above.
 
 Usage:
     python tools/announcer.py roles                      # role x clip count per mix
@@ -33,6 +35,7 @@ JSON for the app (tools/appdata.py style, one object on stdout):
     python tools/announcer.py json-mixes                 # mixes with a voice source / a role table
     python tools/announcer.py merge-guesses MIX ROLES.json    # code-derived roles in as guesses
     python tools/announcer.py twins A B [--link]         # same recordings in two mixes (and link them)
+    python tools/announcer.py merge-review FILE... [--dry-run]  # friends' voice-survey reviews, by name
 """
 import json
 import os
@@ -375,6 +378,44 @@ def set_flag(mix, slot, flag, note=""):
     return e
 
 
+def merge_review(path, dry_run=False):
+    """Record a voice-survey review (tools/voicesurvey.py's export) in the role table under the
+    reviewer's name: entry["reviews"][name] = {says, role, flag, flagRole, ok}. The owner's own
+    fields (role, says, ok, flag) are never changed; the reviews sit beside them for the owner to
+    adopt. Returns lines summarising what the reviewer said."""
+    import re
+    j = json.load(open(path, encoding="utf-8"))
+    if j.get("survey") != "ddrshine-voice" or not isinstance(j.get("changes"), list):
+        raise SystemExit(f"{path}: not a voice survey review")
+    name = re.sub(r"[^A-Za-z0-9 _.-]+", "", str(j.get("reviewer") or "anonymous")).strip()[:40] or "anonymous"
+    data = table()
+    lines, n = [], 0
+    for c in j["changes"]:
+        mix, slot = c.get("mix"), c.get("slot")
+        if mix not in data["mixes"] or not isinstance(slot, int) or str(slot) not in data["mixes"][mix]:
+            lines.append(f"  skipped {mix} {slot}: no such clip")
+            continue
+        e = data["mixes"][mix][str(slot)]
+        rv = {k: c[k] for k in ("says", "role", "flag", "flagRole", "ok") if k in c}
+        if not rv:
+            continue
+        e.setdefault("reviews", {})[name] = rv
+        n += 1
+        bits = []
+        if "says" in rv and rv["says"] != e.get("says", ""):
+            bits.append(f'says "{rv["says"]}"' + (f' (yours: "{e["says"]}")' if e.get("says") else ""))
+        if "role" in rv and rv["role"] != role_of(e):
+            bits.append(f"role {rv['role'] or '(none)'} (now {role_of(e) or 'none'})")
+        if rv.get("flag"):
+            bits.append(f"FLAG as {rv.get('flagRole', '?')}" + (f": {rv['flag']}" if isinstance(rv["flag"], str) else ""))
+        if rv.get("ok"):
+            bits.append("approves " + ", ".join(sorted(rv["ok"])))
+        lines.append(f"  {mix} {slot}: " + "; ".join(bits))
+    if not dry_run:
+        _save(data)
+    return [f"{name}: {n} clips reviewed" + (" (dry run, nothing saved)" if dry_run else ", recorded under reviews")] + lines
+
+
 def load_pack(path):
     pack = json.load(open(path, encoding="utf-8"))
     for slot, pick in pack.get("slots", {}).items():
@@ -549,6 +590,10 @@ def main(argv):
             print(f"{argv[1]} {sa:3} = {argv[2]} {sb:3}  r {cor:.2f}  {ra}{'' if ra == rb else '  vs  ' + rb}")
         if "--link" in argv:
             print(f"{link_twins(argv[1], argv[2], pairs)} links added")
+        return
+    if argv and argv[0] == "merge-review":
+        for path in [a for a in argv[1:] if not a.startswith("--")]:
+            print("\n".join(merge_review(path, "--dry-run" in argv)))
         return
     if argv and argv[0] == "merge-guesses":
         print(f"{merge_guesses(argv[1], argv[2])} guesses merged for {argv[1]}")

@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DDR announcer survey</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1l3 5H5zM8 15l-3-5h6zM1 8l5-3v6zM15 8l-5 3V5z' fill='%23ff3d9a'/%3E%3C/svg%3E">
+<style>
+:root {
+  --bg: #0d0f17; --panel: #151926; --panel2: #1c2133; --line: #2a3047; --text: #e6e9f2; --muted: #8b93ab;
+  --pink: #ff3d9a; --cyan: #29d8ff; --lime: #b8f23a; --amber: #ffb02e; --red: #ff5a5a;
+  --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--text); font: 14px/1.5 "Segoe UI", system-ui, sans-serif; padding-bottom: 90px; }
+button, input, select { font: inherit; color: inherit; }
+a { color: var(--cyan); }
+header.top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
+  padding: 10px 20px; background: var(--panel); border-bottom: 1px solid var(--line); }
+.brand { font-weight: 800; font-size: 18px; letter-spacing: .06em; font-style: italic; }
+.brand span { color: var(--pink); text-shadow: 0 0 12px #ff3d9a88; }
+nav { display: flex; gap: 4px; }
+nav button { background: none; border: 0; padding: 7px 14px; border-radius: 8px; color: var(--muted); cursor: pointer; white-space: nowrap; }
+nav button:hover { color: var(--text); background: var(--panel2); }
+nav button.on { color: var(--text); background: var(--panel2); box-shadow: inset 0 -2px 0 var(--cyan); }
+.who { margin-left: auto; color: var(--muted); font-size: 13px; }
+main { padding: 18px 20px; }
+.view[hidden] { display: none; }
+
+/* landing */
+.intro { max-width: 760px; margin: 10px auto 0; }
+.intro h1 { font-size: 26px; margin: 8px 0 4px; }
+.intro h1 span { color: var(--pink); }
+.intro h2 { font-size: 16px; margin: 26px 0 8px; color: var(--cyan); }
+.intro p, .intro li { color: #cdd2e2; }
+.intro .lead { font-size: 16px; color: var(--text); }
+.intro ol { padding-left: 22px; } .intro li { margin: 6px 0; }
+.intro code { font-family: var(--mono); font-size: 12.5px; background: var(--panel2); padding: 1px 5px; border-radius: 4px; }
+.intro table { border-collapse: collapse; margin: 8px 0; }
+.intro td { padding: 3px 12px 3px 0; vertical-align: top; color: #cdd2e2; }
+.intro td:first-child { font-family: var(--mono); font-size: 12.5px; color: var(--text); white-space: nowrap; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; margin: 18px 0; }
+.card label { display: block; color: var(--muted); font-size: 13px; margin-bottom: 6px; }
+.card input { width: 100%; max-width: 320px; padding: 8px 10px; background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; }
+.go { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+.btn { padding: 9px 16px; border-radius: 9px; border: 1px solid var(--line); background: var(--panel2); cursor: pointer; }
+.btn.primary { background: var(--pink); border-color: transparent; color: #fff; font-weight: 600; }
+.btn:hover { border-color: var(--cyan); }
+.small { font-size: 12.5px; color: var(--muted); }
+.demo { display: inline-flex; gap: 2px; align-items: center; vertical-align: middle; }
+
+/* shared */
+.toolbar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+.toolbar input[type=search], .toolbar select { padding: 6px 10px; background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; }
+.toolbar label { color: var(--muted); font-size: 13px; display: inline-flex; gap: 6px; align-items: center; }
+.hint { color: var(--muted); font-size: 13px; }
+button.play { height: 24px; padding: 0 7px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel2); cursor: pointer; font-size: 11px; font-family: var(--mono); white-space: nowrap; }
+button.play:hover { border-color: var(--cyan); }
+.playing button.play, button.play.playing { border-color: var(--cyan); color: var(--cyan); }
+
+/* label view */
+table.lab { border-collapse: collapse; width: 100%; max-width: 1100px; }
+table.lab th { color: var(--muted); font-weight: 500; text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--line); font-size: 12.5px; }
+table.lab td { padding: 3px 6px; border-bottom: 1px solid var(--line); }
+table.lab td.n, table.lab td.s { font-family: var(--mono); color: var(--muted); font-size: 12px; width: 4em; }
+table.lab input { width: 100%; padding: 4px 8px; background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; }
+table.lab input.role { width: 15em; font-family: var(--mono); font-size: 12.5px; }
+table.lab tr.playing td { background: var(--panel); }
+.tag { font-size: 11px; padding: 1px 7px; border-radius: 8px; white-space: nowrap; }
+.tag.mine { background: var(--lime); color: #111; } .tag.ear { background: var(--panel2); color: var(--text); } .tag.guess { background: var(--panel2); color: var(--muted); }
+
+/* matrix */
+table.matrix { border-collapse: collapse; }
+table.matrix th { position: sticky; top: var(--th-top, 52px); background: var(--bg); color: var(--muted); font-weight: 500; font-size: 12px;
+  text-align: left; padding: 4px 3px; border-bottom: 1px solid var(--line); white-space: nowrap; z-index: 2; cursor: help; }
+table.matrix td { padding: 2px 3px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.matrix tbody tr:hover td { background: var(--panel); }
+table.matrix td.role { font-family: var(--mono); font-size: 12px; white-space: nowrap; padding: 5px 12px 4px 2px; }
+table.matrix tr.ap-ok td.role { color: var(--lime); } table.matrix tr.ap-part td.role { color: var(--cyan); }
+.clip { display: inline-flex; align-items: center; margin: 1px 2px 1px 0; border-radius: 6px; }
+.clip.nolabel button.play { color: var(--muted); }
+.clip .ap, .clip .fl { background: none; border: 0; cursor: pointer; color: var(--line); padding: 0 2px; font-size: 12px; }
+.clip .ap { padding-left: 3px; } .clip .ap:hover { color: var(--lime); } .clip .fl:hover { color: var(--muted); }
+.clip.ok .ap { color: var(--lime); } .clip.ok button.play { border-color: var(--lime); }
+.clip.flagged .fl { color: var(--red); } .clip.flagged button.play { border-color: var(--red); }
+.none { color: var(--muted); font-size: 12px; cursor: help; padding-left: 6px; } .none.keep { color: var(--amber); }
+.apall { display: block; white-space: nowrap; margin-top: 3px; font-size: 10.5px; padding: 0 7px; border-radius: 9px; border: 1px solid var(--line);
+  background: var(--panel2); color: var(--muted); cursor: pointer; }
+.apall:hover { border-color: var(--lime); color: var(--text); } .apall.ok { background: var(--lime); color: #111; border-color: transparent; }
+
+/* export bar */
+footer.bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: flex; gap: 12px; align-items: center; flex-wrap: wrap;
+  padding: 10px 20px; background: var(--panel); border-top: 1px solid var(--line); }
+footer.bar .count { color: var(--muted); font-size: 13px; }
+footer.bar .grow { flex: 1; }
+footer.bar .btn.primary:disabled { opacity: .45; cursor: default; }
+.toast { position: fixed; bottom: 70px; left: 50%; transform: translateX(-50%); background: var(--panel2); border: 1px solid var(--line);
+  padding: 8px 14px; border-radius: 8px; z-index: 20; }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">DDR<span>SHINE</span></div>
+  <nav id="nav">
+    <button data-v="home" class="on">About</button>
+    <button data-v="label">Label clips</button>
+    <button data-v="matrix">Matrix</button>
+  </nav>
+  <div class="who" id="who"></div>
+</header>
+
+<main>
+<section class="view" id="v-home">
+  <div class="intro">
+    <h1>Help sort out the <span>DDR announcers</span></h1>
+    <p class="lead">I'm building custom versions of Dance Dance Revolution for an original arcade cabinet, and one thing
+      I'd like is to swap the announcer: play DDR EXTREME with the voice from 3rdMIX, DDRMAX or one of the
+      spin-offs. I need ears to check that each line ends up in the right place.</p>
+
+    <h2>What's going on</h2>
+    <p>Every DDR mix has its own announcer, and each one is a bank of short clips: "Here we go!", "Select your
+      music!", "Wow, a full combo!", and so on. The game plays them by number, and the numbers are different in
+      every mix. So to move one mix's voice into another, each clip needs a <b>role</b>, the job it does,
+      and the swap puts each clip where EXTREME plays its own clip with that role.</p>
+    <p>The roles were worked out by reading each game's code, which is good but not perfect, and most clips
+      have never been listened to. There are <b id="n-clips">1,400</b> clips from <b id="n-mixes">13</b> mixes here.
+      You don't need to know anything about DDR to help: if you can say "that clip says <i>Let's go!</i>" or "that
+      doesn't sound like a combo cheer", that's exactly what's needed.</p>
+
+    <h2>How to help</h2>
+    <ol>
+      <li><b>Label clips:</b> pick a mix, press <span class="demo"><button class="play">&#9654; 28</button></span>
+        to play a clip, and type what it says. Press Enter to save it and jump to the next one. If you think the role
+        is wrong you can change it too, but the words are the most useful part.</li>
+      <li><b>Matrix:</b> one row per role, one column per mix. Play the clips in a row and judge whether each one
+        fits that role:
+        <span class="demo"><span class="clip ok"><button class="play">&#9654; 28</button><button class="ap">&#10003;</button></span></span>
+        means "yes, this fits", and
+        <span class="demo"><span class="clip flagged"><button class="play">&#9654; 31</button><button class="fl">&#9873;</button></span></span>
+        means "this is wrong or odd" (you can add a note). "approve all" under a role ticks every clip in the row
+        at once. Hover a clip to see what it's believed to say.</li>
+      <li><b>Export:</b> when you're done, or just done for now, press <b>Export my review</b> at the bottom and
+        send me the file it downloads. That's it.</li>
+    </ol>
+    <p>Do as much or as little as you like: one mix, ten clips, anything helps. Your work is saved in this browser
+      as you go, so you can close the page and come back.</p>
+
+    <h2>Reading the role names</h2>
+    <p>Roles are dotted names, from the screen down to the moment:</p>
+    <table>
+      <tr><td>title</td><td>the title screen call ("Dance Dance Revolution!")</td></tr>
+      <tr><td>caution</td><td>the safety-warning screen before a game</td></tr>
+      <tr><td>select.music</td><td>on the song select screen (<code>select.music.decide</code>: when you pick a song)</td></tr>
+      <tr><td>stage.intro</td><td>just before a song starts ("Here we go!")</td></tr>
+      <tr><td>play.good / play.mid / play.bad</td><td>comments while dancing, when it's going well, so-so or badly</td></tr>
+      <tr><td>play.combo.200</td><td>a combo cheer at 200 steps in a row</td></tr>
+      <tr><td>stage.cleared / stage.failed</td><td>passing or failing a song</td></tr>
+      <tr><td>result.grade.aa</td><td>on the results screen, for an AA grade</td></tr>
+      <tr><td>nameentry, memcard, ending</td><td>entering a name, memory-card messages, the end of a game</td></tr>
+    </table>
+    <p class="small">In the Matrix, an empty cell with <b>&uarr;</b> means that mix has no clip for this role, so the
+      more general role above it is used; an amber <b>&middot;</b> means EXTREME keeps its own clip there.</p>
+
+    <div class="card">
+      <label for="name">Your name or nickname (goes in the file you export, so I know who to thank)</label>
+      <input id="name" placeholder="e.g. Sam" maxlength="40">
+      <div class="go">
+        <button class="btn primary" data-go="label">Start labelling clips</button>
+        <button class="btn" data-go="matrix">Open the Matrix</button>
+      </div>
+    </div>
+
+    <p class="small">This page works offline and sends nothing anywhere; nothing leaves your computer until you send me
+      the exported file. The recordings belong to Konami and are here only so a few friends can review them for a
+      private fan project, so please don't pass the page on. DDRShine is unofficial and isn't connected with Konami.</p>
+  </div>
+</section>
+
+<section class="view" id="v-label" hidden>
+  <div class="toolbar">
+    <label>Mix <select id="l-mix"></select></label>
+    <input type="search" id="l-q" placeholder="Filter role or words">
+    <label><input type="checkbox" id="l-todo"> Only clips with no words yet</label>
+    <span class="hint" id="l-hint"></span>
+  </div>
+  <table class="lab" id="l-table"></table>
+</section>
+
+<section class="view" id="v-matrix" hidden>
+  <div class="toolbar">
+    <input type="search" id="m-q" placeholder="Filter role or words">
+    <label><input type="checkbox" id="m-flagged"> Flagged only</label>
+    <label><input type="checkbox" id="m-todo"> Not approved only</label>
+    <span class="hint" id="m-hint"></span>
+  </div>
+  <div class="toolbar" id="m-cols"></div>
+  <table class="matrix" id="m-table"></table>
+</section>
+</main>
+
+<footer class="bar">
+  <span class="count" id="count"></span>
+  <span class="grow"></span>
+  <button class="btn" id="b-load" title="Load a review you exported before (to carry on in another browser)">Load a review</button>
+  <button class="btn" id="b-clear" title="Throw away everything you've done in this browser">Start over</button>
+  <button class="btn primary" id="b-export">Export my review</button>
+  <input type="file" id="f-load" accept=".json,application/json" hidden>
+</footer>
+
+<audio id="audio"></audio>
+<script>
+/*__DATA__*/
+const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const KEY = "ddrshine-voice-survey-" + DATA.id;
+const MIX = Object.fromEntries(DATA.mixes.map(m => [m.id, m]));
+const NOROLE = (r) => !r || r === "unknown" || r === "unused" || r.startsWith("sfx");
+
+// ---- the reviewer's changes, over the shipped data: {name, changes: {"mix:slot": {says, role, flag, ok: {role: date}}}}
+let S = JSON.parse(localStorage.getItem(KEY) || "null") || { name: "", changes: {} };
+const save = () => { localStorage.setItem(KEY, JSON.stringify(S)); drawCount(); };
+const ch = (m, slot) => S.changes[m + ":" + slot];
+function edit(m, slot, f) {
+  const k = m + ":" + slot, e = S.changes[k] || {};
+  f(e);
+  if (e.ok && !Object.keys(e.ok).length) delete e.ok;
+  if (Object.keys(e).length) S.changes[k] = e; else delete S.changes[k];
+  save();
+}
+const says = (m, c) => (ch(m, c.slot) || {}).says ?? c.says ?? "";
+const roleOf = (m, c) => { const e = ch(m, c.slot) || {}; return e.flag ? "unknown" : (e.role ?? c.role) || c.guess || ""; };
+const isOk = (m, c, r) => !!((ch(m, c.slot) || {}).ok || {})[r];
+const today = () => new Date().toISOString().slice(0, 10);
+
+function toast(t) {
+  const d = document.createElement("div"); d.className = "toast"; d.textContent = t; document.body.append(d);
+  setTimeout(() => d.remove(), 2600);
+}
+
+// ---- audio: each recording is a base64 MP3, made into a blob URL when first played
+const urls = {}, audio = $("#audio");
+function play(c, el) {
+  if (!urls[c.a]) {
+    const bin = atob(AUDIO[c.a]), buf = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+    urls[c.a] = URL.createObjectURL(new Blob([buf], { type: "audio/mpeg" }));
+  }
+  $$(".playing").forEach(x => x.classList.remove("playing"));
+  audio.src = urls[c.a]; audio.play().catch(() => {});
+  if (el) { el.classList.add("playing"); audio.onended = () => el.classList.remove("playing"); }
+}
+
+// ---- views
+function show(v) {
+  $$("#nav button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
+  $$(".view").forEach(s => s.hidden = s.id !== "v-" + v);
+  localStorage.setItem(KEY + "-view", v);
+  if (v === "label") drawLabels(); else if (v === "matrix") drawMatrix();
+  window.scrollTo(0, 0);
+}
+$$("#nav button").forEach(b => b.onclick = () => show(b.dataset.v));
+$$("[data-go]").forEach(b => b.onclick = () => { if (!S.name) $("#name").focus(); show(b.dataset.go); });
+$("#name").value = S.name;
+$("#name").oninput = () => { S.name = $("#name").value.trim(); save(); drawWho(); };
+const drawWho = () => $("#who").textContent = S.name ? `Reviewing as ${S.name}` : "";
+$("#n-clips").textContent = DATA.mixes.reduce((n, m) => n + m.clips.length, 0).toLocaleString();
+$("#n-mixes").textContent = DATA.mixes.length;
+
+// ---- Label clips
+$("#l-mix").innerHTML = DATA.mixes.map(m => `<option value="${m.id}">${esc(m.name)} (${m.clips.length})</option>`).join("");
+$("#l-mix").value = localStorage.getItem(KEY + "-mix") || DATA.mixes[0].id;
+$("#l-mix").onchange = () => { localStorage.setItem(KEY + "-mix", $("#l-mix").value); drawLabels(); };
+$("#l-q").oninput = drawLabels; $("#l-todo").onchange = drawLabels;
+const roleList = document.createElement("datalist"); roleList.id = "roles";
+roleList.innerHTML = DATA.roles.map(r => `<option value="${esc(r)}">`).join(""); document.body.append(roleList);
+
+function drawLabels() {
+  const m = $("#l-mix").value, mix = MIX[m];
+  const q = $("#l-q").value.toLowerCase(), todo = $("#l-todo").checked;
+  const rows = mix.clips.filter(c => (!todo || !says(m, c)) &&
+    (!q || `${roleOf(m, c)} ${says(m, c)}`.toLowerCase().includes(q)));
+  const hint = () => {
+    const mine = mix.clips.filter(c => ch(m, c.slot) && ("says" in ch(m, c.slot) || "role" in ch(m, c.slot))).length;
+    $("#l-hint").textContent = `${mix.clips.length} clips · ${mix.clips.filter(c => says(m, c)).length} have words · ${mine} labelled by you`;
+  };
+  hint();
+  $("#l-table").innerHTML = `<tr><th></th><th>#</th><th>Length</th><th>Role</th><th>Says</th><th></th></tr>` + rows.map(c => {
+    const e = ch(m, c.slot) || {};
+    const twin = c.twin ? `≈ ${c.twin[2]} (same recording as ${MIX[c.twin[0]]?.name || c.twin[0]} ${c.twin[1]})` : "what it says";
+    const tag = ("says" in e || "role" in e) ? '<span class="tag mine">yours</span>'
+      : c.by === "ear" ? '<span class="tag ear" title="labelled by ear">checked</span>'
+      : c.guess ? `<span class="tag guess" title="role from the game code">guess${c.conf ? " · " + c.conf : ""}</span>` : "";
+    return `<tr data-slot="${c.slot}"><td><button class="play">&#9654;</button></td><td class="n">${c.slot}</td><td class="s">${c.secs.toFixed(1)} s</td>
+      <td><input class="role" list="roles" value="${esc(e.role ?? c.role ?? "")}" placeholder="${esc(c.guess || "role")}"></td>
+      <td><input class="says" value="${esc(says(m, c))}" placeholder="${esc(twin)}"></td><td>${tag}</td></tr>`;
+  }).join("");
+  $$("#l-table tr[data-slot]").forEach(row => {
+    const c = mix.clips.find(x => x.slot === +row.dataset.slot);
+    $(".play", row).onclick = () => play(c, row);
+    const commit = () => {
+      const r = $(".role", row).value.trim(), w = $(".says", row).value.trim();
+      edit(m, c.slot, e => {
+        if (w !== (c.says || "")) e.says = w; else delete e.says;
+        if (r !== (c.role || "")) e.role = r; else delete e.role;
+      });
+      const e = ch(m, c.slot) || {};
+      row.lastElementChild.innerHTML = ("says" in e || "role" in e) ? '<span class="tag mine">yours</span>' : "";
+      hint();
+    };
+    $$("input", row).forEach(i => {
+      i.onchange = commit;
+      i.onkeydown = ev => { if (ev.key === "Enter") { ev.preventDefault(); commit(); const n = row.nextElementSibling; if (n) $(".says", n).focus(); } };
+    });
+    $(".says", row).onfocus = () => { if (!row.classList.contains("playing")) play(c, row); };
+  });
+}
+
+// ---- Matrix
+let cols = JSON.parse(localStorage.getItem(KEY + "-cols") || "null") || DATA.mixes.map(m => m.id);
+$("#m-cols").innerHTML = DATA.mixes.map(m => `<label><input type="checkbox" value="${m.id}" ${cols.includes(m.id) ? "checked" : ""}> ${esc(m.name)}</label>`).join("");
+$$("#m-cols input").forEach(i => i.onchange = () => {
+  cols = $$("#m-cols input").filter(x => x.checked).map(x => x.value);
+  localStorage.setItem(KEY + "-cols", JSON.stringify(cols)); drawMatrix();
+});
+$("#m-q").oninput = drawMatrix; $("#m-flagged").onchange = drawMatrix; $("#m-todo").onchange = drawMatrix;
+
+function drawMatrix() {
+  const mixes = cols.length ? cols : [DATA.mixes[0].id];
+  const q = $("#m-q").value.toLowerCase(), flaggedOnly = $("#m-flagged").checked, todo = $("#m-todo").checked;
+  const rows = {};
+  for (const mix of DATA.mixes) for (const c of mix.clips) {
+    const m = mix.id, e = ch(m, c.slot) || {};
+    const rs = [roleOf(m, c) || "unused", ...(!e.flag && !(e.role ?? c.role) && c.also ? c.also : [])];
+    rs.forEach((r, k) => (((rows[r] ??= {})[m] ??= []).push({ c, also: k > 0 })));
+  }
+  const state = (r) => {
+    const cs = mixes.flatMap(m => (rows[r][m] || []).map(x => isOk(m, x.c, r)));
+    const n = cs.filter(Boolean).length;
+    return !cs.length || !n ? "none" : n === cs.length ? "ok" : "part";
+  };
+  const fallback = (r, m) => {
+    const p = r.split(".");
+    while (p.length > 1) { p.pop(); const s = p.join("."); if (rows[s] && (rows[s][m] || []).length) return s; }
+    return null;
+  };
+  let names = Object.keys(rows).sort((a, b) => (NOROLE(a) - NOROLE(b)) || a.localeCompare(b));
+  if (!flaggedOnly) names = names.filter(r => !NOROLE(r));
+  names = names.filter(r => {
+    const cs = mixes.flatMap(m => (rows[r][m] || []).map(x => [m, x.c]));
+    if (!cs.length) return false;
+    if (flaggedOnly && !cs.some(([m, c]) => (ch(m, c.slot) || {}).flag)) return false;
+    if (todo && state(r) === "ok") return false;
+    return !q || r.toLowerCase().includes(q) || cs.some(([m, c]) => says(m, c).toLowerCase().includes(q));
+  });
+  const all = Object.keys(rows).filter(r => !NOROLE(r)).flatMap(r => mixes.flatMap(m => (rows[r][m] || []).map(x => isOk(m, x.c, r))));
+  const nflag = Object.values(S.changes).filter(e => e.flag).length;
+  $("#m-hint").textContent = `${names.length} roles · you approved ${all.filter(Boolean).length} of ${all.length} clips · flagged ${nflag}`;
+
+  const clipHtml = (r, m, { c, also }) => {
+    const e = ch(m, c.slot) || {}, w = says(m, c);
+    const words = w || (c.twin ? `≈ ${c.twin[2]} (same as ${MIX[c.twin[0]]?.name || c.twin[0]} ${c.twin[1]})` : "no words yet");
+    const tip = `${MIX[m].name} ${c.slot}: ${words}${also ? "\n(also used for this role)" : ""}`;
+    const ok = isOk(m, c, r), note = typeof e.flag === "string" ? e.flag : "";
+    return `<span class="clip${e.flag ? " flagged" : ""}${ok ? " ok" : ""}${w ? "" : " nolabel"}" data-mix="${m}" data-slot="${c.slot}" data-role="${esc(r)}">` +
+      `<button class="play" title="${esc(tip)}">&#9654; ${c.slot}</button>` +
+      (NOROLE(r) ? "" : `<button class="ap" title="${ok ? "You said this fits — click to undo" : "Fits this role"}">&#10003;</button>`) +
+      `<button class="fl" title="${esc(e.flag ? "Flagged" + (note ? ": " + note : "") + " — click to clear" : "Wrong or odd: flag it")}">&#9873;</button></span>`;
+  };
+  const cell = (r, m) => {
+    const list = rows[r][m] || [];
+    if (list.length) return list.map(x => clipHtml(r, m, x)).join("");
+    if (m === "extreme" || NOROLE(r) || !(rows[r].extreme || []).length) return "";
+    const fb = fallback(r, m);
+    return fb ? `<span class="none" title="No clip here: the swap uses ${esc(fb)}">&uarr;</span>`
+              : `<span class="none keep" title="No clip here: EXTREME keeps its own">&middot;</span>`;
+  };
+  const allBtn = (r) => NOROLE(r) ? "" : (state(r) === "ok"
+    ? `<button class="apall ok" title="Undo the approvals in this row">&#10003; all</button>`
+    : `<button class="apall" title="Every clip in this row fits (flagged ones are skipped)">approve all</button>`);
+  const t = $("#m-table");
+  t.innerHTML = `<thead><tr><th>Role</th>${mixes.map(m => `<th title="${esc(MIX[m].name)}">${esc(MIX[m].short)}</th>`).join("")}</tr></thead><tbody>` +
+    names.map(r => `<tr class="ap-${state(r)}" data-role="${esc(r)}"><td class="role">${esc(r)}${allBtn(r)}</td>${mixes.map(m => `<td>${cell(r, m)}</td>`).join("")}</tr>`).join("") + "</tbody>";
+  t.style.setProperty("--th-top", $("header.top").offsetHeight + "px");
+
+  $$(".clip", t).forEach(el => {
+    const m = el.dataset.mix, c = MIX[m].clips.find(x => x.slot === +el.dataset.slot), r = el.dataset.role;
+    $(".play", el).onclick = () => play(c, el);
+    const ap = $(".ap", el);
+    if (ap) ap.onclick = () => {
+      const on = !isOk(m, c, r);
+      if (on && (ch(m, c.slot) || {}).flag && !confirm("You flagged this clip. Approve it anyway (this clears the flag)?")) return;
+      edit(m, c.slot, e => { e.ok = e.ok || {}; if (on) { e.ok[r] = today(); delete e.flag; } else delete e.ok[r]; });
+      drawMatrix();
+    };
+    $(".fl", el).onclick = () => {
+      const e0 = ch(m, c.slot) || {};
+      if (e0.flag) { edit(m, c.slot, e => delete e.flag); return drawMatrix(); }
+      const note = prompt(`What's wrong with ${MIX[m].name} ${c.slot}? (optional — e.g. "says Great!, not a fail line")`, "");
+      if (note === null) return;
+      edit(m, c.slot, e => { e.flag = note.trim() || true; e.flagRole = r; delete e.ok; });
+      drawMatrix();
+    };
+  });
+  $$("button.apall", t).forEach(b => b.onclick = () => {
+    const r = b.closest("tr").dataset.role, on = state(r) !== "ok";
+    for (const m of mixes) for (const { c } of rows[r][m] || []) {
+      if (on && (ch(m, c.slot) || {}).flag) continue;
+      edit(m, c.slot, e => { e.ok = e.ok || {}; if (on) e.ok[r] = today(); else delete e.ok[r]; });
+    }
+    drawMatrix();
+  });
+}
+
+// ---- export bar
+function drawCount() {
+  const n = Object.keys(S.changes).length;
+  $("#count").textContent = n ? `${n} clip${n === 1 ? "" : "s"} reviewed by you (saved in this browser)` : "Nothing reviewed yet";
+  $("#b-export").disabled = !n;
+}
+$("#b-export").onclick = () => {
+  if (!S.name) {
+    const n = prompt("Your name or nickname, so I know who this review is from:", "");
+    if (n === null) return;
+    S.name = n.trim(); $("#name").value = S.name; save(); drawWho();
+  }
+  const changes = Object.entries(S.changes).map(([k, e]) => { const [mix, slot] = k.split(":"); return { mix, slot: +slot, ...e }; });
+  const out = { survey: "ddrshine-voice", data: DATA.id, reviewer: S.name || "anonymous", exported: new Date().toISOString(), changes };
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 1)], { type: "application/json" }));
+  a.download = `voice-review-${(S.name || "anonymous").replace(/[^A-Za-z0-9_-]+/g, "_")}-${today()}.json`;
+  a.click();
+  toast("Downloaded. Send that file to me — thank you!");
+};
+$("#b-clear").onclick = () => {
+  if (!Object.keys(S.changes).length || !confirm("Throw away everything you've reviewed in this browser? Export first if you want to keep it.")) return;
+  S.changes = {}; save(); show(localStorage.getItem(KEY + "-view") || "home");
+};
+$("#b-load").onclick = () => $("#f-load").click();
+$("#f-load").onchange = async () => {
+  const f = $("#f-load").files[0]; $("#f-load").value = "";
+  if (!f) return;
+  try {
+    const j = JSON.parse(await f.text());
+    if (j.survey !== "ddrshine-voice" || !Array.isArray(j.changes)) throw new Error("not a voice review file");
+    for (const { mix, slot, ...e } of j.changes) if (MIX[mix]) S.changes[mix + ":" + slot] = e;
+    if (!S.name && j.reviewer) S.name = j.reviewer;
+    save(); $("#name").value = S.name; drawWho();
+    toast(`Loaded ${j.changes.length} reviewed clips` + (j.data !== DATA.id ? " (from an older copy of this page)" : ""));
+    show(localStorage.getItem(KEY + "-view") || "home");
+  } catch (e) { toast("Couldn't load that file: " + e.message); }
+};
+
+drawWho(); drawCount();
+show(localStorage.getItem(KEY + "-view") || "home");
+</script>
+</body>
+</html>

@@ -137,7 +137,8 @@ data) sit behind it. `catalogue.py` writes the full song list (Source/catalogue.
 role table (labels, approvals, flags, shared recordings) is `tools/mixes/announcer_roles.json`, and the
 sources are `tools/disc/spubank.py` (EXTREME, MAX2, MAX) and `voice_newer.py` (5th, 4th PLUS,
 EuroMIX 2), `voice_older.py` (3rd PLUS, 3rd KOREA, EuroMIX, Solo 2000) and `voice_early.py`
-(Disney's Rave, DCT, TKD).
+(Disney's Rave, DCT, TKD). `voicesurvey.py` writes the voice survey, a self-contained page for
+friends to label and check the clips, whose exports `announcer.py merge-review` records by reviewer.
 
 ## Timeline
 

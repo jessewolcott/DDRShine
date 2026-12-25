@@ -262,6 +262,17 @@ lapses by itself if the clip is later given another role ("approve all" does a r
 clip takes it off its role (role `unknown`, so a swap no longer uses it; the old role is kept in
 `was_role` and put back when the flag is cleared).
 
+**Voice survey (crowd-sourced checking).** `python tools/voicesurvey.py` writes
+`Source/voicesurvey/voice-survey.html`: one self-contained page (about 14 MB: 1,378 clips as 48 kbps
+MP3, the 965 distinct recordings stored once) with a landing page explaining the project, the
+Label clips and Matrix views of the Voice tab, and an export bar. A reviewer's labels, approvals
+and flags stay in their browser (localStorage) until "Export my review" downloads them as JSON;
+"Load a review" carries them to another browser. `announcer.py merge-review FILE... [--dry-run]`
+records each file under the reviewer's name (`"reviews": {name: {says, role, flag, flagRole, ok}}`
+on each clip) and prints what they said; the owner's own labels, approvals and flags are never
+changed. The page holds Konami's recordings, so it stays in `Source/` (git-ignored); the template
+`tools/voicesurvey.html` and the builder have no game data.
+
 ### Fitting a bank into an engine
 
 | Limit | EXTREME | Note |
