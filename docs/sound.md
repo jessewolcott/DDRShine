@@ -250,7 +250,7 @@ MAX2–MAX, EXTREME–EuroMIX 2, 5th–3rd PLUS) link them; the Voice tab shows 
 on the others. As a check on the code-derived roles: 185 of the 219 pairs had been given the same
 role independently in the two programs; the other 34 are gauge-band differences (a comment counted
 "good" in one mix, "mid" in another), clips one mix never plays, and "Let's DDR" serving as the
-caution line in EXTREME and MAX but as the idle title call in MAX2.
+caution line in EXTREME (MAME: clip 28 on the caution screen) but as the idle title call in MAX and MAX2.
 
 The early engine (Disney's Rave, DCT, TKD) speaks only in menus, how-to-play, stage clear/fail and
 results, so a swap from it keeps EXTREME's voice for gameplay comments and most result lines; a voice
