@@ -132,7 +132,8 @@ import), `onsets.py`/`radar.py` (chart alignment and groove radar), `map_disc.py
 `library.py`, `builds.py`, `theme.py`, `remaster.py`, `synctest.py` and `appdata.py` (the app's
 data) sit behind it. `catalogue.py` writes the full song list (Source/catalogue.csv) and
 `wheelart.py` dumps every mix's song-wheel art with to-do lists for redrawing it. `menumusic.py` is
-`build --menu-music`: another mix's menu music, fitted to the preload cache.
+`build --menu-music`: another mix's menu music, fitted to the preload cache. `announcer.py`:
+`build --announcer`: another mix's announcer by role, or a voice pack from the app's Voice tab.
 
 ## Timeline
 

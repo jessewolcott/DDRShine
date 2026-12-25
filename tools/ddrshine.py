@@ -290,6 +290,24 @@ def _store(data: bytes, flags: int) -> bytes:
     return data
 
 
+def _sound_mix(args, opt):
+    """--menu-music / --announcer value with 'theme' resolved to the --theme mix (None: the engine's own)."""
+    val = getattr(args, opt, None)
+    if val != "theme":
+        return val
+    if opt == "menu_music":
+        import menumusic
+        have = menumusic.MIXES
+    else:
+        import announcer
+        have = announcer.mixes()
+    mix = args.theme if args.theme and not os.path.isdir(args.theme) and args.theme != "edited" else None
+    if mix not in have:
+        print(f"{opt.replace('_', ' ')}: nothing for theme {args.theme!r} (have {', '.join(have)}); keeping the engine's own")
+        return None
+    return mix
+
+
 def cmd_build(args):
     import library
     from ddrfs import khash
@@ -454,9 +472,27 @@ def cmd_build(args):
         raise SystemExit(f"{len(files)} flash files; the file table holds {limit}"
                          + (" even with the file-table patch (docs/file-table.md)" if big_table else ""))
 
+    # 2b. announcer from another mix (tools/announcer.py): the SPU bank sits on the PC card outside the
+    # file table, so it is written before the layout and its sectors are kept from new files
+    bank_used = set()
+    voice_mix = _sound_mix(args, "announcer")
+    if voice_mix and voice_mix != P.id:
+        import announcer
+        sys.path.insert(0, os.path.join(HERE, "disc"))
+        import spubank
+        clips, lines = announcer.plan(P.id, voice_mix, card=os.path.join(ws, "base", P.card))
+        print("\n".join(lines))
+        try:
+            start, end = spubank.write(imgs[1], P.id, clips)
+        except ValueError as e:
+            raise SystemExit(f"announcer: {e}")
+        bank_used = set(range(start // SECTOR, (end + SECTOR - 1) // SECTOR))
+        report["changed"].append(f"announcer from {voice_mix}: {lines[0].split(': ', 1)[1]}")
+        report["announcer"] = {"mix": voice_mix, "lines": lines, "bank": [start, end]}
+
     # 3. layout: unchanged files stay put; changed/new files go in place if they fit, else to free space
     pages = lambda n: (n + SECTOR - 1) // SECTOR
-    used = {0: set(), 1: set()}
+    used = {0: set(), 1: set(bank_used)}
     for e in manifest["files"]:
         h = int(e["hash"], 16)
         f = files.get(h)
@@ -695,14 +731,7 @@ def cmd_build(args):
         return sized
 
     # menu music from another mix (tools/menumusic.py): last, so it can spend what the cache has left
-    menu_mix = getattr(args, "menu_music", None)
-    if menu_mix == "theme":
-        menu_mix = args.theme if args.theme and not os.path.isdir(args.theme) and args.theme != "edited" else None
-        import menumusic
-        if menu_mix is None or menu_mix not in menumusic.MIXES:
-            print(f"menu music: no menu music for theme {args.theme!r} (have {', '.join(menumusic.MIXES)}); "
-                  "keeping the engine's own")
-            menu_mix = None
+    menu_mix = _sound_mix(args, "menu_music")
     if menu_mix and menu_mix.split(":")[0] != P.id:
         import menumusic
         lv, free, _, pr = remaster.preload_check(preload_sizes())
@@ -1008,6 +1037,9 @@ def main():
                    help="menu music (title, Select Music, results, name entry, ...) from another mix: extreme, max2, "
                         "max, 5th, 4thplus, or 'theme' for the --theme mix's; MIX:sele,staf,... swaps only those tracks. Fits the I/O board's preload cache; "
                         "tracks the mix lacks keep the engine's own (tools/menumusic.py, docs/sound.md)")
+    b.add_argument("--announcer", metavar="MIX",
+                   help="announcer voice from another mix: max2, max, extreme, or 'theme' for the --theme mix's. Matched "
+                        "slot by slot by role (tools/mixes/announcer_roles.json); effects stay (tools/announcer.py, docs/sound.md)")
     b.add_argument("--allow-streamed-previews", action="store_true",
                    help="build even if the previews no longer fit the preload cache (for measurements)")
     b.add_argument("--unlocks", choices=("all", "stock"), default="all",

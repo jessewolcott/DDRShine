@@ -12,6 +12,7 @@
   <nav>
     <button data-tab="library" class="active">Library</button>
     <button data-tab="theme">Theme</button>
+    <button data-tab="voice">Voice</button>
     <button data-tab="build">Build</button>
     <button data-tab="play">Play test</button>
     <button data-tab="saved">Saved builds</button>
@@ -54,6 +55,41 @@
     <div id="theme-groups"></div>
   </section>
 
+  <!-- VOICE -->
+  <section id="tab-voice" class="tab">
+    <div class="toolbar">
+      <div class="seg" id="v-mode"><button data-m="label" class="on">Label clips</button><button data-m="pack">Voice pack</button></div>
+      <span class="grow"></span>
+      <p class="hint" id="v-hint"></p>
+    </div>
+    <div id="v-label">
+      <div class="toolbar">
+        <label class="inl">Mix <select id="v-mix"><option value="extreme">EXTREME</option><option value="max2">DDRMAX2</option>
+          <option value="max">DDRMAX</option></select></label>
+        <label class="inl check"><input type="checkbox" id="v-todo"> Only clips not labelled by ear</label>
+        <input type="search" id="v-q" placeholder="Filter role or words">
+        <p class="hint">Play a clip, type what it says, pick a role. Enter saves and plays the next one.
+          Roles marked <i>guess</i> come from the program code; yours replace them.</p>
+      </div>
+      <table class="voice" id="v-clips"></table>
+    </div>
+    <div id="v-pack" hidden>
+      <div class="toolbar">
+        <label class="inl">Pack <select id="vp-pick"><option value="">New pack</option></select></label>
+        <input id="vp-name" placeholder="pack name" maxlength="40">
+        <label class="inl">Fill by role from <select id="vp-fillmix"><option value="max2">DDRMAX2</option><option value="max">DDRMAX</option></select></label>
+        <button id="vp-fill" class="ghost">Fill</button>
+        <button id="vp-clear" class="ghost">Clear all</button>
+        <span class="grow"></span>
+        <button id="vp-save" class="primary">Save pack</button>
+      </div>
+      <p class="hint" id="vp-hint">Each EXTREME line and what replaces it. Leave a slot on "keep" for EXTREME's own.
+        A saved pack appears in the Build tab's Announcer list.</p>
+      <table class="voice" id="vp-slots"></table>
+    </div>
+    <datalist id="v-roles"></datalist>
+  </section>
+
   <!-- BUILD -->
   <section id="tab-build" class="tab">
     <div class="card form">
@@ -71,6 +107,11 @@
           <option value="">The engine's own</option><option value="theme">Follow the theme</option>
           <option value="extreme">EXTREME</option><option value="max2">DDRMAX2</option><option value="max">DDRMAX</option>
           <option value="5th">5thMIX</option><option value="4thplus">4thMIX PLUS</option></select></label>
+      <label>Announcer
+        <select id="b-announcer" title="--announcer: the announcer voice of another mix, matched line by line by role (docs/sound.md)">
+          <option value="">The engine's own</option><option value="theme">Follow the theme</option>
+          <option value="max2">DDRMAX2</option><option value="max">DDRMAX</option>
+          <optgroup label="Voice packs (Voice tab)" id="b-announcer-packs"></optgroup></select></label>
       <label>Song cap (--songcap) <input id="b-songcap" type="number" min="0" placeholder="stock"
         title="Extreme 248-505, MAX2 120-179: patch the program for more songs"></label>
       <label>Loading screen name <input id="b-loadname" maxlength="11" size="14" placeholder="EXTREME PRO"

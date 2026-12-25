@@ -21,6 +21,8 @@ const runJob = async (body) => {
 };
 
 const S = { songs: [], filter: "all", q: "", sel: null, song: null, chart: ["single", "basic"], builds: [], status: {} };
+const V = { mode: "label", mix: "extreme", clips: {}, roles: [], pack: {}, packs: [], audio: new Audio(), loaded: false };
+const NAMES = { extreme: "EXTREME", max2: "MAX2", max: "MAX" };
 const SLOTS = ["beginner", "basic", "difficult", "expert", "challenge"];
 const SLOT_NAMES = { beginner: "Beginner", basic: "Basic", difficult: "Difficult", expert: "Expert", challenge: "Challenge" };
 
@@ -30,7 +32,8 @@ $$("nav button").forEach(b => b.onclick = () => {
   $$(".tab").forEach(t => t.classList.toggle("active", t.id === "tab-" + b.dataset.tab));
   if (b.dataset.tab === "theme") loadTheme();
   if (b.dataset.tab === "build" || b.dataset.tab === "play") loadBuilds();
-  if (b.dataset.tab === "build") loadRoom();
+  if (b.dataset.tab === "build") { loadRoom(); loadPackOptions(); }
+  if (b.dataset.tab === "voice") loadVoice();
   if (b.dataset.tab === "saved") loadBuilds().then(loadSaved);
   if (b.dataset.tab === "disc") { loadSaved(); loadDiscs(); }
 });
@@ -308,6 +311,7 @@ $("#btn-build").onclick = () => runJob({ kind: "build", name: $("#b-name").value
   memcard: $("#b-memcard").value, artCd: on("#b-artcd") ? $("#b-artcd").value : undefined,
   courses: !on("#b-courses") ? undefined : $("#b-courses").value === "file" ? $("#b-courses-file").value.trim() : $("#b-courses").value,
   menuMusic: $("#b-menumusic").value,
+  announcer: $("#b-announcer").value,
   marvelous: on("#b-marvelous") && $("#b-marvelous").checked, filetable: on("#b-filetable") && $("#b-filetable").checked,
   library: $("#b-library").value.trim(), remaster: $("#b-remaster").value.trim(),
   openOn: on("#b-openon") ? $("#b-openon").value.trim() : "", allowStreamedPreviews: $("#b-streamed").checked,
@@ -506,3 +510,139 @@ const h = new URLSearchParams(location.hash.slice(1));
 if (h.get("menu")) S.menu = h.get("menu").split(",");   // #tab=disc&menu=build:a,stock:max2 (screenshots)
 if (h.get("tab")) $(`nav button[data-tab="${h.get("tab")}"]`)?.click();
 if (h.get("song")) openSong(h.get("song"));
+
+// ------------------------------------------------------------------ voice (announcer labels, voice packs)
+function playClip(wav, row) {
+  $$("table.voice tr.playing").forEach(r => r.classList.remove("playing"));
+  V.audio.src = file(wav); V.audio.play().catch(() => {});
+  if (row) { row.classList.add("playing"); V.audio.onended = () => row.classList.remove("playing"); }
+}
+async function voiceClips(mix) {
+  if (!V.clips[mix]) {
+    $("#v-hint").textContent = `Reading the ${NAMES[mix]} sound bank...`;
+    const j = await api(`/api/voice/clips?mix=${mix}`);
+    V.clips[mix] = j.clips; V.roles = j.roles;
+    $("#v-roles").innerHTML = V.roles.map(r => `<option value="${esc(r)}">`).join("");
+    $("#v-hint").textContent = "";
+  }
+  return V.clips[mix];
+}
+async function loadVoice() {
+  if (!V.loaded) {
+    V.loaded = true;
+    $$("#v-mode button").forEach(b => b.onclick = () => {
+      $$("#v-mode button").forEach(x => x.classList.toggle("on", x === b));
+      V.mode = b.dataset.m; $("#v-label").hidden = V.mode !== "label"; $("#v-pack").hidden = V.mode !== "pack";
+      loadVoice();
+    });
+    $("#v-mix").onchange = () => { V.mix = $("#v-mix").value; drawLabels(); };
+    $("#v-todo").onchange = drawLabels; $("#v-q").oninput = drawLabels;
+    $("#vp-fill").onclick = fillPack; $("#vp-clear").onclick = () => { V.pack = {}; drawPack(); };
+    $("#vp-save").onclick = savePack;
+    $("#vp-pick").onchange = () => {
+      const p = V.packs.find(x => x.path === $("#vp-pick").value);
+      V.pack = p ? { ...p.slots } : {}; $("#vp-name").value = p ? p.name : ""; drawPack();
+    };
+  }
+  try { V.mode === "label" ? await drawLabels() : await drawPack(); } catch (e) { toast(e.message, true); }
+}
+async function drawLabels() {
+  const clips = await voiceClips(V.mix);
+  const q = $("#v-q").value.toLowerCase(), todo = $("#v-todo").checked;
+  const shown = clips.filter(c => (!todo || c.by !== "ear") &&
+    (!q || `${c.role || ""} ${c.says || ""}`.toLowerCase().includes(q)));
+  const ear = clips.filter(c => c.by === "ear").length;
+  $("#v-hint").textContent = `${NAMES[V.mix]}: ${clips.length} voice clips, ${ear} labelled by ear`;
+  const t = $("#v-clips");
+  t.innerHTML = `<tr><th></th><th>#</th><th>Length</th><th>Role</th><th>Says</th><th></th></tr>` + shown.map(c =>
+    `<tr data-slot="${c.slot}"><td><button class="play" title="Play">&#9654;</button></td><td class="n">${c.slot}</td>
+     <td class="s">${c.secs.toFixed(1)} s</td>
+     <td><input class="role" list="v-roles" value="${esc(c.role && !["unknown", "unused"].includes(c.role) ? c.role : "")}" placeholder="${esc(c.role || "role")}"></td>
+     <td><input class="says" value="${esc(c.says || "")}" placeholder="what it says"></td>
+     <td>${c.by === "ear" ? '<span class="by ear">ear</span>' : c.role ? `<span class="by guess" title="${esc(c.where || "")}">guess${c.conf ? " · " + c.conf : ""}</span>` : ""}</td></tr>`).join("");
+  $$("tr[data-slot]", t).forEach(row => {
+    const c = clips.find(x => x.slot === +row.dataset.slot);
+    $(".play", row).onclick = () => playClip(c.wav, row);
+    const save = async (next) => {
+      const role = $(".role", row).value.trim(), says = $(".says", row).value.trim();
+      if (role === (c.role || "") && says === (c.says || "") && c.by === "ear") { if (next) goNext(row); return; }
+      try {
+        const e = await post("/api/voice/label", { mix: V.mix, slot: c.slot, role, says });
+        Object.assign(c, e);
+        if (role && !V.roles.includes(role)) { V.roles.push(role); V.roles.sort(); $("#v-roles").innerHTML = V.roles.map(r => `<option value="${esc(r)}">`).join(""); }
+        row.lastElementChild.innerHTML = '<span class="by saved">saved</span>';
+        delete V.fillCache;
+        if (next) goNext(row);
+      } catch (e) { toast(e.message, true); }
+    };
+    $$("input", row).forEach(i => i.onkeydown = (ev) => { if (ev.key === "Enter") { ev.preventDefault(); save(true); } });
+    $(".says", row).onchange = () => save(false); $(".role", row).onchange = () => save(false);
+    $(".says", row).onfocus = () => { if (!row.classList.contains("playing")) playClip(c.wav, row); };
+  });
+}
+function goNext(row) {
+  const n = row.nextElementSibling;
+  if (n) { $(".says", n).focus(); }
+}
+async function loadPacks() {
+  const j = await api("/api/voicepacks");
+  V.packs = j.packs;
+  return j;
+}
+async function loadPackOptions() {
+  try {
+    await loadPacks();
+    $("#b-announcer-packs").innerHTML = V.packs.map(p => `<option value="${esc(p.path)}">${esc(p.name)} (${Object.keys(p.slots).length} lines)</option>`).join("");
+  } catch (e) { /* the build tab works without packs */ }
+}
+async function drawPack() {
+  const [ext, m2, m1] = await Promise.all(["extreme", "max2", "max"].map(voiceClips));
+  const all = { extreme: ext, max2: m2, max: m1 };
+  if (!V.packsLoaded) {
+    V.packsLoaded = true; await loadPacks();
+    $("#vp-pick").innerHTML = '<option value="">New pack</option>' + V.packs.map(p => `<option value="${esc(p.path)}">${esc(p.name)}</option>`).join("");
+  }
+  const label = (c) => [c.role && !["unknown", "unused"].includes(c.role) ? c.role : "", c.says ? `"${c.says}"` : ""].filter(Boolean).join(" ") || "?";
+  const opts = (cur) => `<option value="">keep EXTREME's</option>` + ["max2", "max", "extreme"].map(m =>
+    `<optgroup label="${NAMES[m]}">` + all[m].map(c => `<option value="${m}:${c.slot}" ${cur === m + ":" + c.slot ? "selected" : ""}>${NAMES[m]} ${c.slot} · ${c.secs.toFixed(1)} s · ${esc(label(c))}</option>`).join("") + "</optgroup>").join("");
+  const n = Object.keys(V.pack).length;
+  $("#v-hint").textContent = `${n} of ${ext.length} EXTREME lines replaced`;
+  const t = $("#vp-slots");
+  t.innerHTML = `<tr><th></th><th>#</th><th>EXTREME line</th><th>Replaced by</th><th></th></tr>` + ext.map(c => {
+    const cur = V.pack[c.slot] ? V.pack[c.slot].join(":") : "";
+    return `<tr data-slot="${c.slot}"><td><button class="play a" title="Play EXTREME's">&#9654;</button></td><td class="n">${c.slot}</td>
+      <td>${esc(label(c))} <span class="hint">${c.secs.toFixed(1)} s</span></td>
+      <td><select>${opts(cur)}</select></td><td><button class="play b" title="Play the replacement" ${cur ? "" : "disabled"}>&#9654;</button></td></tr>`;
+  }).join("");
+  $$("tr[data-slot]", t).forEach(row => {
+    const slot = +row.dataset.slot, c = ext.find(x => x.slot === slot);
+    $(".play.a", row).onclick = () => playClip(c.wav, row);
+    const sel = $("select", row);
+    const pick = () => { const [m, k] = (sel.value || ":").split(":"); return sel.value ? all[m].find(x => x.slot === +k) : null; };
+    $(".play.b", row).onclick = () => { const p = pick(); if (p) playClip(p.wav, row); };
+    sel.onchange = () => {
+      if (sel.value) { const [m, k] = sel.value.split(":"); V.pack[slot] = [m, +k]; } else delete V.pack[slot];
+      $(".play.b", row).disabled = !sel.value;
+      const p = pick(); if (p) playClip(p.wav, row);
+      $("#v-hint").textContent = `${Object.keys(V.pack).length} of ${ext.length} EXTREME lines replaced`;
+    };
+  });
+}
+async function fillPack() {
+  const mix = $("#vp-fillmix").value;
+  try {
+    const j = await api(`/api/voice/fill?mix=${mix}`);
+    for (const [k, v] of Object.entries(j.slots)) if (!V.pack[k]) V.pack[k] = v;
+    toast(j.lines[0]);
+    drawPack();
+  } catch (e) { toast(e.message, true); }
+}
+async function savePack() {
+  const name = $("#vp-name").value.trim();
+  if (!name) return toast("Name the pack first", true);
+  try {
+    const j = await post("/api/voicepacks", { name, slots: V.pack });
+    toast(`Saved ${j.slots} lines to ${j.path}`);
+    V.packsLoaded = false; loadPackOptions();
+  } catch (e) { toast(e.message, true); }
+}

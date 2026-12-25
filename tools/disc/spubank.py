@@ -1,4 +1,4 @@
-"""Read-only look at the SPU sound bank (announcer voice + sound effects) on a 573 DDR PC card.
+"""The SPU sound bank (announcer voice + sound effects) on a 573 DDR PC card.
 
 The bank sits on the PC card outside the file table; each program registers it with a fixed
 address (docs/sound.md). Layout:
@@ -14,7 +14,8 @@ Usage:
     python spubank.py list  MIX [CARD_IMAGE]          # clip table
     python spubank.py wav   MIX OUTDIR [CARD_IMAGE]   # every clip as 16 kHz mono WAV
     python spubank.py compare                         # identical clips between the five engines
-CARD_IMAGE defaults to Source/refs/ws-<mix>/base/<card>. Nothing is written except WAVs.
+CARD_IMAGE defaults to Source/refs/ws-<mix>/base/<card>. The CLI writes nothing but WAVs; the build
+writes a bank with write() (tools/announcer.py, build --announcer).
 """
 import hashlib
 import os
@@ -61,6 +62,67 @@ def kind(mix, clip):
     if mix == "extreme":
         return "voice" if clip["params"][5] == 0x39 else "sfx"
     return "?"
+
+
+RESIDENT_MAX = 100000            # FUN_800b295c: SPU-resident clips (params[0] == 0) total at most this
+WINDOW = 0x400000                # the bank reader (FUN_80035904) never crosses a 4 MB card window
+
+
+def pack(clips):
+    """Bank bytes from clips ({"params": 12 bytes, "data": ADPCM}): the stock layout, each clip padded
+    to 16 bytes. Packing the clips load() returns gives the stock bank back byte for byte."""
+    n = len(clips)
+    d1, d2, data = bytearray(), bytearray(), bytearray()
+    for i, c in enumerate(clips):
+        blob = c["data"] + b"\0" * (-len(c["data"]) % 16)
+        d1 += struct.pack("<3I", 12 * i, len(data), len(blob))
+        d2 += c["params"]
+        data += blob
+    return struct.pack("<I", n) + bytes(d1) + bytes(d2) + bytes(data)
+
+
+def stock_size(mix, img):
+    """Bytes the engine's stock bank spans in a card image (header + directory + data)."""
+    off = BANKS[mix][1]
+    n = struct.unpack_from("<I", img, off)[0]
+    end = max(o + s for _, o, s in (struct.unpack_from("<3I", img, off + 4 + 12 * i) for i in range(n)))
+    return 4 + 24 * n + end
+
+
+def check(mix, clips):
+    """Problems the program's boot check (FUN_800b295c) or the card window would turn into a silent
+    game (all voice and effects off): count, empty clips, resident budget, window."""
+    _, off, count = BANKS[mix]
+    errs = []
+    if len(clips) != count:
+        errs.append(f"{len(clips)} clips; the {mix} program needs exactly {count}")
+    if any(not c["data"] for c in clips):
+        errs.append("empty clip(s): " + ", ".join(str(i) for i, c in enumerate(clips) if not c["data"]))
+    res = sum(len(c["data"]) + (-len(c["data"]) % 16) for c in clips if c["params"][0] == 0)
+    if res > RESIDENT_MAX:
+        errs.append(f"SPU-resident clips total {res} bytes (at most {RESIDENT_MAX})")
+    room = (off // WINDOW + 1) * WINDOW - off
+    size = len(pack(clips))
+    if size > room:
+        errs.append(f"bank is {size:,} bytes; {room:,} fit before the 4 MB window ends at 0x{off + room:x}")
+    return errs
+
+
+def write(img, mix, clips):
+    """Write a bank over the engine's own in a card image (bytearray). The stock extent past the new
+    bank is blanked to 0xFF so the build can use it. Returns (start, end) card offsets."""
+    errs = check(mix, clips)
+    if errs:
+        raise ValueError("; ".join(errs))
+    off = BANKS[mix][1]
+    old = stock_size(mix, img)
+    blob = pack(clips)
+    if len(blob) > old and img[off + old:off + len(blob)] != b"\xff" * (len(blob) - old):
+        raise ValueError(f"the bank grows to 0x{off + len(blob):x} but the card isn't blank past 0x{off + old:x}")
+    img[off:off + len(blob)] = blob
+    if len(blob) < old:
+        img[off + len(blob):off + old] = b"\xff" * (old - len(blob))
+    return off, off + len(blob)
 
 
 def decode(adpcm):

@@ -206,6 +206,18 @@ dumps show the MAX2 data uploaded in those scenes, and the recording (`swap1/pla
 So the bank is self-describing: any clip of any size can go in any slot as long as the count, the
 resident budget and the window hold. Nothing in the program needed a change.
 
+### Built: `--announcer` (December 2026, in progress)
+
+`tools/announcer.py` and `spubank.write()`: the bank is rebuilt with the engine's 151 slots and
+parameters, each voice slot taking a source clip of the same role (`tools/mixes/announcer_roles.json`;
+a missing role falls back to its parent, then to the engine's own clip), or the clip a voice pack
+names (the app's Voice tab, `Source/voicepacks/*.json`). The build writes it before the file layout
+and keeps its sectors from new files; a smaller bank frees the rest of the stock extent. `pack()` of
+the parsed stock banks is byte-identical for EXTREME, MAX2 and MAX (5th and 4th PLUS pack
+differently; they aren't sources yet). The role table is being filled from the decompiles (MAX2 and
+MAX decompiled the same way as EXTREME, `Source/agents/announcer/`) and by ear in the Voice tab.
+Not yet tested in MAME with a full table.
+
 ### Fitting a bank into an engine
 
 | Limit | EXTREME | Note |

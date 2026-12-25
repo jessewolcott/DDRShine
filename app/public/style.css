@@ -188,3 +188,21 @@ a.btn:hover { border-color: var(--muted); }
 .room .meter i { display: block; height: 100%; background: linear-gradient(90deg, var(--cyan), var(--pink)); }
 .room .r.over .meter i { background: #e5484d; }
 .room .r.over b { color: #e5484d; }
+
+/* voice tab */
+label.inl { display: flex; gap: 6px; align-items: center; color: var(--muted); font-size: 12.5px; }
+table.voice { border-collapse: collapse; width: 100%; font-size: 13px; }
+table.voice th { color: var(--muted); font-weight: 500; text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--line); position: sticky; top: 52px; background: var(--bg); }
+table.voice td { padding: 3px 6px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+table.voice td.n { font-family: var(--mono); color: var(--muted); width: 3em; }
+table.voice td.s { font-family: var(--mono); color: var(--muted); width: 4.5em; }
+table.voice input { padding: 4px 8px; width: 100%; box-sizing: border-box; }
+table.voice input.role { width: 14em; }
+table.voice tr.playing td { background: var(--panel2); }
+table.voice .by { font-size: 11px; padding: 1px 6px; border-radius: 8px; }
+table.voice .by.ear { background: var(--lime); color: #111; } table.voice .by.guess { background: var(--panel2); color: var(--muted); }
+table.voice .by.saved { background: var(--cyan); color: #111; }
+button.play { width: 30px; height: 26px; padding: 0; border-radius: 6px; border: 1px solid var(--line); background: var(--panel2); cursor: pointer; }
+button.play:hover { border-color: var(--cyan); }
+table.voice select { padding: 3px 6px; max-width: 30em; }
+button.play:disabled { opacity: .3; cursor: default; }

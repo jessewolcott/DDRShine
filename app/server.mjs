@@ -22,6 +22,7 @@ const ws = (e = ENGINE) => path.join(SOURCE, "workspace" + (e === "extreme" ? ""
 // mixes whose UI theme build --theme can map onto an engine (tools/mixes/themes.py)
 const THEME_MIXES = ["extreme", "max2", "max", "euromix2", "5th", "4thplus", "3rdplus", "3rdkorea", "euromix1", "solo2000"];
 const BUILDS = path.join(SOURCE, "build");
+const VOICEPACKS = path.join(SOURCE, "voicepacks");     // the Voice tab's packs (build --announcer PACK.json)
 const SAVED = path.join(SOURCE, "builds");        // saved builds (tools/builds.py)
 const DISCS = path.join(SOURCE, "discs");         // bundled SuperDiscs: discs/<name>/<name>.iso + .chd + .json
 const STOCK_MIXES = ["3rdkorea", "3rdplus", "4thplus", "5th", "max", "max2", "extreme0", "extreme", "euromix1",
@@ -51,8 +52,8 @@ const readBody = (req, limit = 64 << 20) => new Promise((ok, bad) => {
   req.on("end", () => ok(Buffer.concat(chunks)));
   req.on("error", bad);
 });
-const pyJson = (args) => new Promise((ok, bad) => {
-  execFile(PY, [path.join(TOOLS, "appdata.py"), ...args], { env: ENV, maxBuffer: 256 << 20, windowsHide: true },
+const pyJson = (args, script = "appdata.py") => new Promise((ok, bad) => {
+  execFile(PY, [path.join(TOOLS, script), ...args], { env: ENV, maxBuffer: 256 << 20, windowsHide: true },
     (err, out, errOut) => {
       if (err) return bad(new Error((errOut || err.message).trim().split("\n").slice(-3).join("\n")));
       try { ok(JSON.parse(out)); } catch (e) { bad(e); }
@@ -167,6 +168,12 @@ function jobFromRequest(b) {
         if (!/^(theme|extreme|max2|max|5th|4thplus)(:[a-z]{4}(,[a-z]{4})*)?$/.test(b.menuMusic))
           throw new Error(`bad menu music ${b.menuMusic}`);
         args.push("--menu-music", b.menuMusic);
+      }
+      if (typeof b.announcer === "string" && b.announcer) {     // MIX or theme
+        if (!/^(theme|extreme|max2|max)$/.test(b.announcer) &&
+            !(b.announcer.endsWith(".json") && inside(b.announcer, VOICEPACKS) && fs.existsSync(b.announcer)))
+          throw new Error(`bad announcer ${b.announcer}`);
+        args.push("--announcer", b.announcer);
       }
       for (const [key, flag] of [["library", "--library"], ["remaster", "--remaster"]]) {
         if (!b[key]) continue;
@@ -310,6 +317,45 @@ const server = http.createServer(async (req, res) => {
         "--art-cd", ["auto", "off", "added", "all"].includes(q.get("artcd")) ? q.get("artcd") : "auto"];
       if (q.get("library")) args.push("--library", q.get("library"));
       return send(res, 200, await pyJson(args));
+    }
+    // Voice tab: announcer clips, labels and voice packs (tools/announcer.py)
+    const VOICE_MIXES = ["extreme", "max2", "max"];
+    if (url.pathname === "/api/voice/clips") {
+      const mix = q.get("mix");
+      if (!VOICE_MIXES.includes(mix)) return send(res, 400, { error: "mix: extreme, max2 or max" });
+      return send(res, 200, await pyJson(["json-clips", mix], "announcer.py"));
+    }
+    if (url.pathname === "/api/voice/label" && req.method === "POST") {
+      const b = JSON.parse((await readBody(req)).toString() || "{}");
+      if (!VOICE_MIXES.includes(b.mix) || !Number.isInteger(b.slot)) return send(res, 400, { error: "mix and slot" });
+      return send(res, 200, await pyJson(["json-label", b.mix, String(b.slot), String(b.role || "").slice(0, 60),
+        String(b.says || "").slice(0, 200)], "announcer.py"));
+    }
+    if (url.pathname === "/api/voice/fill") {
+      const mix = q.get("mix");
+      if (!VOICE_MIXES.includes(mix)) return send(res, 400, { error: "mix: extreme, max2 or max" });
+      return send(res, 200, await pyJson(["json-fill", mix], "announcer.py"));
+    }
+    if (url.pathname === "/api/voicepacks" && req.method === "GET") {
+      fs.mkdirSync(VOICEPACKS, { recursive: true });
+      const packs = fs.readdirSync(VOICEPACKS).filter(f => f.endsWith(".json")).map(f => {
+        const p = path.join(VOICEPACKS, f);
+        try { const j = JSON.parse(fs.readFileSync(p, "utf8")); return { name: j.name || f.slice(0, -5), path: p, slots: j.slots || {} }; }
+        catch { return null; }
+      }).filter(Boolean);
+      return send(res, 200, { dir: VOICEPACKS, packs });
+    }
+    if (url.pathname === "/api/voicepacks" && req.method === "POST") {
+      const b = JSON.parse((await readBody(req)).toString() || "{}");
+      const name = safeName(b.name, "");
+      if (!name) return send(res, 400, { error: "name the pack" });
+      const slots = {};
+      for (const [k, v] of Object.entries(b.slots || {}))
+        if (/^\d+$/.test(k) && Array.isArray(v) && VOICE_MIXES.includes(v[0]) && Number.isInteger(v[1])) slots[k] = v;
+      fs.mkdirSync(VOICEPACKS, { recursive: true });
+      const p = path.join(VOICEPACKS, name + ".json");
+      fs.writeFileSync(p, JSON.stringify({ name, engine: "extreme", slots }, null, 1));
+      return send(res, 200, { path: p, slots: Object.keys(slots).length });
     }
     if (url.pathname === "/api/builds") return send(res, 200, await pyJson(["builds", "--root", BUILDS]));
     if (url.pathname === "/api/saved") {
