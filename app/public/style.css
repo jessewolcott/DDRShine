@@ -182,3 +182,9 @@ a.btn:hover { border-color: var(--muted); }
 .form details.more > .form { margin-top: 10px; }
 .form label:has(:disabled) { opacity: .45; }
 .form [hidden] { display: none; }
+.room { margin: 4px 0 10px; display: grid; gap: 4px; font-size: 12.5px; color: var(--muted); }
+.room .r { display: grid; grid-template-columns: 80px 160px 1fr; gap: 10px; align-items: center; }
+.room .meter { height: 6px; background: var(--panel2); border-radius: 3px; overflow: hidden; }
+.room .meter i { display: block; height: 100%; background: linear-gradient(90deg, var(--cyan), var(--pink)); }
+.room .r.over .meter i { background: #e5484d; }
+.room .r.over b { color: #e5484d; }

@@ -17,7 +17,7 @@ Then open http://127.0.0.1:5730.
 |---|---|
 | Library | Browse every song as its banner. Open one for its preview audio, art, foot ratings, groove radar, a step-density strip per chart, and its background-movie timeline. Remove or put back stock songs, add StepMania folders (it lists the folders under `DDRSHINE_SONGS`, default `../TreadmillGenerator/Source`), re-import, or restore the stock list. |
 | Theme | Export the game's 151 UI textures, then drop a PNG on any texture to replace it (the original is kept as `.png.orig`; Revert puts it back). "Check edits" runs `theme.py check`. |
-| Build | Build a disc image into `Source/build/<name>` with the library, remaster folder and (optionally) the theme. Lists past builds and what each changed. |
+| Build | Build a disc image into `Source/build/<name>` with the library, remaster folder and (optionally) the theme. Shows the room left with the chosen options (song cap, flash file table, PC card; red when over, which stops a build), and lists past builds and what each changed. |
 | Saved builds | Keep a finished build (its flash images, the CD files it changed, and the recipe) under `Source/builds/<name>` with an installer menu title; retitle, rebuild from the recipe, or delete. |
 | Disc | Pick saved builds and SuperDisc mixes, order the installer menu (up to 16), and build a SuperDisc-style ISO + CHD in `Source/discs/<name>`; download it. ([docs/superdisc.md](../docs/superdisc.md)) |
 | Play test | Boot a build in MAME headless, optionally selecting and playing a song on a chosen difficulty, recording the audio. Shows the snapshots and the recording. "Sync test" autoplays the Beginner chart and reports the judgments (`tools/synctest.py`). |

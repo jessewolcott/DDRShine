@@ -300,6 +300,12 @@ const server = http.createServer(async (req, res) => {
     }
     if (url.pathname === "/api/songs") return send(res, 200, await pyJson(["songs", "--workspace", ws()]));
     if (url.pathname === "/api/song") return send(res, 200, await pyJson(["song", safeName(q.get("code"), ""), "--workspace", ws()]));
+    if (url.pathname === "/api/room") {     // room left in the next build (tools/appdata.py room)
+      const args = ["room", "--workspace", ws(), "--songcap", String(Number(q.get("songcap")) || 0),
+        "--art-cd", ["auto", "off", "added", "all"].includes(q.get("artcd")) ? q.get("artcd") : "auto"];
+      if (q.get("library")) args.push("--library", q.get("library"));
+      return send(res, 200, await pyJson(args));
+    }
     if (url.pathname === "/api/builds") return send(res, 200, await pyJson(["builds", "--root", BUILDS]));
     if (url.pathname === "/api/saved") {
       const out = await new Promise((ok, bad) => execFile(PY, ddr("builds", "list", "--json"),

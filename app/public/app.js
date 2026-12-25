@@ -30,6 +30,7 @@ $$("nav button").forEach(b => b.onclick = () => {
   $$(".tab").forEach(t => t.classList.toggle("active", t.id === "tab-" + b.dataset.tab));
   if (b.dataset.tab === "theme") loadTheme();
   if (b.dataset.tab === "build" || b.dataset.tab === "play") loadBuilds();
+  if (b.dataset.tab === "build") loadRoom();
   if (b.dataset.tab === "saved") loadBuilds().then(loadSaved);
   if (b.dataset.tab === "disc") { loadSaved(); loadDiscs(); }
 });
@@ -44,6 +45,7 @@ async function loadSongs() {
       <div class="meter"><i style="width:${pct}%"></i></div>`;
     renderGrid(); fillSongSelect();
     suggestLoadingName(d.added || d.removed);
+    if ($("#tab-build").classList.contains("active")) loadRoom();
     if (S.sel) openSong(S.sel, true);
   } catch (e) { toast("Couldn't read the workspace: " + e.message, true); }
 }
@@ -270,6 +272,34 @@ async function loadBuilds() {
   sel.innerHTML = S.builds.filter(b => b.chd).map(b => `<option ${b.name === cur ? "selected" : ""}>${esc(b.name)}</option>`).join("");
   renderRun();
 }
+// room left in the next build: song cap, flash file table, PC card (tools/appdata.py room)
+let roomTimer = null;
+async function loadRoom() {
+  const q = new URLSearchParams({ songcap: Number($("#b-songcap").value) || 0,
+    artcd: on("#b-artcd") ? $("#b-artcd").value : "auto", library: $("#b-library").value.trim() });
+  let r;
+  try { r = await api("/api/room?" + q); } catch (e) { $("#room").innerHTML = `<small class="hint">Room: ${esc(e.message)}</small>`; return; }
+  const kb = (n) => Math.round(n / 1024).toLocaleString() + " KB";
+  const bar = (label, x, fmt, note) => {
+    const pct = Math.max(0, Math.min(100, x.used / x.total * 100)), over = x.free < 0;
+    return `<div class="r ${over ? "over" : ""}"><span>${label}</span>
+      <div class="meter"><i style="width:${pct}%"></i></div>
+      <span>${fmt(x.used)} / ${fmt(x.total)} · ${over ? `<b>${fmt(-x.free)} over</b>` : `${fmt(x.free)} free`}${note ? " · " + note : ""}</span></div>`;
+  };
+  const n = (v) => v.toLocaleString();
+  const capNote = r.songs.free < 0 && r.songcap < r.max_songcap ? `raise the song cap (up to ${r.max_songcap})` : "";
+  $("#room").innerHTML = `<h3 class="mini">Room left</h3>
+    ${bar("Songs", r.songs, n, capNote || (r.songcap === r.stock_cap ? "stock cap" : "--songcap " + r.songcap))}
+    ${bar("Flash files", r.files, n, `${r.files.per_song} per song`)}
+    ${bar("PC card", r.card, kb, `~${kb(r.card.per_song)} per song, backgrounds ${r.art_cd === "off" ? "in flash" : "on the CD (" + r.art_cd + ")"}`)}
+    <small class="hint">${r.fits ? `Room for ${r.more_songs} more song${r.more_songs === 1 ? "" : "s"}.` :
+      "Over a limit: the build will stop. Remove songs or change the options."}
+      Pick songs with <code>library select</code> (docs/catalogue.md).</small>`;
+}
+for (const id of ["#b-songcap", "#b-artcd", "#b-library"]) $(id).addEventListener("input", () => {
+  clearTimeout(roomTimer); roomTimer = setTimeout(loadRoom, 400);
+});
+
 $("#btn-build").onclick = () => runJob({ kind: "build", name: $("#b-name").value, unlocks: $("#b-unlocks").value,
   theme: $("#b-theme").value, songcap: Number($("#b-songcap").value) || 0, speedMenu: $("#b-speed").checked,
   noChd: $("#b-nochd").checked, loadingName: on("#b-loadname") ? $("#b-loadname").value.trim() : undefined,

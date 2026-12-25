@@ -3,6 +3,8 @@
   python tools/appdata.py songs   [--workspace DIR]     every song: stock (kept/removed) and added
   python tools/appdata.py song CODE [--workspace DIR]   one song: charts, radar, movie timeline
   python tools/appdata.py builds  [--root DIR]          build folders with their reports and snapshots
+  python tools/appdata.py room [--songcap N] [--art-cd MODE] [--library FILE]
+                                                        room left in the next build: songs, flash files, PC card
 
 Paths in the output are absolute; the app serves them through its file route.
 """
@@ -130,6 +132,34 @@ def song(ws, code):
     }
 
 
+def room(ws, songcap=0, art_cd="auto", library_file=""):
+    """What the library uses of the build's three limits (tools/mixes/picks.py prints the same)."""
+    import library
+    import mix_import
+    if library_file:
+        library.LIBRARY_FILE = os.path.abspath(library_file)
+    lib = library.load(ws)
+    mix_import.ART_CD = library.art_cd_auto(ws) if art_cd in ("", "auto", None) else art_cd
+    stock_cap = mdbmod.MAX_SONG_ID
+    cap = songcap or stock_cap
+    left = mix_import.limits(ws, lib, cap)
+    files_total = min(mix_import.FILE_LIMIT, mix_import.FILE_TABLE_MAX - 1)
+    out = {
+        "art_cd": mix_import.ART_CD, "songcap": cap, "stock_cap": stock_cap,
+        "max_songcap": mix_import.MAX_SONGS if mixprofile.CURRENT.id == "extreme" else stock_cap,
+        "songs": {"total": cap, "free": left["songs"], "used": cap - left["songs"]},
+        "files": {"total": files_total, "free": left["files"], "used": files_total - left["files"],
+                  "per_song": mix_import.files_per_song()},
+        "card": {"total": mix_import.CARD_BYTES, "free": left["card"], "used": mix_import.CARD_BYTES - left["card"],
+                 "per_song": mix_import.est_song_bytes()},
+    }
+    out["fits"] = all(out[k]["free"] >= 0 for k in ("songs", "files", "card"))
+    # how many more songs fit: the tightest of the three
+    out["more_songs"] = max(0, min(left["songs"], left["files"] // out["files"]["per_song"],
+                                   left["card"] // out["card"]["per_song"]))
+    return out
+
+
 def builds(root):
     out = []
     if not os.path.isdir(root):
@@ -157,7 +187,10 @@ def builds(root):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("view", choices=("songs", "song", "builds"))
+    ap.add_argument("view", choices=("songs", "song", "builds", "room"))
+    ap.add_argument("--songcap", type=int, default=0)
+    ap.add_argument("--art-cd", default="auto")
+    ap.add_argument("--library", default="")
     ap.add_argument("code", nargs="?")
     ap.add_argument("--workspace", default=os.path.join(SOURCE, "workspace"))
     ap.add_argument("--root", default=os.path.join(SOURCE, "build"))
@@ -165,6 +198,8 @@ def main():
     mixprofile.activate(mixprofile.for_workspace(a.workspace))   # record layout of the workspace's mix
     if a.view == "songs":
         r = songs(a.workspace)
+    elif a.view == "room":
+        r = room(a.workspace, a.songcap, a.art_cd, a.library)
     elif a.view == "song":
         r = song(a.workspace, a.code)
     else:
