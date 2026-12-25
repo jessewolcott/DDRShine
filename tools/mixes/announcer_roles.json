@@ -4911,6 +4911,4628 @@
     "conf": "medium",
     "where": "only FUN_8008843c plays it and nothing calls that; same recording as MAX2 150 (nameentry.ranked)"
    }
+  },
+  "3rdplus": {
+   "0": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdkorea": 0
+    }
+   },
+   "1": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdkorea": 1
+    }
+   },
+   "2": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdkorea": 2
+    }
+   },
+   "3": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdkorea": 3
+    }
+   },
+   "4": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "only in mode-confirm table 80010b04 for mode code 6, which 3rdplus's mode list (4,2,7) never offers",
+    "same": {
+     "3rdkorea": 4
+    }
+   },
+   "5": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdkorea": 5
+    }
+   },
+   "6": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdkorea": 6
+    }
+   },
+   "7": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdkorea": 7
+    }
+   },
+   "8": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdkorea": 8
+    }
+   },
+   "9": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdkorea": 9
+    }
+   },
+   "10": {
+    "guess": "select.character",
+    "conf": "high",
+    "where": "FUN_80024018: Select Character init (scene 9); MAME screenshot SELECT CHARACTER",
+    "same": {
+     "3rdkorea": 10
+    }
+   },
+   "11": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdkorea": 11
+    }
+   },
+   "12": {
+    "guess": "select.music.course",
+    "conf": "medium",
+    "where": "FUN_80021624: table 80010b04 entry for mode 7 (NONSTOP, sets 800d5f90)",
+    "same": {
+     "3rdkorea": 12
+    }
+   },
+   "13": {
+    "guess": "select.options.turn",
+    "conf": "medium",
+    "where": "FUN_80082938: select-screen code, turn 3/2/4 -> 13/18/19",
+    "same": {
+     "3rdkorea": 13,
+     "euromix1": 0
+    }
+   },
+   "14": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdkorea": 14
+    }
+   },
+   "15": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdkorea": 15
+    }
+   },
+   "16": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdkorea": 16
+    }
+   },
+   "17": {
+    "guess": "select.options.speed",
+    "conf": "medium",
+    "where": "FUN_80082938: select-screen code, speed cycle 1/2/3 -> 17/22/21",
+    "same": {
+     "3rdkorea": 17,
+     "euromix1": 1
+    }
+   },
+   "18": {
+    "guess": "select.options.turn",
+    "conf": "medium",
+    "where": "FUN_80082938: select-screen code, turn 3/2/4 -> 13/18/19",
+    "same": {
+     "3rdkorea": 18,
+     "euromix1": 2
+    }
+   },
+   "19": {
+    "guess": "select.options.turn",
+    "conf": "medium",
+    "where": "FUN_80082938: select-screen code, turn 3/2/4 -> 13/18/19",
+    "same": {
+     "3rdkorea": 19,
+     "euromix1": 3
+    }
+   },
+   "20": {
+    "guess": "select.options.little",
+    "conf": "medium",
+    "where": "FUN_80082938: select-screen code, LITTLE",
+    "same": {
+     "3rdkorea": 20,
+     "euromix1": 4
+    }
+   },
+   "21": {
+    "guess": "select.options.speed",
+    "conf": "medium",
+    "where": "FUN_80082938: select-screen code, speed cycle 1/2/3 -> 17/22/21",
+    "same": {
+     "3rdkorea": 21,
+     "euromix1": 5
+    }
+   },
+   "22": {
+    "guess": "select.options.speed",
+    "conf": "medium",
+    "where": "FUN_80082938: select-screen code, speed cycle 1/2/3 -> 17/22/21",
+    "same": {
+     "3rdkorea": 22,
+     "euromix1": 6
+    }
+   },
+   "23": {
+    "guess": "select.options.shuffle",
+    "conf": "medium",
+    "where": "FUN_80082938: select-screen code, turn 6 (shuffle)",
+    "also": [
+     "select.options.turn"
+    ],
+    "same": {
+     "3rdkorea": 23,
+     "euromix1": 7
+    }
+   },
+   "24": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdkorea": 24
+    }
+   },
+   "25": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdkorea": 25
+    }
+   },
+   "26": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdkorea": 26
+    }
+   },
+   "27": {
+    "guess": "select.music.decide",
+    "conf": "high",
+    "where": "FUN_80021ca4: song decided (scene 0xd): 28 on stages 1/3, 27 on stage 2/4; MAME: 28 after picking stage 1",
+    "same": {
+     "3rdkorea": 27,
+     "euromix1": 8
+    }
+   },
+   "28": {
+    "guess": "select.music.decide",
+    "conf": "high",
+    "where": "FUN_80021ca4: song decided (scene 0xd): 28 on stages 1/3, 27 on stage 2/4; MAME: 28 after picking stage 1",
+    "same": {
+     "3rdkorea": 28,
+     "euromix1": 9
+    }
+   },
+   "29": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdkorea": 29
+    }
+   },
+   "30": {
+    "guess": "select.music.decide.final",
+    "conf": "medium",
+    "where": "FUN_80021ca4: song decided on the last stage (800d5f88 == 800d5f8a-1)",
+    "same": {
+     "3rdkorea": 30,
+     "euromix1": 10
+    }
+   },
+   "31": {
+    "guess": "select.music.decide.special",
+    "conf": "low",
+    "where": "FUN_80021ca4: song decided when the song record's byte 7 is 0xff (special/hidden songs?)",
+    "same": {
+     "3rdkorea": 31,
+     "euromix1": 11
+    }
+   },
+   "32": {
+    "guess": "select.style.join",
+    "conf": "medium",
+    "where": "FUN_800236e8: second player presses Start while the first is already in (800d5f98 > 0x1e)",
+    "same": {
+     "3rdkorea": 32,
+     "euromix1": 12
+    }
+   },
+   "33": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdkorea": 33
+    }
+   },
+   "34": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdkorea": 34
+    }
+   },
+   "35": {
+    "guess": "stage.intro.1",
+    "conf": "high",
+    "where": "FUN_80022894: song start, stage table 80010aa4[0]; MAME: heard as stage 1 began",
+    "same": {
+     "3rdkorea": 35,
+     "euromix1": 13
+    }
+   },
+   "36": {
+    "guess": "play.ready",
+    "conf": "high",
+    "where": "FUN_8002250c: READY screen (scene 1) frame 10, not in NONSTOP; MAME screenshot READY!",
+    "same": {
+     "3rdkorea": 36,
+     "euromix1": 14
+    }
+   },
+   "37": {
+    "guess": "stage.intro.final",
+    "conf": "medium",
+    "where": "FUN_80022894: song start of the last stage (800d5f88 == 800d5f8a-1)",
+    "same": {
+     "3rdkorea": 37,
+     "euromix1": 15
+    }
+   },
+   "38": {
+    "guess": "stage.intro.2",
+    "conf": "medium",
+    "where": "FUN_80022894: stage table 80010aa4[1]",
+    "same": {
+     "3rdkorea": 38,
+     "euromix1": 16
+    }
+   },
+   "39": {
+    "guess": "stage.intro.3",
+    "conf": "medium",
+    "where": "FUN_80022894: stage table 80010aa4[2] (only when not the last stage)",
+    "same": {
+     "3rdkorea": 39,
+     "euromix1": 17
+    }
+   },
+   "40": {
+    "guess": "stage.intro.4",
+    "conf": "medium",
+    "where": "FUN_80022894: stage table 80010aa4[3]",
+    "same": {
+     "3rdkorea": 40,
+     "euromix1": 18
+    }
+   },
+   "41": {
+    "guess": "stage.intro.5",
+    "conf": "medium",
+    "where": "FUN_80022894: stage table 80010aa4[4]",
+    "also": [
+     "stage.intro"
+    ],
+    "same": {
+     "3rdkorea": 41,
+     "euromix1": 19
+    }
+   },
+   "42": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "gameplay table 80014d10 idx 0 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdkorea": 42,
+     "euromix1": 20
+    }
+   },
+   "43": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "gameplay table 80014d10 idx 1 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdkorea": 43,
+     "euromix1": 21
+    }
+   },
+   "44": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "gameplay table 80014d10 idx 2 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdkorea": 44,
+     "euromix1": 22
+    }
+   },
+   "45": {
+    "guess": "play.bad",
+    "conf": "medium",
+    "where": "gameplay table 80014d10 idx 47 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdkorea": 45,
+     "euromix1": 23
+    }
+   },
+   "46": {
+    "guess": "play.bad",
+    "conf": "medium",
+    "where": "gameplay table 80014d10 idx 48 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdkorea": 46,
+     "euromix1": 24
+    }
+   },
+   "47": {
+    "guess": "play.bad",
+    "conf": "medium",
+    "where": "gameplay table 80014d10 idx 50 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdkorea": 47
+    }
+   },
+   "48": {
+    "guess": "play.combo",
+    "conf": "high",
+    "where": "gameplay: new max combo that is a multiple of 100 -> FUN_8008015c(0x30)",
+    "same": {
+     "3rdkorea": 48,
+     "euromix1": 25
+    }
+   },
+   "49": {
+    "guess": "play.combo.break",
+    "conf": "high",
+    "where": "gameplay: combo over 50 broken -> FUN_8008015c(0x31)",
+    "same": {
+     "3rdkorea": 49,
+     "euromix1": 26
+    }
+   },
+   "50": {
+    "guess": "play.bad",
+    "conf": "medium",
+    "where": "gameplay table 80014d10 idx 49 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdkorea": 50
+    }
+   },
+   "51": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdkorea": 51
+    }
+   },
+   "52": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdkorea": 52
+    }
+   },
+   "53": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdkorea": 53
+    }
+   },
+   "54": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdkorea": 54
+    }
+   },
+   "55": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdkorea": 55
+    }
+   },
+   "56": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdkorea": 56
+    }
+   },
+   "57": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdkorea": 57
+    }
+   },
+   "58": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdkorea": 58
+    }
+   },
+   "59": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdkorea": 59
+    }
+   },
+   "60": {
+    "guess": "play.extra",
+    "conf": "low",
+    "where": "gameplay table 80014d10 idx 51-56, used instead when 800d5f8c == 4 (set in scene 0xf after NONSTOP when a player qualifies)",
+    "also": [
+     "play.good"
+    ],
+    "same": {
+     "3rdkorea": 60
+    }
+   },
+   "61": {
+    "guess": "play.extra",
+    "conf": "low",
+    "where": "gameplay table 80014d10 idx 51-56, used instead when 800d5f8c == 4 (set in scene 0xf after NONSTOP when a player qualifies)",
+    "also": [
+     "play.good"
+    ],
+    "same": {
+     "3rdkorea": 61
+    }
+   },
+   "62": {
+    "guess": "play.extra",
+    "conf": "low",
+    "where": "gameplay table 80014d10 idx 51-56, used instead when 800d5f8c == 4 (set in scene 0xf after NONSTOP when a player qualifies)",
+    "also": [
+     "play.good"
+    ],
+    "same": {
+     "3rdkorea": 62
+    }
+   },
+   "63": {
+    "guess": "play.extra",
+    "conf": "low",
+    "where": "gameplay table 80014d10 idx 51-56, used instead when 800d5f8c == 4 (set in scene 0xf after NONSTOP when a player qualifies)",
+    "also": [
+     "play.good"
+    ],
+    "same": {
+     "3rdkorea": 63
+    }
+   },
+   "64": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "gameplay table 80014d10 idx 4 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdkorea": 64,
+     "euromix1": 27,
+     "5th": 35,
+     "4thplus": 35
+    }
+   },
+   "65": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "gameplay table 80014d10 idx 5 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdkorea": 65,
+     "euromix1": 28
+    }
+   },
+   "66": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "gameplay table 80014d10 idx 6 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdkorea": 66,
+     "euromix1": 29
+    }
+   },
+   "67": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "gameplay table 80014d10 idx 7 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdkorea": 67,
+     "euromix1": 30
+    }
+   },
+   "68": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "gameplay table 80014d10 idx 8 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdkorea": 68
+    }
+   },
+   "69": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "gameplay table 80014d10 idx 9 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdkorea": 69,
+     "euromix1": 31
+    }
+   },
+   "70": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "gameplay table 80014d10 idx 10 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdkorea": 70,
+     "euromix1": 32
+    }
+   },
+   "71": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdkorea": 71
+    }
+   },
+   "72": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "gameplay table 80014d10 idx 11 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdkorea": 72,
+     "euromix1": 33
+    }
+   },
+   "73": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "gameplay table 80014d10 idx 12 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdkorea": 73,
+     "euromix1": 34
+    }
+   },
+   "74": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "gameplay table 80014d10 idx 13 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdkorea": 74,
+     "euromix1": 35
+    }
+   },
+   "75": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "gameplay table 80014d10 idx 14 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdkorea": 75,
+     "euromix1": 36
+    }
+   },
+   "76": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "gameplay table 80014d10 idx 3 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdkorea": 76,
+     "euromix1": 37
+    }
+   },
+   "77": {
+    "guess": "play.mid",
+    "conf": "medium",
+    "where": "gameplay table 80014d10 idx 19 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdkorea": 77,
+     "euromix1": 38
+    }
+   },
+   "78": {
+    "guess": "play.mid",
+    "conf": "medium",
+    "where": "gameplay table 80014d10 idx 20 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdkorea": 78
+    }
+   },
+   "79": {
+    "guess": "play.mid",
+    "conf": "medium",
+    "where": "gameplay table 80014d10 idx 21 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdkorea": 79,
+     "euromix1": 39
+    }
+   },
+   "80": {
+    "guess": "play.mid",
+    "conf": "medium",
+    "where": "gameplay table 80014d10 idx 22 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdkorea": 80,
+     "euromix1": 40,
+     "5th": 18,
+     "4thplus": 18
+    }
+   },
+   "81": {
+    "guess": "play.mid",
+    "conf": "medium",
+    "where": "gameplay table 80014d10 idx 23 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdkorea": 81,
+     "euromix1": 41
+    }
+   },
+   "82": {
+    "guess": "play.mid",
+    "conf": "medium",
+    "where": "gameplay table 80014d10 idx 24 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdkorea": 82,
+     "euromix1": 42
+    }
+   },
+   "83": {
+    "guess": "play.bad",
+    "conf": "medium",
+    "where": "gameplay table 80014d10 idx 31 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdkorea": 83
+    }
+   },
+   "84": {
+    "guess": "play.bad",
+    "conf": "medium",
+    "where": "gameplay table 80014d10 idx 32 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdkorea": 84
+    }
+   },
+   "85": {
+    "guess": "play.bad",
+    "conf": "medium",
+    "where": "gameplay table 80014d10 idx 33 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdkorea": 85,
+     "euromix1": 43
+    }
+   },
+   "86": {
+    "guess": "play.bad",
+    "conf": "medium",
+    "where": "gameplay table 80014d10 idx 34 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdkorea": 86
+    }
+   },
+   "87": {
+    "guess": "play.bad",
+    "conf": "medium",
+    "where": "gameplay table 80014d10 idx 35 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdkorea": 87
+    }
+   },
+   "88": {
+    "guess": "play.bad",
+    "conf": "medium",
+    "where": "gameplay table 80014d10 idx 36 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdkorea": 88
+    }
+   },
+   "89": {
+    "guess": "play.bad",
+    "conf": "medium",
+    "where": "gameplay table 80014d10 idx 37 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdkorea": 89,
+     "euromix1": 44
+    }
+   },
+   "90": {
+    "guess": "play.bad",
+    "conf": "medium",
+    "where": "gameplay table 80014d10 idx 38 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdkorea": 90
+    }
+   },
+   "91": {
+    "guess": "play.bad",
+    "conf": "medium",
+    "where": "gameplay table 80014d10 idx 39 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdkorea": 91,
+     "euromix1": 45
+    }
+   },
+   "92": {
+    "guess": "stage.failed.nonstop",
+    "conf": "medium",
+    "where": "FUN_800231c0: table 80010b70[6-16] in NONSTOP (800d5f90), by stage",
+    "also": [
+     "stage.failed"
+    ],
+    "same": {
+     "3rdkorea": 92
+    }
+   },
+   "93": {
+    "guess": "stage.failed",
+    "conf": "high",
+    "where": "FUN_800231c0: failed (scene 5) frame 4, table 80010b70[stage] for NORMAL; MAME: 93 on FAILED at stage 1",
+    "same": {
+     "3rdkorea": 93
+    }
+   },
+   "94": {
+    "guess": "stage.failed",
+    "conf": "high",
+    "where": "FUN_800231c0: failed (scene 5) frame 4, table 80010b70[stage] for NORMAL; MAME: 93 on FAILED at stage 1",
+    "same": {
+     "3rdkorea": 94,
+     "euromix1": 46
+    }
+   },
+   "95": {
+    "guess": "stage.failed",
+    "conf": "high",
+    "where": "FUN_800231c0: failed (scene 5) frame 4, table 80010b70[stage] for NORMAL; MAME: 93 on FAILED at stage 1",
+    "same": {
+     "3rdkorea": 95,
+     "euromix1": 47
+    }
+   },
+   "96": {
+    "guess": "stage.failed.nonstop",
+    "conf": "medium",
+    "where": "FUN_800231c0: table 80010b70[6-16] in NONSTOP (800d5f90), by stage",
+    "also": [
+     "stage.failed"
+    ],
+    "same": {
+     "3rdkorea": 96
+    }
+   },
+   "97": {
+    "guess": "stage.failed.nonstop",
+    "conf": "medium",
+    "where": "FUN_800231c0: table 80010b70[6-16] in NONSTOP (800d5f90), by stage",
+    "also": [
+     "stage.failed"
+    ],
+    "same": {
+     "3rdkorea": 97
+    }
+   },
+   "98": {
+    "guess": "stage.failed.nonstop",
+    "conf": "medium",
+    "where": "FUN_800231c0: table 80010b70[6-16] in NONSTOP (800d5f90), by stage",
+    "also": [
+     "stage.failed"
+    ],
+    "same": {
+     "3rdkorea": 98
+    }
+   },
+   "99": {
+    "guess": "stage.failed.nonstop",
+    "conf": "medium",
+    "where": "FUN_800231c0: table 80010b70[6-16] in NONSTOP (800d5f90), by stage",
+    "also": [
+     "stage.failed"
+    ],
+    "same": {
+     "3rdkorea": 99
+    }
+   },
+   "100": {
+    "guess": "stage.failed.nonstop",
+    "conf": "medium",
+    "where": "FUN_800231c0: table 80010b70[6-16] in NONSTOP (800d5f90), by stage",
+    "also": [
+     "stage.failed"
+    ],
+    "same": {
+     "3rdkorea": 100
+    }
+   },
+   "101": {
+    "guess": "stage.failed.nonstop",
+    "conf": "medium",
+    "where": "FUN_800231c0: table 80010b70[6-16] in NONSTOP (800d5f90), by stage",
+    "also": [
+     "stage.failed"
+    ],
+    "same": {
+     "3rdkorea": 101
+    }
+   },
+   "102": {
+    "guess": "stage.failed.nonstop",
+    "conf": "medium",
+    "where": "FUN_800231c0: table 80010b70[6-16] in NONSTOP (800d5f90), by stage",
+    "also": [
+     "stage.failed"
+    ],
+    "same": {
+     "3rdkorea": 102
+    }
+   },
+   "103": {
+    "guess": "stage.failed.soft",
+    "conf": "medium",
+    "where": "FUN_800231c0: table 80010b70[0-2] when the player's flag 0x40 (SOFT) is set",
+    "also": [
+     "stage.failed"
+    ],
+    "same": {
+     "3rdkorea": 103
+    }
+   },
+   "104": {
+    "guess": "stage.failed.soft",
+    "conf": "medium",
+    "where": "FUN_800231c0: table 80010b70[0-2] when the player's flag 0x40 (SOFT) is set",
+    "also": [
+     "stage.failed"
+    ],
+    "same": {
+     "3rdkorea": 104,
+     "euromix1": 48
+    }
+   },
+   "105": {
+    "guess": "stage.failed.nonstop",
+    "conf": "medium",
+    "where": "FUN_800231c0: table 80010b70[6-16] in NONSTOP (800d5f90), by stage",
+    "also": [
+     "stage.failed"
+    ],
+    "same": {
+     "3rdkorea": 105
+    }
+   },
+   "106": {
+    "guess": "result.final",
+    "conf": "high",
+    "where": "FUN_80022d0c: result frame 0x140 when there is no next stage, table 80010b58 by score hundreds digit",
+    "same": {
+     "3rdkorea": 106,
+     "euromix1": 49
+    }
+   },
+   "107": {
+    "guess": "result.final",
+    "conf": "high",
+    "where": "FUN_80022d0c: result frame 0x140 when there is no next stage, table 80010b58 by score hundreds digit",
+    "same": {
+     "3rdkorea": 107,
+     "euromix1": 50
+    }
+   },
+   "108": {
+    "guess": "result.final",
+    "conf": "high",
+    "where": "FUN_80022d0c: result frame 0x140 when there is no next stage, table 80010b58 by score hundreds digit",
+    "same": {
+     "3rdkorea": 108,
+     "euromix1": 51
+    }
+   },
+   "109": {
+    "guess": "result.final",
+    "conf": "high",
+    "where": "FUN_80022d0c: result frame 0x140 when there is no next stage, table 80010b58 by score hundreds digit",
+    "same": {
+     "3rdkorea": 109,
+     "euromix1": 52
+    }
+   },
+   "110": {
+    "guess": "result.final",
+    "conf": "high",
+    "where": "FUN_80022d0c: result frame 0x140 when there is no next stage, table 80010b58 by score hundreds digit",
+    "same": {
+     "3rdkorea": 110,
+     "euromix1": 53
+    }
+   },
+   "111": {
+    "guess": "result.final",
+    "conf": "high",
+    "where": "FUN_80022d0c: result frame 0x140 when there is no next stage, table 80010b58 by score hundreds digit",
+    "same": {
+     "3rdkorea": 111,
+     "euromix1": 54
+    }
+   },
+   "112": {
+    "guess": "result.grade.aa",
+    "conf": "high",
+    "where": "FUN_80022d0c: result frame 100, every player AA or better",
+    "same": {
+     "3rdkorea": 112,
+     "euromix1": 55
+    }
+   },
+   "113": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdkorea": 113
+    }
+   },
+   "114": {
+    "guess": "result.grade.abc",
+    "conf": "high",
+    "where": "FUN_80022d0c: one player, A-E mix: 0x73/0x72 at random",
+    "same": {
+     "3rdkorea": 114,
+     "euromix1": 56
+    }
+   },
+   "115": {
+    "guess": "result.grade.abc",
+    "conf": "high",
+    "where": "FUN_80022d0c: one player, A-E mix: 0x73/0x72 at random",
+    "same": {
+     "3rdkorea": 115,
+     "euromix1": 57
+    }
+   },
+   "116": {
+    "guess": "result.grade.d",
+    "conf": "medium",
+    "where": "FUN_80022d0c: every player C or worse (grade code >= 5): 0x77/0x74 at random",
+    "also": [
+     "result.grade.e"
+    ],
+    "same": {
+     "3rdkorea": 116
+    }
+   },
+   "117": {
+    "guess": "result.grade.abc.versus",
+    "conf": "high",
+    "where": "FUN_80022d0c: two players, below AA: 0x76/0x75 at random",
+    "also": [
+     "result.grade.abc"
+    ],
+    "same": {
+     "3rdkorea": 117,
+     "euromix1": 58
+    }
+   },
+   "118": {
+    "guess": "result.grade.abc.versus",
+    "conf": "high",
+    "where": "FUN_80022d0c: two players, below AA: 0x76/0x75 at random",
+    "also": [
+     "result.grade.abc"
+    ],
+    "same": {
+     "3rdkorea": 118,
+     "euromix1": 59
+    }
+   },
+   "119": {
+    "guess": "result.grade.d",
+    "conf": "medium",
+    "where": "FUN_80022d0c: every player C or worse (grade code >= 5): 0x77/0x74 at random",
+    "also": [
+     "result.grade.e"
+    ],
+    "same": {
+     "3rdkorea": 119
+    }
+   },
+   "120": {
+    "guess": "nameentry",
+    "conf": "medium",
+    "where": "FUN_80024674: init of scene 0xe after a ranking check (FUN_800843c8 / FUN_80083f18)",
+    "same": {
+     "3rdkorea": 120,
+     "euromix1": 60
+    }
+   },
+   "121": {
+    "guess": "title",
+    "conf": "high",
+    "where": "FUN_80020a90: attract logo (scene 0x1c) frame 0xd2; MAME: 3rdMIX PLUS logo screen",
+    "same": {
+     "3rdkorea": 121
+    }
+   },
+   "122": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdkorea": 122
+    }
+   },
+   "123": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdkorea": 123
+    }
+   },
+   "124": {
+    "guess": "title.idle",
+    "conf": "medium",
+    "where": "FUN_8001d4f8: title loop, every 0x1c2 frames while 800d5f94 == 0",
+    "same": {
+     "3rdkorea": 124
+    }
+   },
+   "125": {
+    "guess": "howtoplay.1",
+    "conf": "high",
+    "where": "FUN_80020c98: How To Play init (scene 0x1f); MAME: How To Play starts",
+    "same": {
+     "3rdkorea": 125,
+     "euromix1": 61
+    }
+   },
+   "126": {
+    "guess": "ending",
+    "conf": "low",
+    "where": "FUN_8002477c: init of the second scene-0xe state (7.5 s, then back to attract); not seen in MAME",
+    "same": {
+     "3rdkorea": 126,
+     "euromix1": 62
+    }
+   },
+   "127": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdkorea": 127
+    }
+   },
+   "128": {
+    "guess": "howtoplay.end",
+    "conf": "high",
+    "where": "FUN_80020d28: How To Play frame 0x438; MAME: 1 s before the demo ends ('gauge empty = game over' page)",
+    "same": {
+     "3rdkorea": 128,
+     "euromix1": 63
+    }
+   },
+   "129": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdkorea": 129
+    }
+   },
+   "130": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdkorea": 130
+    }
+   },
+   "131": {
+    "guess": "title",
+    "conf": "high",
+    "where": "FUN_8001e5a8: title screen (scene 0x17); MAME: heard on the 'press start' title; same clip as 5th slot 82",
+    "same": {
+     "3rdkorea": 131,
+     "5th": 82
+    }
+   },
+   "132": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdkorea": 132
+    }
+   },
+   "133": {
+    "guess": "select.music",
+    "conf": "medium",
+    "where": "FUN_80021840: Select Music init (scene 10) on the 2nd and later stages",
+    "same": {
+     "3rdkorea": 133,
+     "euromix1": 64
+    }
+   },
+   "134": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdkorea": 134
+    }
+   },
+   "135": {
+    "guess": "ending.failed",
+    "conf": "high",
+    "where": "FUN_80023340: GAME OVER (scene 0x14) frame 5; MAME screenshot GAME OVER",
+    "same": {
+     "3rdkorea": 135,
+     "euromix1": 65
+    }
+   },
+   "136": {
+    "guess": "select.difficulty.mode",
+    "conf": "high",
+    "where": "FUN_80023f84: Select Game Mode init (scene 8); MAME screenshot SELECT GAME MODE (SOFT/NORMAL/NONSTOP)",
+    "same": {
+     "3rdkorea": 136,
+     "euromix1": 66
+    }
+   },
+   "137": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdkorea": 137
+    }
+   },
+   "138": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdkorea": 138
+    }
+   },
+   "139": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdkorea": 139,
+     "5th": 4,
+     "4thplus": 4
+    }
+   },
+   "140": {
+    "guess": "caution",
+    "conf": "high",
+    "where": "FUN_800236e8: a player presses Start with the other side idle; MAME: plays as the CAUTION screen (scene 0x15) opens",
+    "same": {
+     "3rdkorea": 140,
+     "euromix1": 67
+    }
+   },
+   "141": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdkorea": 141
+    }
+   },
+   "142": {
+    "guess": "stage.intro.nonstop",
+    "conf": "medium",
+    "where": "FUN_800242a8: leaving course confirm (scene 0xb) in NONSTOP (800d5f90 & 1)",
+    "same": {
+     "3rdkorea": 142,
+     "euromix1": 68
+    }
+   },
+   "143": {
+    "guess": "stage.intro.nonstop",
+    "conf": "low",
+    "where": "FUN_800242a8: leaving scene 0xb when not NONSTOP (no stock mode gets there)",
+    "same": {
+     "3rdkorea": 143,
+     "euromix1": 69
+    }
+   },
+   "144": {
+    "guess": "select.music",
+    "conf": "high",
+    "where": "FUN_80021624: game mode confirmed, table 80010b04 (modes 1,2,3,5); MAME: NORMAL chosen -> 144 as music select opens",
+    "same": {
+     "3rdkorea": 144,
+     "euromix1": 70
+    }
+   },
+   "145": {
+    "guess": "select.music.soft",
+    "conf": "medium",
+    "where": "FUN_80021624: table 80010b04 entry for mode 4 (SOFT in the mode list 800149a4)",
+    "also": [
+     "select.music"
+    ],
+    "same": {
+     "3rdkorea": 145,
+     "euromix1": 71
+    }
+   },
+   "146": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdkorea": 146
+    }
+   },
+   "147": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdkorea": 147
+    }
+   },
+   "148": {
+    "guess": "play.extra",
+    "conf": "low",
+    "where": "gameplay table 80014d10 idx 51-56, used instead when 800d5f8c == 4 (set in scene 0xf after NONSTOP when a player qualifies)",
+    "also": [
+     "play.good"
+    ],
+    "same": {
+     "3rdkorea": 148
+    }
+   },
+   "149": {
+    "guess": "play.extra",
+    "conf": "low",
+    "where": "gameplay table 80014d10 idx 51-56, used instead when 800d5f8c == 4 (set in scene 0xf after NONSTOP when a player qualifies)",
+    "also": [
+     "play.good"
+    ],
+    "same": {
+     "3rdkorea": 149
+    }
+   },
+   "150": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "gameplay table 80014d10 idx 15 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdkorea": 150,
+     "euromix1": 72
+    }
+   },
+   "151": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "gameplay table 80014d10 idx 16 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdkorea": 151,
+     "euromix1": 73
+    }
+   },
+   "152": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "gameplay table 80014d10 idx 17 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdkorea": 152,
+     "euromix1": 74
+    }
+   },
+   "153": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "gameplay table 80014d10 idx 18 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdkorea": 153,
+     "euromix1": 75
+    }
+   },
+   "154": {
+    "guess": "play.mid",
+    "conf": "medium",
+    "where": "gameplay table 80014d10 idx 25 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdkorea": 154,
+     "euromix1": 76
+    }
+   },
+   "155": {
+    "guess": "play.mid",
+    "conf": "medium",
+    "where": "gameplay table 80014d10 idx 26 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdkorea": 155,
+     "euromix1": 77
+    }
+   },
+   "156": {
+    "guess": "play.mid",
+    "conf": "medium",
+    "where": "gameplay table 80014d10 idx 27 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdkorea": 156,
+     "euromix1": 78
+    }
+   },
+   "157": {
+    "guess": "play.mid",
+    "conf": "medium",
+    "where": "gameplay table 80014d10 idx 28 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdkorea": 157,
+     "euromix1": 79
+    }
+   },
+   "158": {
+    "guess": "play.mid",
+    "conf": "medium",
+    "where": "gameplay table 80014d10 idx 29 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdkorea": 158,
+     "euromix1": 80
+    }
+   },
+   "159": {
+    "guess": "play.mid",
+    "conf": "medium",
+    "where": "gameplay table 80014d10 idx 30 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdkorea": 159,
+     "euromix1": 81
+    }
+   },
+   "160": {
+    "guess": "play.bad",
+    "conf": "medium",
+    "where": "gameplay table 80014d10 idx 40 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdkorea": 160
+    }
+   },
+   "161": {
+    "guess": "play.bad",
+    "conf": "medium",
+    "where": "gameplay table 80014d10 idx 41 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdkorea": 161
+    }
+   },
+   "162": {
+    "guess": "play.bad",
+    "conf": "medium",
+    "where": "gameplay table 80014d10 idx 42 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdkorea": 162
+    }
+   },
+   "163": {
+    "guess": "play.bad",
+    "conf": "medium",
+    "where": "gameplay table 80014d10 idx 43 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdkorea": 163
+    }
+   },
+   "164": {
+    "guess": "play.bad",
+    "conf": "medium",
+    "where": "gameplay table 80014d10 idx 44 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdkorea": 164
+    }
+   },
+   "165": {
+    "guess": "play.bad",
+    "conf": "medium",
+    "where": "gameplay table 80014d10 idx 45 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdkorea": 165
+    }
+   },
+   "166": {
+    "guess": "play.bad",
+    "conf": "medium",
+    "where": "gameplay table 80014d10 idx 46 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdkorea": 166
+    }
+   },
+   "167": {
+    "guess": "stage.failed.nonstop",
+    "conf": "medium",
+    "where": "FUN_800231c0: table 80010b70[6-16] in NONSTOP (800d5f90), by stage",
+    "also": [
+     "stage.failed"
+    ],
+    "same": {
+     "3rdkorea": 167
+    }
+   },
+   "168": {
+    "guess": "stage.failed.soft",
+    "conf": "medium",
+    "where": "FUN_800231c0: table 80010b70[0-2] when the player's flag 0x40 (SOFT) is set",
+    "also": [
+     "stage.failed"
+    ],
+    "same": {
+     "3rdkorea": 168
+    }
+   },
+   "169": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdkorea": 169
+    }
+   },
+   "170": {
+    "guess": "stage.failed.nonstop",
+    "conf": "medium",
+    "where": "FUN_800231c0: table 80010b70[6-16] in NONSTOP (800d5f90), by stage",
+    "also": [
+     "stage.failed"
+    ],
+    "same": {
+     "3rdkorea": 170
+    }
+   },
+   "171": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdkorea": 171
+    }
+   },
+   "172": {
+    "guess": "result.grade.aaa",
+    "conf": "high",
+    "where": "FUN_80022d0c: result frame 100, any player AAA (grade code 1)",
+    "same": {
+     "3rdkorea": 172,
+     "euromix1": 82
+    }
+   },
+   "173": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdkorea": 173
+    }
+   },
+   "174": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdkorea": 174
+    }
+   },
+   "175": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdkorea": 175
+    }
+   },
+   "176": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdkorea": 176
+    }
+   },
+   "177": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdkorea": 177
+    }
+   },
+   "178": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdkorea": 178
+    }
+   },
+   "179": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdkorea": 179
+    }
+   },
+   "180": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdkorea": 180
+    }
+   },
+   "181": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdkorea": 181
+    }
+   },
+   "182": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdkorea": 182
+    }
+   },
+   "183": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdkorea": 183
+    }
+   },
+   "184": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdkorea": 184
+    }
+   },
+   "185": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdkorea": 185
+    }
+   },
+   "186": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdkorea": 186
+    }
+   },
+   "187": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdkorea": 187
+    }
+   },
+   "188": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdkorea": 188
+    }
+   },
+   "189": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdkorea": 189
+    }
+   },
+   "190": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdkorea": 190
+    }
+   },
+   "191": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdkorea": 191
+    }
+   },
+   "192": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdkorea": 192
+    }
+   },
+   "193": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdkorea": 193
+    }
+   },
+   "194": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdkorea": 194
+    }
+   },
+   "195": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdkorea": 195
+    }
+   },
+   "196": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdkorea": 196
+    }
+   },
+   "197": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdkorea": 197
+    }
+   },
+   "198": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdkorea": 198
+    }
+   },
+   "199": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdkorea": 199
+    }
+   },
+   "200": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdkorea": 200
+    }
+   },
+   "201": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdkorea": 201
+    }
+   },
+   "202": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdkorea": 202
+    }
+   }
+  },
+  "3rdkorea": {
+   "0": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdplus": 0
+    }
+   },
+   "1": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdplus": 1
+    }
+   },
+   "2": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdplus": 2
+    }
+   },
+   "3": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdplus": 3
+    }
+   },
+   "4": {
+    "guess": "select.music",
+    "conf": "low",
+    "where": "FUN_800216a0: mode-confirm table entry for mode code 6, offered by variant 2's mode list (80014a60)",
+    "same": {
+     "3rdplus": 4
+    }
+   },
+   "5": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdplus": 5
+    }
+   },
+   "6": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdplus": 6
+    }
+   },
+   "7": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdplus": 7
+    }
+   },
+   "8": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdplus": 8
+    }
+   },
+   "9": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdplus": 9
+    }
+   },
+   "10": {
+    "guess": "select.character",
+    "conf": "high",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): FUN_80024018: Select Character init (scene 9); MAME screenshot SELECT CHARACTER",
+    "same": {
+     "3rdplus": 10
+    }
+   },
+   "11": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdplus": 11
+    }
+   },
+   "12": {
+    "guess": "select.music.course",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): FUN_80021624: table 80010b04 entry for mode 7 (NONSTOP, sets 800d5f90)",
+    "same": {
+     "3rdplus": 12
+    }
+   },
+   "13": {
+    "guess": "select.options.turn",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): FUN_80082938: select-screen code, turn 3/2/4 -> 13/18/19",
+    "same": {
+     "3rdplus": 13,
+     "euromix1": 0
+    }
+   },
+   "14": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdplus": 14
+    }
+   },
+   "15": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdplus": 15
+    }
+   },
+   "16": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdplus": 16
+    }
+   },
+   "17": {
+    "guess": "select.options.speed",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): FUN_80082938: select-screen code, speed cycle 1/2/3 -> 17/22/21",
+    "same": {
+     "3rdplus": 17,
+     "euromix1": 1
+    }
+   },
+   "18": {
+    "guess": "select.options.turn",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): FUN_80082938: select-screen code, turn 3/2/4 -> 13/18/19",
+    "same": {
+     "3rdplus": 18,
+     "euromix1": 2
+    }
+   },
+   "19": {
+    "guess": "select.options.turn",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): FUN_80082938: select-screen code, turn 3/2/4 -> 13/18/19",
+    "same": {
+     "3rdplus": 19,
+     "euromix1": 3
+    }
+   },
+   "20": {
+    "guess": "select.options.little",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): FUN_80082938: select-screen code, LITTLE",
+    "same": {
+     "3rdplus": 20,
+     "euromix1": 4
+    }
+   },
+   "21": {
+    "guess": "select.options.speed",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): FUN_80082938: select-screen code, speed cycle 1/2/3 -> 17/22/21",
+    "same": {
+     "3rdplus": 21,
+     "euromix1": 5
+    }
+   },
+   "22": {
+    "guess": "select.options.speed",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): FUN_80082938: select-screen code, speed cycle 1/2/3 -> 17/22/21",
+    "same": {
+     "3rdplus": 22,
+     "euromix1": 6
+    }
+   },
+   "23": {
+    "guess": "select.options.shuffle",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): FUN_80082938: select-screen code, turn 6 (shuffle)",
+    "also": [
+     "select.options.turn"
+    ],
+    "same": {
+     "3rdplus": 23,
+     "euromix1": 7
+    }
+   },
+   "24": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdplus": 24
+    }
+   },
+   "25": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdplus": 25
+    }
+   },
+   "26": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdplus": 26
+    }
+   },
+   "27": {
+    "guess": "select.music.decide",
+    "conf": "high",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): FUN_80021ca4: song decided (scene 0xd): 28 on stages 1/3, 27 on stage 2/4; MAME (3rdplus): 28 after picking stage 1",
+    "same": {
+     "3rdplus": 27,
+     "euromix1": 8
+    }
+   },
+   "28": {
+    "guess": "select.music.decide",
+    "conf": "high",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): FUN_80021ca4: song decided (scene 0xd): 28 on stages 1/3, 27 on stage 2/4; MAME (3rdplus): 28 after picking stage 1",
+    "same": {
+     "3rdplus": 28,
+     "euromix1": 9
+    }
+   },
+   "29": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdplus": 29
+    }
+   },
+   "30": {
+    "guess": "select.music.decide.final",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): FUN_80021ca4: song decided on the last stage (800d5f88 == 800d5f8a-1)",
+    "same": {
+     "3rdplus": 30,
+     "euromix1": 10
+    }
+   },
+   "31": {
+    "guess": "select.music.decide.special",
+    "conf": "low",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): FUN_80021ca4: song decided when the song record's byte 7 is 0xff (special/hidden songs?)",
+    "same": {
+     "3rdplus": 31,
+     "euromix1": 11
+    }
+   },
+   "32": {
+    "guess": "select.style.join",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): FUN_800236e8: second player presses Start while the first is already in (800d5f98 > 0x1e)",
+    "same": {
+     "3rdplus": 32,
+     "euromix1": 12
+    }
+   },
+   "33": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdplus": 33
+    }
+   },
+   "34": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdplus": 34
+    }
+   },
+   "35": {
+    "guess": "stage.intro.1",
+    "conf": "high",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): FUN_80022894: song start, stage table 80010aa4[0]; MAME (3rdplus): heard as stage 1 began",
+    "same": {
+     "3rdplus": 35,
+     "euromix1": 13
+    }
+   },
+   "36": {
+    "guess": "play.ready",
+    "conf": "high",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): FUN_8002250c: READY screen (scene 1) frame 10, not in NONSTOP; MAME screenshot READY!",
+    "same": {
+     "3rdplus": 36,
+     "euromix1": 14
+    }
+   },
+   "37": {
+    "guess": "stage.intro.final",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): FUN_80022894: song start of the last stage (800d5f88 == 800d5f8a-1)",
+    "same": {
+     "3rdplus": 37,
+     "euromix1": 15
+    }
+   },
+   "38": {
+    "guess": "stage.intro.2",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): FUN_80022894: stage table 80010aa4[1]",
+    "same": {
+     "3rdplus": 38,
+     "euromix1": 16
+    }
+   },
+   "39": {
+    "guess": "stage.intro.3",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): FUN_80022894: stage table 80010aa4[2] (only when not the last stage)",
+    "same": {
+     "3rdplus": 39,
+     "euromix1": 17
+    }
+   },
+   "40": {
+    "guess": "stage.intro.4",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): FUN_80022894: stage table 80010aa4[3]",
+    "same": {
+     "3rdplus": 40,
+     "euromix1": 18
+    }
+   },
+   "41": {
+    "guess": "stage.intro.5",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): FUN_80022894: stage table 80010aa4[4]",
+    "also": [
+     "stage.intro"
+    ],
+    "same": {
+     "3rdplus": 41,
+     "euromix1": 19
+    }
+   },
+   "42": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): gameplay table 80014d10 idx 0 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdplus": 42,
+     "euromix1": 20
+    }
+   },
+   "43": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): gameplay table 80014d10 idx 1 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdplus": 43,
+     "euromix1": 21
+    }
+   },
+   "44": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): gameplay table 80014d10 idx 2 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdplus": 44,
+     "euromix1": 22
+    }
+   },
+   "45": {
+    "guess": "play.bad",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): gameplay table 80014d10 idx 47 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdplus": 45,
+     "euromix1": 23
+    }
+   },
+   "46": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "Korea's gameplay table (80014e40, 54 entries) drops this comment; no other call",
+    "same": {
+     "3rdplus": 46,
+     "euromix1": 24
+    }
+   },
+   "47": {
+    "guess": "play.bad",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): gameplay table 80014d10 idx 50 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdplus": 47
+    }
+   },
+   "48": {
+    "guess": "play.combo",
+    "conf": "high",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): gameplay: new max combo that is a multiple of 100 -> FUN_8008015c(0x30)",
+    "same": {
+     "3rdplus": 48,
+     "euromix1": 25
+    }
+   },
+   "49": {
+    "guess": "play.combo.break",
+    "conf": "high",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): gameplay: combo over 50 broken -> FUN_8008015c(0x31)",
+    "same": {
+     "3rdplus": 49,
+     "euromix1": 26
+    }
+   },
+   "50": {
+    "guess": "play.bad",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): gameplay table 80014d10 idx 49 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdplus": 50
+    }
+   },
+   "51": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdplus": 51
+    }
+   },
+   "52": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdplus": 52
+    }
+   },
+   "53": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdplus": 53
+    }
+   },
+   "54": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdplus": 54
+    }
+   },
+   "55": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdplus": 55
+    }
+   },
+   "56": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdplus": 56
+    }
+   },
+   "57": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdplus": 57
+    }
+   },
+   "58": {
+    "guess": "caution",
+    "conf": "medium",
+    "where": "FUN_800235c0: Start pressed when variant code 800d5abc == 2 (140 otherwise)",
+    "same": {
+     "3rdplus": 58
+    }
+   },
+   "59": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdplus": 59
+    }
+   },
+   "60": {
+    "guess": "play.extra",
+    "conf": "low",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): gameplay table 80014d10 idx 51-56, used instead when 800d5f8c == 4 (set in scene 0xf after NONSTOP when a player qualifies)",
+    "also": [
+     "play.good"
+    ],
+    "same": {
+     "3rdplus": 60
+    }
+   },
+   "61": {
+    "guess": "play.extra",
+    "conf": "low",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): gameplay table 80014d10 idx 51-56, used instead when 800d5f8c == 4 (set in scene 0xf after NONSTOP when a player qualifies)",
+    "also": [
+     "play.good"
+    ],
+    "same": {
+     "3rdplus": 61
+    }
+   },
+   "62": {
+    "guess": "play.extra",
+    "conf": "low",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): gameplay table 80014d10 idx 51-56, used instead when 800d5f8c == 4 (set in scene 0xf after NONSTOP when a player qualifies)",
+    "also": [
+     "play.good"
+    ],
+    "same": {
+     "3rdplus": 62
+    }
+   },
+   "63": {
+    "guess": "play.extra",
+    "conf": "low",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): gameplay table 80014d10 idx 51-56, used instead when 800d5f8c == 4 (set in scene 0xf after NONSTOP when a player qualifies)",
+    "also": [
+     "play.good"
+    ],
+    "same": {
+     "3rdplus": 63
+    }
+   },
+   "64": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): gameplay table 80014d10 idx 4 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdplus": 64,
+     "euromix1": 27,
+     "5th": 35,
+     "4thplus": 35
+    }
+   },
+   "65": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): gameplay table 80014d10 idx 5 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdplus": 65,
+     "euromix1": 28
+    }
+   },
+   "66": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): gameplay table 80014d10 idx 6 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdplus": 66,
+     "euromix1": 29
+    }
+   },
+   "67": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): gameplay table 80014d10 idx 7 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdplus": 67,
+     "euromix1": 30
+    }
+   },
+   "68": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "Korea's gameplay table (80014e40, 54 entries) drops this comment; no other call",
+    "same": {
+     "3rdplus": 68
+    }
+   },
+   "69": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): gameplay table 80014d10 idx 9 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdplus": 69,
+     "euromix1": 31
+    }
+   },
+   "70": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): gameplay table 80014d10 idx 10 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdplus": 70,
+     "euromix1": 32
+    }
+   },
+   "71": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdplus": 71
+    }
+   },
+   "72": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): gameplay table 80014d10 idx 11 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdplus": 72,
+     "euromix1": 33
+    }
+   },
+   "73": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): gameplay table 80014d10 idx 12 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdplus": 73,
+     "euromix1": 34
+    }
+   },
+   "74": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): gameplay table 80014d10 idx 13 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdplus": 74,
+     "euromix1": 35
+    }
+   },
+   "75": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): gameplay table 80014d10 idx 14 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdplus": 75,
+     "euromix1": 36
+    }
+   },
+   "76": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): gameplay table 80014d10 idx 3 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdplus": 76,
+     "euromix1": 37
+    }
+   },
+   "77": {
+    "guess": "play.mid",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): gameplay table 80014d10 idx 19 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdplus": 77,
+     "euromix1": 38
+    }
+   },
+   "78": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "Korea's gameplay table (80014e40, 54 entries) drops this comment; no other call",
+    "same": {
+     "3rdplus": 78
+    }
+   },
+   "79": {
+    "guess": "play.mid",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): gameplay table 80014d10 idx 21 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdplus": 79,
+     "euromix1": 39
+    }
+   },
+   "80": {
+    "guess": "play.mid",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): gameplay table 80014d10 idx 22 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdplus": 80,
+     "euromix1": 40,
+     "5th": 18,
+     "4thplus": 18
+    }
+   },
+   "81": {
+    "guess": "play.mid",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): gameplay table 80014d10 idx 23 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdplus": 81,
+     "euromix1": 41
+    }
+   },
+   "82": {
+    "guess": "play.mid",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): gameplay table 80014d10 idx 24 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdplus": 82,
+     "euromix1": 42
+    }
+   },
+   "83": {
+    "guess": "play.bad",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): gameplay table 80014d10 idx 31 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdplus": 83
+    }
+   },
+   "84": {
+    "guess": "play.bad",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): gameplay table 80014d10 idx 32 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdplus": 84
+    }
+   },
+   "85": {
+    "guess": "play.bad",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): gameplay table 80014d10 idx 33 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdplus": 85,
+     "euromix1": 43
+    }
+   },
+   "86": {
+    "guess": "play.bad",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): gameplay table 80014d10 idx 34 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdplus": 86
+    }
+   },
+   "87": {
+    "guess": "play.bad",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): gameplay table 80014d10 idx 35 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdplus": 87
+    }
+   },
+   "88": {
+    "guess": "play.bad",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): gameplay table 80014d10 idx 36 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdplus": 88
+    }
+   },
+   "89": {
+    "guess": "play.bad",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): gameplay table 80014d10 idx 37 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdplus": 89,
+     "euromix1": 44
+    }
+   },
+   "90": {
+    "guess": "play.bad",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): gameplay table 80014d10 idx 38 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdplus": 90
+    }
+   },
+   "91": {
+    "guess": "play.bad",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): gameplay table 80014d10 idx 39 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdplus": 91,
+     "euromix1": 45
+    }
+   },
+   "92": {
+    "guess": "stage.failed.nonstop",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): FUN_800231c0: table 80010b70[6-16] in NONSTOP (800d5f90), by stage",
+    "also": [
+     "stage.failed"
+    ],
+    "same": {
+     "3rdplus": 92
+    }
+   },
+   "93": {
+    "guess": "stage.failed",
+    "conf": "high",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): FUN_800231c0: failed (scene 5) frame 4, table 80010b70[stage] for NORMAL; MAME (3rdplus): 93 on FAILED at stage 1",
+    "same": {
+     "3rdplus": 93
+    }
+   },
+   "94": {
+    "guess": "stage.failed",
+    "conf": "high",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): FUN_800231c0: failed (scene 5) frame 4, table 80010b70[stage] for NORMAL; MAME (3rdplus): 93 on FAILED at stage 1",
+    "same": {
+     "3rdplus": 94,
+     "euromix1": 46
+    }
+   },
+   "95": {
+    "guess": "stage.failed",
+    "conf": "high",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): FUN_800231c0: failed (scene 5) frame 4, table 80010b70[stage] for NORMAL; MAME (3rdplus): 93 on FAILED at stage 1",
+    "same": {
+     "3rdplus": 95,
+     "euromix1": 47
+    }
+   },
+   "96": {
+    "guess": "stage.failed.nonstop",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): FUN_800231c0: table 80010b70[6-16] in NONSTOP (800d5f90), by stage",
+    "also": [
+     "stage.failed"
+    ],
+    "same": {
+     "3rdplus": 96
+    }
+   },
+   "97": {
+    "guess": "stage.failed.nonstop",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): FUN_800231c0: table 80010b70[6-16] in NONSTOP (800d5f90), by stage",
+    "also": [
+     "stage.failed"
+    ],
+    "same": {
+     "3rdplus": 97
+    }
+   },
+   "98": {
+    "guess": "stage.failed.nonstop",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): FUN_800231c0: table 80010b70[6-16] in NONSTOP (800d5f90), by stage",
+    "also": [
+     "stage.failed"
+    ],
+    "same": {
+     "3rdplus": 98
+    }
+   },
+   "99": {
+    "guess": "stage.failed.nonstop",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): FUN_800231c0: table 80010b70[6-16] in NONSTOP (800d5f90), by stage",
+    "also": [
+     "stage.failed"
+    ],
+    "same": {
+     "3rdplus": 99
+    }
+   },
+   "100": {
+    "guess": "stage.failed.nonstop",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): FUN_800231c0: table 80010b70[6-16] in NONSTOP (800d5f90), by stage",
+    "also": [
+     "stage.failed"
+    ],
+    "same": {
+     "3rdplus": 100
+    }
+   },
+   "101": {
+    "guess": "stage.failed.nonstop",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): FUN_800231c0: table 80010b70[6-16] in NONSTOP (800d5f90), by stage",
+    "also": [
+     "stage.failed"
+    ],
+    "same": {
+     "3rdplus": 101
+    }
+   },
+   "102": {
+    "guess": "stage.failed.nonstop",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): FUN_800231c0: table 80010b70[6-16] in NONSTOP (800d5f90), by stage",
+    "also": [
+     "stage.failed"
+    ],
+    "same": {
+     "3rdplus": 102
+    }
+   },
+   "103": {
+    "guess": "stage.failed.soft",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): FUN_800231c0: table 80010b70[0-2] when the player's flag 0x40 (SOFT) is set",
+    "also": [
+     "stage.failed"
+    ],
+    "same": {
+     "3rdplus": 103
+    }
+   },
+   "104": {
+    "guess": "stage.failed.soft",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): FUN_800231c0: table 80010b70[0-2] when the player's flag 0x40 (SOFT) is set",
+    "also": [
+     "stage.failed"
+    ],
+    "same": {
+     "3rdplus": 104,
+     "euromix1": 48
+    }
+   },
+   "105": {
+    "guess": "stage.failed.nonstop",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): FUN_800231c0: table 80010b70[6-16] in NONSTOP (800d5f90), by stage",
+    "also": [
+     "stage.failed"
+    ],
+    "same": {
+     "3rdplus": 105
+    }
+   },
+   "106": {
+    "guess": "result.final",
+    "conf": "high",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): FUN_80022d0c: result frame 0x140 when there is no next stage, table 80010b58 by score hundreds digit",
+    "same": {
+     "3rdplus": 106,
+     "euromix1": 49
+    }
+   },
+   "107": {
+    "guess": "result.final",
+    "conf": "high",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): FUN_80022d0c: result frame 0x140 when there is no next stage, table 80010b58 by score hundreds digit",
+    "same": {
+     "3rdplus": 107,
+     "euromix1": 50
+    }
+   },
+   "108": {
+    "guess": "result.final",
+    "conf": "high",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): FUN_80022d0c: result frame 0x140 when there is no next stage, table 80010b58 by score hundreds digit",
+    "same": {
+     "3rdplus": 108,
+     "euromix1": 51
+    }
+   },
+   "109": {
+    "guess": "result.final",
+    "conf": "high",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): FUN_80022d0c: result frame 0x140 when there is no next stage, table 80010b58 by score hundreds digit",
+    "same": {
+     "3rdplus": 109,
+     "euromix1": 52
+    }
+   },
+   "110": {
+    "guess": "result.final",
+    "conf": "high",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): FUN_80022d0c: result frame 0x140 when there is no next stage, table 80010b58 by score hundreds digit",
+    "same": {
+     "3rdplus": 110,
+     "euromix1": 53
+    }
+   },
+   "111": {
+    "guess": "result.final",
+    "conf": "high",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): FUN_80022d0c: result frame 0x140 when there is no next stage, table 80010b58 by score hundreds digit",
+    "same": {
+     "3rdplus": 111,
+     "euromix1": 54
+    }
+   },
+   "112": {
+    "guess": "result.grade.aa",
+    "conf": "high",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): FUN_80022d0c: result frame 100, every player AA or better",
+    "same": {
+     "3rdplus": 112,
+     "euromix1": 55
+    }
+   },
+   "113": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdplus": 113
+    }
+   },
+   "114": {
+    "guess": "result.grade.abc",
+    "conf": "high",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): FUN_80022d0c: one player, A-E mix: 0x73/0x72 at random",
+    "same": {
+     "3rdplus": 114,
+     "euromix1": 56
+    }
+   },
+   "115": {
+    "guess": "result.grade.abc",
+    "conf": "high",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): FUN_80022d0c: one player, A-E mix: 0x73/0x72 at random",
+    "same": {
+     "3rdplus": 115,
+     "euromix1": 57
+    }
+   },
+   "116": {
+    "guess": "result.grade.d",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): FUN_80022d0c: every player C or worse (grade code >= 5): 0x77/0x74 at random",
+    "also": [
+     "result.grade.e"
+    ],
+    "same": {
+     "3rdplus": 116
+    }
+   },
+   "117": {
+    "guess": "result.grade.abc.versus",
+    "conf": "high",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): FUN_80022d0c: two players, below AA: 0x76/0x75 at random",
+    "also": [
+     "result.grade.abc"
+    ],
+    "same": {
+     "3rdplus": 117,
+     "euromix1": 58
+    }
+   },
+   "118": {
+    "guess": "result.grade.abc.versus",
+    "conf": "high",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): FUN_80022d0c: two players, below AA: 0x76/0x75 at random",
+    "also": [
+     "result.grade.abc"
+    ],
+    "same": {
+     "3rdplus": 118,
+     "euromix1": 59
+    }
+   },
+   "119": {
+    "guess": "result.grade.d",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): FUN_80022d0c: every player C or worse (grade code >= 5): 0x77/0x74 at random",
+    "also": [
+     "result.grade.e"
+    ],
+    "same": {
+     "3rdplus": 119
+    }
+   },
+   "120": {
+    "guess": "nameentry",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): FUN_80024674: init of scene 0xe after a ranking check (FUN_800843c8 / FUN_80083f18)",
+    "same": {
+     "3rdplus": 120,
+     "euromix1": 60
+    }
+   },
+   "121": {
+    "guess": "title",
+    "conf": "high",
+    "where": "FUN_8001d460: title frame 5 when variant code 800d5abc == 1; also the attract logo (as 3rdplus)",
+    "same": {
+     "3rdplus": 121
+    }
+   },
+   "122": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdplus": 122
+    }
+   },
+   "123": {
+    "guess": "title",
+    "conf": "medium",
+    "where": "FUN_8001d460: title frame 5 when variant code 800d5abc == 2",
+    "same": {
+     "3rdplus": 123
+    }
+   },
+   "124": {
+    "guess": "title.idle",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): FUN_8001d4f8: title loop, every 0x1c2 frames while 800d5f94 == 0",
+    "same": {
+     "3rdplus": 124
+    }
+   },
+   "125": {
+    "guess": "howtoplay.1",
+    "conf": "high",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): FUN_80020c98: How To Play init (scene 0x1f); MAME (3rdplus): How To Play starts",
+    "same": {
+     "3rdplus": 125,
+     "euromix1": 61
+    }
+   },
+   "126": {
+    "guess": "ending",
+    "conf": "low",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): FUN_8002477c: init of the second scene-0xe state (7.5 s, then back to attract); not seen in MAME",
+    "same": {
+     "3rdplus": 126,
+     "euromix1": 62
+    }
+   },
+   "127": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdplus": 127
+    }
+   },
+   "128": {
+    "guess": "howtoplay.end",
+    "conf": "high",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): FUN_80020d28: How To Play frame 0x438; MAME (3rdplus): 1 s before the demo ends ('gauge empty = game over' page)",
+    "same": {
+     "3rdplus": 128,
+     "euromix1": 63
+    }
+   },
+   "129": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdplus": 129
+    }
+   },
+   "130": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdplus": 130
+    }
+   },
+   "131": {
+    "guess": "title",
+    "conf": "high",
+    "where": "FUN_8001d460: title frame 5 when variant code 800d5abc == 0; same clip as 5th slot 82",
+    "same": {
+     "3rdplus": 131,
+     "5th": 82
+    }
+   },
+   "132": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdplus": 132
+    }
+   },
+   "133": {
+    "guess": "select.music",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): FUN_80021840: Select Music init (scene 10) on the 2nd and later stages",
+    "same": {
+     "3rdplus": 133,
+     "euromix1": 64
+    }
+   },
+   "134": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdplus": 134
+    }
+   },
+   "135": {
+    "guess": "ending.failed",
+    "conf": "high",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): FUN_80023340: GAME OVER (scene 0x14) frame 5; MAME screenshot GAME OVER",
+    "same": {
+     "3rdplus": 135,
+     "euromix1": 65
+    }
+   },
+   "136": {
+    "guess": "select.difficulty.mode",
+    "conf": "high",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): FUN_80023f84: Select Game Mode init (scene 8); MAME screenshot SELECT GAME MODE (SOFT/NORMAL/NONSTOP)",
+    "same": {
+     "3rdplus": 136,
+     "euromix1": 66
+    }
+   },
+   "137": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdplus": 137
+    }
+   },
+   "138": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdplus": 138
+    }
+   },
+   "139": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdplus": 139,
+     "5th": 4,
+     "4thplus": 4
+    }
+   },
+   "140": {
+    "guess": "caution",
+    "conf": "high",
+    "where": "FUN_800235c0: Start pressed with the other side idle, variant code 0/1 (58 on variant 2)",
+    "same": {
+     "3rdplus": 140,
+     "euromix1": 67
+    }
+   },
+   "141": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdplus": 141
+    }
+   },
+   "142": {
+    "guess": "stage.intro.nonstop",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): FUN_800242a8: leaving course confirm (scene 0xb) in NONSTOP (800d5f90 & 1)",
+    "same": {
+     "3rdplus": 142,
+     "euromix1": 68
+    }
+   },
+   "143": {
+    "guess": "stage.intro.nonstop",
+    "conf": "low",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): FUN_800242a8: leaving scene 0xb when not NONSTOP (no stock mode gets there)",
+    "same": {
+     "3rdplus": 143,
+     "euromix1": 69
+    }
+   },
+   "144": {
+    "guess": "select.music",
+    "conf": "high",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): FUN_80021624: game mode confirmed, table 80010b04 (modes 1,2,3,5); MAME (3rdplus): NORMAL chosen -> 144 as music select opens",
+    "same": {
+     "3rdplus": 144,
+     "euromix1": 70
+    }
+   },
+   "145": {
+    "guess": "select.music.soft",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): FUN_80021624: table 80010b04 entry for mode 4 (SOFT in the mode list 800149a4)",
+    "also": [
+     "select.music"
+    ],
+    "same": {
+     "3rdplus": 145,
+     "euromix1": 71
+    }
+   },
+   "146": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdplus": 146
+    }
+   },
+   "147": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdplus": 147
+    }
+   },
+   "148": {
+    "guess": "play.extra",
+    "conf": "low",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): gameplay table 80014d10 idx 51-56, used instead when 800d5f8c == 4 (set in scene 0xf after NONSTOP when a player qualifies)",
+    "also": [
+     "play.good"
+    ],
+    "same": {
+     "3rdplus": 148
+    }
+   },
+   "149": {
+    "guess": "play.extra",
+    "conf": "low",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): gameplay table 80014d10 idx 51-56, used instead when 800d5f8c == 4 (set in scene 0xf after NONSTOP when a player qualifies)",
+    "also": [
+     "play.good"
+    ],
+    "same": {
+     "3rdplus": 149
+    }
+   },
+   "150": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): gameplay table 80014d10 idx 15 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdplus": 150,
+     "euromix1": 72
+    }
+   },
+   "151": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): gameplay table 80014d10 idx 16 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdplus": 151,
+     "euromix1": 73
+    }
+   },
+   "152": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): gameplay table 80014d10 idx 17 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdplus": 152,
+     "euromix1": 74
+    }
+   },
+   "153": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): gameplay table 80014d10 idx 18 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdplus": 153,
+     "euromix1": 75
+    }
+   },
+   "154": {
+    "guess": "play.mid",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): gameplay table 80014d10 idx 25 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdplus": 154,
+     "euromix1": 76
+    }
+   },
+   "155": {
+    "guess": "play.mid",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): gameplay table 80014d10 idx 26 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdplus": 155,
+     "euromix1": 77
+    }
+   },
+   "156": {
+    "guess": "play.mid",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): gameplay table 80014d10 idx 27 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdplus": 156,
+     "euromix1": 78
+    }
+   },
+   "157": {
+    "guess": "play.mid",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): gameplay table 80014d10 idx 28 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdplus": 157,
+     "euromix1": 79
+    }
+   },
+   "158": {
+    "guess": "play.mid",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): gameplay table 80014d10 idx 29 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdplus": 158,
+     "euromix1": 80
+    }
+   },
+   "159": {
+    "guess": "play.mid",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): gameplay table 80014d10 idx 30 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdplus": 159,
+     "euromix1": 81
+    }
+   },
+   "160": {
+    "guess": "play.bad",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): gameplay table 80014d10 idx 40 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdplus": 160
+    }
+   },
+   "161": {
+    "guess": "play.bad",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): gameplay table 80014d10 idx 41 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdplus": 161
+    }
+   },
+   "162": {
+    "guess": "play.bad",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): gameplay table 80014d10 idx 42 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdplus": 162
+    }
+   },
+   "163": {
+    "guess": "play.bad",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): gameplay table 80014d10 idx 43 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdplus": 163
+    }
+   },
+   "164": {
+    "guess": "play.bad",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): gameplay table 80014d10 idx 44 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdplus": 164
+    }
+   },
+   "165": {
+    "guess": "play.bad",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): gameplay table 80014d10 idx 45 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdplus": 165
+    }
+   },
+   "166": {
+    "guess": "play.bad",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): gameplay table 80014d10 idx 46 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdplus": 166
+    }
+   },
+   "167": {
+    "guess": "stage.failed.nonstop",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): FUN_800231c0: table 80010b70[6-16] in NONSTOP (800d5f90), by stage",
+    "also": [
+     "stage.failed"
+    ],
+    "same": {
+     "3rdplus": 167
+    }
+   },
+   "168": {
+    "guess": "stage.failed.soft",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): FUN_800231c0: table 80010b70[0-2] when the player's flag 0x40 (SOFT) is set",
+    "also": [
+     "stage.failed"
+    ],
+    "same": {
+     "3rdplus": 168
+    }
+   },
+   "169": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdplus": 169
+    }
+   },
+   "170": {
+    "guess": "stage.failed.nonstop",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): FUN_800231c0: table 80010b70[6-16] in NONSTOP (800d5f90), by stage",
+    "also": [
+     "stage.failed"
+    ],
+    "same": {
+     "3rdplus": 170
+    }
+   },
+   "171": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdplus": 171
+    }
+   },
+   "172": {
+    "guess": "result.grade.aaa",
+    "conf": "high",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): FUN_80022d0c: result frame 100, any player AAA (grade code 1)",
+    "same": {
+     "3rdplus": 172,
+     "euromix1": 82
+    }
+   },
+   "173": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdplus": 173
+    }
+   },
+   "174": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdplus": 174
+    }
+   },
+   "175": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdplus": 175
+    }
+   },
+   "176": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdplus": 176
+    }
+   },
+   "177": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdplus": 177
+    }
+   },
+   "178": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdplus": 178
+    }
+   },
+   "179": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdplus": 179
+    }
+   },
+   "180": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdplus": 180
+    }
+   },
+   "181": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdplus": 181
+    }
+   },
+   "182": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdplus": 182
+    }
+   },
+   "183": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdplus": 183
+    }
+   },
+   "184": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdplus": 184
+    }
+   },
+   "185": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdplus": 185
+    }
+   },
+   "186": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdplus": 186
+    }
+   },
+   "187": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdplus": 187
+    }
+   },
+   "188": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdplus": 188
+    }
+   },
+   "189": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdplus": 189
+    }
+   },
+   "190": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdplus": 190
+    }
+   },
+   "191": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdplus": 191
+    }
+   },
+   "192": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdplus": 192
+    }
+   },
+   "193": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdplus": 193
+    }
+   },
+   "194": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdplus": 194
+    }
+   },
+   "195": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdplus": 195
+    }
+   },
+   "196": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdplus": 196
+    }
+   },
+   "197": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdplus": 197
+    }
+   },
+   "198": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdplus": 198
+    }
+   },
+   "199": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdplus": 199
+    }
+   },
+   "200": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdplus": 200
+    }
+   },
+   "201": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdplus": 201
+    }
+   },
+   "202": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "as 3rdplus (same clip, same logic; 3rdplus addresses): no call site: no constant jal to the clip players and in no resolved table; EuroMIX's trimmed bank leaves it out too",
+    "same": {
+     "3rdplus": 202
+    }
+   }
+  },
+  "euromix1": {
+   "0": {
+    "guess": "select.options.turn",
+    "conf": "medium",
+    "where": "= 3rdplus slot 13 (identical ADPCM); 3rdplus: FUN_80082938: select-screen code, turn 3/2/4 -> 13/18/19",
+    "same": {
+     "3rdplus": 13,
+     "3rdkorea": 13
+    }
+   },
+   "1": {
+    "guess": "select.options.speed",
+    "conf": "medium",
+    "where": "= 3rdplus slot 17 (identical ADPCM); 3rdplus: FUN_80082938: select-screen code, speed cycle 1/2/3 -> 17/22/21",
+    "same": {
+     "3rdplus": 17,
+     "3rdkorea": 17
+    }
+   },
+   "2": {
+    "guess": "select.options.turn",
+    "conf": "medium",
+    "where": "= 3rdplus slot 18 (identical ADPCM); 3rdplus: FUN_80082938: select-screen code, turn 3/2/4 -> 13/18/19",
+    "same": {
+     "3rdplus": 18,
+     "3rdkorea": 18
+    }
+   },
+   "3": {
+    "guess": "select.options.turn",
+    "conf": "medium",
+    "where": "= 3rdplus slot 19 (identical ADPCM); 3rdplus: FUN_80082938: select-screen code, turn 3/2/4 -> 13/18/19",
+    "same": {
+     "3rdplus": 19,
+     "3rdkorea": 19
+    }
+   },
+   "4": {
+    "guess": "select.options.little",
+    "conf": "medium",
+    "where": "= 3rdplus slot 20 (identical ADPCM); 3rdplus: FUN_80082938: select-screen code, LITTLE",
+    "same": {
+     "3rdplus": 20,
+     "3rdkorea": 20
+    }
+   },
+   "5": {
+    "guess": "select.options.speed",
+    "conf": "medium",
+    "where": "= 3rdplus slot 21 (identical ADPCM); 3rdplus: FUN_80082938: select-screen code, speed cycle 1/2/3 -> 17/22/21",
+    "same": {
+     "3rdplus": 21,
+     "3rdkorea": 21
+    }
+   },
+   "6": {
+    "guess": "select.options.speed",
+    "conf": "medium",
+    "where": "= 3rdplus slot 22 (identical ADPCM); 3rdplus: FUN_80082938: select-screen code, speed cycle 1/2/3 -> 17/22/21",
+    "same": {
+     "3rdplus": 22,
+     "3rdkorea": 22
+    }
+   },
+   "7": {
+    "guess": "select.options.shuffle",
+    "conf": "medium",
+    "where": "= 3rdplus slot 23 (identical ADPCM); 3rdplus: FUN_80082938: select-screen code, turn 6 (shuffle)",
+    "also": [
+     "select.options.turn"
+    ],
+    "same": {
+     "3rdplus": 23,
+     "3rdkorea": 23
+    }
+   },
+   "8": {
+    "guess": "select.music.decide",
+    "conf": "high",
+    "where": "= 3rdplus slot 27 (identical ADPCM); 3rdplus: FUN_80021ca4: song decided (scene 0xd): 28 on stages 1/3, 27 on stage 2/4; MAME: 28 after picking stage 1",
+    "same": {
+     "3rdplus": 27,
+     "3rdkorea": 27
+    }
+   },
+   "9": {
+    "guess": "select.music.decide",
+    "conf": "high",
+    "where": "= 3rdplus slot 28 (identical ADPCM); 3rdplus: FUN_80021ca4: song decided (scene 0xd): 28 on stages 1/3, 27 on stage 2/4; MAME: 28 after picking stage 1",
+    "same": {
+     "3rdplus": 28,
+     "3rdkorea": 28
+    }
+   },
+   "10": {
+    "guess": "select.music.decide.final",
+    "conf": "medium",
+    "where": "= 3rdplus slot 30 (identical ADPCM); 3rdplus: FUN_80021ca4: song decided on the last stage (800d5f88 == 800d5f8a-1)",
+    "same": {
+     "3rdplus": 30,
+     "3rdkorea": 30
+    }
+   },
+   "11": {
+    "guess": "select.music.decide.special",
+    "conf": "low",
+    "where": "= 3rdplus slot 31 (identical ADPCM); 3rdplus: FUN_80021ca4: song decided when the song record's byte 7 is 0xff (special/hidden songs?)",
+    "same": {
+     "3rdplus": 31,
+     "3rdkorea": 31
+    }
+   },
+   "12": {
+    "guess": "select.style.join",
+    "conf": "medium",
+    "where": "= 3rdplus slot 32 (identical ADPCM); 3rdplus: FUN_800236e8: second player presses Start while the first is already in (800d5f98 > 0x1e)",
+    "same": {
+     "3rdplus": 32,
+     "3rdkorea": 32
+    }
+   },
+   "13": {
+    "guess": "stage.intro.1",
+    "conf": "medium",
+    "where": "= 3rdplus slot 35; FUN_800216a8/FUN_8002159c: stage table 80010b14[0]; also the whole gameplay pool when 800d34b4 == 2 (table 800149fc idx 49-54)",
+    "also": [
+     "play.extra"
+    ],
+    "same": {
+     "3rdplus": 35,
+     "3rdkorea": 35
+    }
+   },
+   "14": {
+    "guess": "play.ready",
+    "conf": "high",
+    "where": "= 3rdplus slot 36; FUN_800213d4: READY screen",
+    "same": {
+     "3rdplus": 36,
+     "3rdkorea": 36
+    }
+   },
+   "15": {
+    "guess": "stage.intro.final",
+    "conf": "medium",
+    "where": "= 3rdplus slot 37; FUN_800216a8: song start of the last stage",
+    "same": {
+     "3rdplus": 37,
+     "3rdkorea": 37
+    }
+   },
+   "16": {
+    "guess": "stage.intro.2",
+    "conf": "medium",
+    "where": "= 3rdplus slot 38; FUN_800216a8: stage table 80010b14[1]",
+    "same": {
+     "3rdplus": 38,
+     "3rdkorea": 38
+    }
+   },
+   "17": {
+    "guess": "stage.intro.3",
+    "conf": "medium",
+    "where": "= 3rdplus slot 39; FUN_800216a8: stage table 80010b14[2]",
+    "same": {
+     "3rdplus": 39,
+     "3rdkorea": 39
+    }
+   },
+   "18": {
+    "guess": "stage.intro.4",
+    "conf": "medium",
+    "where": "= 3rdplus slot 40; FUN_800216a8: stage table 80010b14[3]",
+    "same": {
+     "3rdplus": 40,
+     "3rdkorea": 40
+    }
+   },
+   "19": {
+    "guess": "stage.intro.5",
+    "conf": "medium",
+    "where": "= 3rdplus slot 41; FUN_800216a8: stage table 80010b14[4]",
+    "also": [
+     "stage.intro"
+    ],
+    "same": {
+     "3rdplus": 41,
+     "3rdkorea": 41
+    }
+   },
+   "20": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "= 3rdplus slot 42; gameplay table 800149fc idx 0-0 of 0-48 (idx = 48 - life*48/1000 +/- 4; 0 = full gauge)",
+    "same": {
+     "3rdplus": 42,
+     "3rdkorea": 42
+    }
+   },
+   "21": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "= 3rdplus slot 43; gameplay table 800149fc idx 1-1 of 0-48 (idx = 48 - life*48/1000 +/- 4; 0 = full gauge)",
+    "same": {
+     "3rdplus": 43,
+     "3rdkorea": 43
+    }
+   },
+   "22": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "= 3rdplus slot 44; gameplay table 800149fc idx 2-2 of 0-48 (idx = 48 - life*48/1000 +/- 4; 0 = full gauge)",
+    "same": {
+     "3rdplus": 44,
+     "3rdkorea": 44
+    }
+   },
+   "23": {
+    "guess": "play.bad",
+    "conf": "medium",
+    "where": "= 3rdplus slot 45; gameplay table 800149fc idx 45-47 of 0-48 (idx = 48 - life*48/1000 +/- 4; 0 = full gauge)",
+    "same": {
+     "3rdplus": 45,
+     "3rdkorea": 45
+    }
+   },
+   "24": {
+    "guess": "play.bad",
+    "conf": "medium",
+    "where": "= 3rdplus slot 46; gameplay table 800149fc idx 46-48 of 0-48 (idx = 48 - life*48/1000 +/- 4; 0 = full gauge)",
+    "same": {
+     "3rdplus": 46,
+     "3rdkorea": 46
+    }
+   },
+   "25": {
+    "guess": "play.combo",
+    "conf": "high",
+    "where": "= 3rdplus slot 48; gameplay: new max combo multiple of 100 -> FUN_80079df0(0x19)",
+    "same": {
+     "3rdplus": 48,
+     "3rdkorea": 48
+    }
+   },
+   "26": {
+    "guess": "play.combo.break",
+    "conf": "high",
+    "where": "= 3rdplus slot 49; gameplay: combo over 50 broken -> FUN_80079df0(0x1a)",
+    "same": {
+     "3rdplus": 49,
+     "3rdkorea": 49
+    }
+   },
+   "27": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "= 3rdplus slot 64 (identical ADPCM); 3rdplus: gameplay table 80014d10 idx 4 of 0-50 (idx = 50 - life/20 +/- random; 0 = full gauge)",
+    "same": {
+     "3rdplus": 64,
+     "3rdkorea": 64,
+     "5th": 35,
+     "4thplus": 35
+    }
+   },
+   "28": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "= 3rdplus slot 65; gameplay table 800149fc idx 5-5 of 0-48 (idx = 48 - life*48/1000 +/- 4; 0 = full gauge)",
+    "same": {
+     "3rdplus": 65,
+     "3rdkorea": 65
+    }
+   },
+   "29": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "= 3rdplus slot 66; gameplay table 800149fc idx 6-6 of 0-48 (idx = 48 - life*48/1000 +/- 4; 0 = full gauge)",
+    "same": {
+     "3rdplus": 66,
+     "3rdkorea": 66
+    }
+   },
+   "30": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "= 3rdplus slot 67; gameplay table 800149fc idx 7-7 of 0-48 (idx = 48 - life*48/1000 +/- 4; 0 = full gauge)",
+    "same": {
+     "3rdplus": 67,
+     "3rdkorea": 67
+    }
+   },
+   "31": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "= 3rdplus slot 69; gameplay table 800149fc idx 4-8 of 0-48 (idx = 48 - life*48/1000 +/- 4; 0 = full gauge)",
+    "same": {
+     "3rdplus": 69,
+     "3rdkorea": 69
+    }
+   },
+   "32": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "= 3rdplus slot 70; gameplay table 800149fc idx 9-9 of 0-48 (idx = 48 - life*48/1000 +/- 4; 0 = full gauge)",
+    "same": {
+     "3rdplus": 70,
+     "3rdkorea": 70
+    }
+   },
+   "33": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "= 3rdplus slot 72; gameplay table 800149fc idx 10-10 of 0-48 (idx = 48 - life*48/1000 +/- 4; 0 = full gauge)",
+    "same": {
+     "3rdplus": 72,
+     "3rdkorea": 72
+    }
+   },
+   "34": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "= 3rdplus slot 73; gameplay table 800149fc idx 11-11 of 0-48 (idx = 48 - life*48/1000 +/- 4; 0 = full gauge)",
+    "same": {
+     "3rdplus": 73,
+     "3rdkorea": 73
+    }
+   },
+   "35": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "= 3rdplus slot 74; gameplay table 800149fc idx 12-12 of 0-48 (idx = 48 - life*48/1000 +/- 4; 0 = full gauge)",
+    "same": {
+     "3rdplus": 74,
+     "3rdkorea": 74
+    }
+   },
+   "36": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "= 3rdplus slot 75; gameplay table 800149fc idx 13-13 of 0-48 (idx = 48 - life*48/1000 +/- 4; 0 = full gauge)",
+    "same": {
+     "3rdplus": 75,
+     "3rdkorea": 75
+    }
+   },
+   "37": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "= 3rdplus slot 76; gameplay table 800149fc idx 3-3 of 0-48 (idx = 48 - life*48/1000 +/- 4; 0 = full gauge)",
+    "same": {
+     "3rdplus": 76,
+     "3rdkorea": 76
+    }
+   },
+   "38": {
+    "guess": "play.mid",
+    "conf": "medium",
+    "where": "= 3rdplus slot 77; gameplay table 800149fc idx 18-18 of 0-48 (idx = 48 - life*48/1000 +/- 4; 0 = full gauge)",
+    "same": {
+     "3rdplus": 77,
+     "3rdkorea": 77
+    }
+   },
+   "39": {
+    "guess": "play.mid",
+    "conf": "medium",
+    "where": "= 3rdplus slot 79; gameplay table 800149fc idx 19-19 of 0-48 (idx = 48 - life*48/1000 +/- 4; 0 = full gauge)",
+    "same": {
+     "3rdplus": 79,
+     "3rdkorea": 79
+    }
+   },
+   "40": {
+    "guess": "play.mid",
+    "conf": "medium",
+    "where": "= 3rdplus slot 80; gameplay table 800149fc idx 20-20 of 0-48 (idx = 48 - life*48/1000 +/- 4; 0 = full gauge)",
+    "same": {
+     "3rdplus": 80,
+     "3rdkorea": 80,
+     "5th": 18,
+     "4thplus": 18
+    }
+   },
+   "41": {
+    "guess": "play.mid",
+    "conf": "medium",
+    "where": "= 3rdplus slot 81; gameplay table 800149fc idx 21-21 of 0-48 (idx = 48 - life*48/1000 +/- 4; 0 = full gauge)",
+    "same": {
+     "3rdplus": 81,
+     "3rdkorea": 81
+    }
+   },
+   "42": {
+    "guess": "play.mid",
+    "conf": "medium",
+    "where": "= 3rdplus slot 82; gameplay table 800149fc idx 22-22 of 0-48 (idx = 48 - life*48/1000 +/- 4; 0 = full gauge)",
+    "same": {
+     "3rdplus": 82,
+     "3rdkorea": 82
+    }
+   },
+   "43": {
+    "guess": "play.bad",
+    "conf": "medium",
+    "where": "= 3rdplus slot 85; gameplay table 800149fc idx 31-44 of 0-48 (idx = 48 - life*48/1000 +/- 4; 0 = full gauge)",
+    "same": {
+     "3rdplus": 85,
+     "3rdkorea": 85
+    }
+   },
+   "44": {
+    "guess": "play.bad",
+    "conf": "medium",
+    "where": "= 3rdplus slot 89; gameplay table 800149fc idx 29-41 of 0-48 (idx = 48 - life*48/1000 +/- 4; 0 = full gauge)",
+    "same": {
+     "3rdplus": 89,
+     "3rdkorea": 89
+    }
+   },
+   "45": {
+    "guess": "play.bad",
+    "conf": "medium",
+    "where": "= 3rdplus slot 91; gameplay table 800149fc idx 30-42 of 0-48 (idx = 48 - life*48/1000 +/- 4; 0 = full gauge)",
+    "same": {
+     "3rdplus": 91,
+     "3rdkorea": 91
+    }
+   },
+   "46": {
+    "guess": "stage.failed",
+    "conf": "high",
+    "where": "= 3rdplus slot 94; FUN_80021f1c: failed, table 80010be0 = (46,47,48) repeated, by stage (+3 / +10 by mode)",
+    "same": {
+     "3rdplus": 94,
+     "3rdkorea": 94
+    }
+   },
+   "47": {
+    "guess": "stage.failed",
+    "conf": "high",
+    "where": "= 3rdplus slot 95; FUN_80021f1c: failed, table 80010be0 = (46,47,48) repeated, by stage (+3 / +10 by mode)",
+    "same": {
+     "3rdplus": 95,
+     "3rdkorea": 95
+    }
+   },
+   "48": {
+    "guess": "stage.failed",
+    "conf": "high",
+    "where": "= 3rdplus slot 104; FUN_80021f1c: failed, table 80010be0 = (46,47,48) repeated, by stage (+3 / +10 by mode)",
+    "same": {
+     "3rdplus": 104,
+     "3rdkorea": 104
+    }
+   },
+   "49": {
+    "guess": "result.final",
+    "conf": "high",
+    "where": "= 3rdplus slot 106 (identical ADPCM); 3rdplus: FUN_80022d0c: result frame 0x140 when there is no next stage, table 80010b58 by score hundreds digit",
+    "same": {
+     "3rdplus": 106,
+     "3rdkorea": 106
+    }
+   },
+   "50": {
+    "guess": "result.final",
+    "conf": "high",
+    "where": "= 3rdplus slot 107 (identical ADPCM); 3rdplus: FUN_80022d0c: result frame 0x140 when there is no next stage, table 80010b58 by score hundreds digit",
+    "same": {
+     "3rdplus": 107,
+     "3rdkorea": 107
+    }
+   },
+   "51": {
+    "guess": "result.final",
+    "conf": "high",
+    "where": "= 3rdplus slot 108 (identical ADPCM); 3rdplus: FUN_80022d0c: result frame 0x140 when there is no next stage, table 80010b58 by score hundreds digit",
+    "same": {
+     "3rdplus": 108,
+     "3rdkorea": 108
+    }
+   },
+   "52": {
+    "guess": "result.final",
+    "conf": "high",
+    "where": "= 3rdplus slot 109 (identical ADPCM); 3rdplus: FUN_80022d0c: result frame 0x140 when there is no next stage, table 80010b58 by score hundreds digit",
+    "same": {
+     "3rdplus": 109,
+     "3rdkorea": 109
+    }
+   },
+   "53": {
+    "guess": "result.final",
+    "conf": "high",
+    "where": "= 3rdplus slot 110 (identical ADPCM); 3rdplus: FUN_80022d0c: result frame 0x140 when there is no next stage, table 80010b58 by score hundreds digit",
+    "same": {
+     "3rdplus": 110,
+     "3rdkorea": 110
+    }
+   },
+   "54": {
+    "guess": "result.final",
+    "conf": "high",
+    "where": "= 3rdplus slot 111 (identical ADPCM); 3rdplus: FUN_80022d0c: result frame 0x140 when there is no next stage, table 80010b58 by score hundreds digit",
+    "same": {
+     "3rdplus": 111,
+     "3rdkorea": 111
+    }
+   },
+   "55": {
+    "guess": "result.grade.aa",
+    "conf": "high",
+    "where": "= 3rdplus slot 112 (identical ADPCM); 3rdplus: FUN_80022d0c: result frame 100, every player AA or better",
+    "same": {
+     "3rdplus": 112,
+     "3rdkorea": 112
+    }
+   },
+   "56": {
+    "guess": "result.grade.abc",
+    "conf": "high",
+    "where": "= 3rdplus slot 114; FUN_80021a84: one player below AA (random)",
+    "same": {
+     "3rdplus": 114,
+     "3rdkorea": 114
+    }
+   },
+   "57": {
+    "guess": "result.grade.abc",
+    "conf": "high",
+    "where": "= 3rdplus slot 115; FUN_80021a84: one player below AA (random)",
+    "same": {
+     "3rdplus": 115,
+     "3rdkorea": 115
+    }
+   },
+   "58": {
+    "guess": "result.grade.abc.versus",
+    "conf": "high",
+    "where": "= 3rdplus slot 117; FUN_80021a84: two players below AA, and every player C or worse (Euro has no 116/119)",
+    "also": [
+     "result.grade.d"
+    ],
+    "same": {
+     "3rdplus": 117,
+     "3rdkorea": 117
+    }
+   },
+   "59": {
+    "guess": "result.grade.abc.versus",
+    "conf": "high",
+    "where": "= 3rdplus slot 118 (identical ADPCM); 3rdplus: FUN_80022d0c: two players, below AA: 0x76/0x75 at random",
+    "also": [
+     "result.grade.abc"
+    ],
+    "same": {
+     "3rdplus": 118,
+     "3rdkorea": 118
+    }
+   },
+   "60": {
+    "guess": "nameentry",
+    "conf": "medium",
+    "where": "= 3rdplus slot 120 (identical ADPCM); 3rdplus: FUN_80024674: init of scene 0xe after a ranking check (FUN_800843c8 / FUN_80083f18)",
+    "same": {
+     "3rdplus": 120,
+     "3rdkorea": 120
+    }
+   },
+   "61": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "= 3rdplus slot 125; Euro's How To Play (FUN_8001fcbc) plays only 63, and nothing plays 61",
+    "same": {
+     "3rdplus": 125,
+     "3rdkorea": 125
+    }
+   },
+   "62": {
+    "guess": "ending",
+    "conf": "low",
+    "where": "= 3rdplus slot 126 (identical ADPCM); 3rdplus: FUN_8002477c: init of the second scene-0xe state (7.5 s, then back to attract); not seen in MAME",
+    "same": {
+     "3rdplus": 126,
+     "3rdkorea": 126
+    }
+   },
+   "63": {
+    "guess": "howtoplay.end",
+    "conf": "high",
+    "where": "= 3rdplus slot 128; FUN_8001fcbc: How To Play frame 0x3fc",
+    "same": {
+     "3rdplus": 128,
+     "3rdkorea": 128
+    }
+   },
+   "64": {
+    "guess": "select.music",
+    "conf": "high",
+    "where": "= 3rdplus slot 133; FUN_80020a0c: Select Music init (every stage)",
+    "same": {
+     "3rdplus": 133,
+     "3rdkorea": 133
+    }
+   },
+   "65": {
+    "guess": "ending.failed",
+    "conf": "high",
+    "where": "= 3rdplus slot 135 (identical ADPCM); 3rdplus: FUN_80023340: GAME OVER (scene 0x14) frame 5; MAME screenshot GAME OVER",
+    "same": {
+     "3rdplus": 135,
+     "3rdkorea": 135
+    }
+   },
+   "66": {
+    "guess": "select.difficulty.mode",
+    "conf": "high",
+    "where": "= 3rdplus slot 136; FUN_8002312c: game-mode select init",
+    "same": {
+     "3rdplus": 136,
+     "3rdkorea": 136
+    }
+   },
+   "67": {
+    "guess": "caution",
+    "conf": "high",
+    "where": "= 3rdplus slot 140 (identical ADPCM); 3rdplus: FUN_800236e8: a player presses Start with the other side idle; MAME: plays as the CAUTION screen (scene 0x15) opens",
+    "same": {
+     "3rdplus": 140,
+     "3rdkorea": 140
+    }
+   },
+   "68": {
+    "guess": "stage.intro.nonstop",
+    "conf": "medium",
+    "where": "= 3rdplus slot 142 (identical ADPCM); 3rdplus: FUN_800242a8: leaving course confirm (scene 0xb) in NONSTOP (800d5f90 & 1)",
+    "same": {
+     "3rdplus": 142,
+     "3rdkorea": 142
+    }
+   },
+   "69": {
+    "guess": "stage.intro.nonstop",
+    "conf": "low",
+    "where": "= 3rdplus slot 143 (identical ADPCM); 3rdplus: FUN_800242a8: leaving scene 0xb when not NONSTOP (no stock mode gets there)",
+    "same": {
+     "3rdplus": 143,
+     "3rdkorea": 143
+    }
+   },
+   "70": {
+    "guess": "select.music",
+    "conf": "high",
+    "where": "= 3rdplus slot 144; mode-confirm table 80010b7c (70,70,70,71,70)",
+    "same": {
+     "3rdplus": 144,
+     "3rdkorea": 144
+    }
+   },
+   "71": {
+    "guess": "select.music.soft",
+    "conf": "medium",
+    "where": "= 3rdplus slot 145; mode-confirm table 80010b7c, mode 4",
+    "also": [
+     "select.music"
+    ],
+    "same": {
+     "3rdplus": 145,
+     "3rdkorea": 145
+    }
+   },
+   "72": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "= 3rdplus slot 150; gameplay table 800149fc idx 14-14 of 0-48 (idx = 48 - life*48/1000 +/- 4; 0 = full gauge)",
+    "same": {
+     "3rdplus": 150,
+     "3rdkorea": 150
+    }
+   },
+   "73": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "= 3rdplus slot 151; gameplay table 800149fc idx 15-15 of 0-48 (idx = 48 - life*48/1000 +/- 4; 0 = full gauge)",
+    "same": {
+     "3rdplus": 151,
+     "3rdkorea": 151
+    }
+   },
+   "74": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "= 3rdplus slot 152; gameplay table 800149fc idx 16-16 of 0-48 (idx = 48 - life*48/1000 +/- 4; 0 = full gauge)",
+    "same": {
+     "3rdplus": 152,
+     "3rdkorea": 152
+    }
+   },
+   "75": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "= 3rdplus slot 153; gameplay table 800149fc idx 17-17 of 0-48 (idx = 48 - life*48/1000 +/- 4; 0 = full gauge)",
+    "same": {
+     "3rdplus": 153,
+     "3rdkorea": 153
+    }
+   },
+   "76": {
+    "guess": "play.mid",
+    "conf": "medium",
+    "where": "= 3rdplus slot 154; gameplay table 800149fc idx 23-23 of 0-48 (idx = 48 - life*48/1000 +/- 4; 0 = full gauge)",
+    "same": {
+     "3rdplus": 154,
+     "3rdkorea": 154
+    }
+   },
+   "77": {
+    "guess": "play.mid",
+    "conf": "medium",
+    "where": "= 3rdplus slot 155; gameplay table 800149fc idx 24-24 of 0-48 (idx = 48 - life*48/1000 +/- 4; 0 = full gauge)",
+    "same": {
+     "3rdplus": 155,
+     "3rdkorea": 155
+    }
+   },
+   "78": {
+    "guess": "play.mid",
+    "conf": "medium",
+    "where": "= 3rdplus slot 156; gameplay table 800149fc idx 25-25 of 0-48 (idx = 48 - life*48/1000 +/- 4; 0 = full gauge)",
+    "same": {
+     "3rdplus": 156,
+     "3rdkorea": 156
+    }
+   },
+   "79": {
+    "guess": "play.mid",
+    "conf": "medium",
+    "where": "= 3rdplus slot 157; gameplay table 800149fc idx 26-26 of 0-48 (idx = 48 - life*48/1000 +/- 4; 0 = full gauge)",
+    "same": {
+     "3rdplus": 157,
+     "3rdkorea": 157
+    }
+   },
+   "80": {
+    "guess": "play.mid",
+    "conf": "medium",
+    "where": "= 3rdplus slot 158; gameplay table 800149fc idx 27-27 of 0-48 (idx = 48 - life*48/1000 +/- 4; 0 = full gauge)",
+    "same": {
+     "3rdplus": 158,
+     "3rdkorea": 158
+    }
+   },
+   "81": {
+    "guess": "play.mid",
+    "conf": "medium",
+    "where": "= 3rdplus slot 159; gameplay table 800149fc idx 28-28 of 0-48 (idx = 48 - life*48/1000 +/- 4; 0 = full gauge)",
+    "same": {
+     "3rdplus": 159,
+     "3rdkorea": 159
+    }
+   },
+   "82": {
+    "guess": "result.grade.aaa",
+    "conf": "high",
+    "where": "= 3rdplus slot 172 (identical ADPCM); 3rdplus: FUN_80022d0c: result frame 100, any player AAA (grade code 1)",
+    "same": {
+     "3rdplus": 172,
+     "3rdkorea": 172
+    }
+   }
+  },
+  "solo2000": {
+   "20": {
+    "guess": "select.music.decide",
+    "conf": "medium",
+    "where": "FUN_800221b0: decision in scene 7 (music select): loads dj_slct(n) and plays it, n = 800bfdc4 % 7 (table 80010720)"
+   },
+   "21": {
+    "guess": "select.music.decide",
+    "conf": "medium",
+    "where": "FUN_800221b0: decision in scene 7 (music select): loads dj_slct(n) and plays it, n = 800bfdc4 % 7 (table 80010720)"
+   },
+   "22": {
+    "guess": "select.music.decide",
+    "conf": "medium",
+    "where": "FUN_800221b0: decision in scene 7 (music select): loads dj_slct(n) and plays it, n = 800bfdc4 % 7 (table 80010720)"
+   },
+   "23": {
+    "guess": "select.music.decide",
+    "conf": "medium",
+    "where": "FUN_800221b0: decision in scene 7 (music select): loads dj_slct(n) and plays it, n = 800bfdc4 % 7 (table 80010720)"
+   },
+   "24": {
+    "guess": "select.music.decide",
+    "conf": "medium",
+    "where": "FUN_800221b0: decision in scene 7 (music select): loads dj_slct(n) and plays it, n = 800bfdc4 % 7 (table 80010720)"
+   },
+   "25": {
+    "guess": "select.music.decide",
+    "conf": "medium",
+    "where": "FUN_800221b0: decision in scene 7 (music select): loads dj_slct(n) and plays it, n = 800bfdc4 % 7 (table 80010720)"
+   },
+   "26": {
+    "guess": "select.music.decide",
+    "conf": "medium",
+    "where": "FUN_800221b0: decision in scene 7 (music select): loads dj_slct(n) and plays it, n = 800bfdc4 % 7 (table 80010720)"
+   },
+   "27": {
+    "guess": "stage.intro.1",
+    "conf": "medium",
+    "where": "FUN_80025064: scene 3 init, loads dj_st_c1 by 800bfdb0 & 3 and plays it"
+   },
+   "28": {
+    "guess": "stage.intro.2",
+    "conf": "medium",
+    "where": "FUN_80025064: scene 3 init, loads dj_st_c2 by 800bfdb0 & 3 and plays it"
+   },
+   "29": {
+    "guess": "stage.intro.3",
+    "conf": "medium",
+    "where": "FUN_80025064: scene 3 init, loads dj_st_c3 by 800bfdb0 & 3 and plays it"
+   },
+   "30": {
+    "guess": "stage.intro.4",
+    "conf": "medium",
+    "where": "FUN_80025064: scene 3 init, loads dj_st_c4 by 800bfdb0 & 3 and plays it"
+   },
+   "31": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "dj_st_c5: no code loads VAB 0x0e/plays 0x1f (FUN_80025064 picks 1-4 only)"
+   },
+   "33": {
+    "guess": "play.mid",
+    "conf": "medium",
+    "where": "FUN_8004ce90: game1 (set 0 = 800bfdc4 & 1) table 800136c0 idx 4 of 1-9; idx = base by gauge 800bfdde (<125: 1-2, <250: 2-3, <375: 3-5, else 5-7) + combo bonus, cap 9"
+   },
+   "34": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "FUN_8004ce90: game1 (set 0 = 800bfdc4 & 1) table 800136c0 idx 5 of 1-9; idx = base by gauge 800bfdde (<125: 1-2, <250: 2-3, <375: 3-5, else 5-7) + combo bonus, cap 9"
+   },
+   "35": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "FUN_8004ce90: game1 (set 0 = 800bfdc4 & 1) table 800136c0 idx 6 of 1-9; idx = base by gauge 800bfdde (<125: 1-2, <250: 2-3, <375: 3-5, else 5-7) + combo bonus, cap 9"
+   },
+   "36": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "FUN_8004ce90: game1 (set 0 = 800bfdc4 & 1) table 800136c0 idx 9 of 1-9; idx = base by gauge 800bfdde (<125: 1-2, <250: 2-3, <375: 3-5, else 5-7) + combo bonus, cap 9"
+   },
+   "37": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "FUN_8004ce90: game1 (set 0 = 800bfdc4 & 1) table 800136c0 idx 7 of 1-9; idx = base by gauge 800bfdde (<125: 1-2, <250: 2-3, <375: 3-5, else 5-7) + combo bonus, cap 9"
+   },
+   "38": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "FUN_8004ce90: game1 (set 0 = 800bfdc4 & 1) table 800136c0 idx 8 of 1-9; idx = base by gauge 800bfdde (<125: 1-2, <250: 2-3, <375: 3-5, else 5-7) + combo bonus, cap 9"
+   },
+   "39": {
+    "guess": "play.mid",
+    "conf": "medium",
+    "where": "FUN_8004ce90: game1 (set 0 = 800bfdc4 & 1) table 800136c0 idx 3 of 1-9; idx = base by gauge 800bfdde (<125: 1-2, <250: 2-3, <375: 3-5, else 5-7) + combo bonus, cap 9"
+   },
+   "40": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "game1 comment table 800136c0 idx 0, but FUN_8004ce90's index is never below 1"
+   },
+   "41": {
+    "guess": "play.bad",
+    "conf": "medium",
+    "where": "FUN_8004ce90: game1 (set 0 = 800bfdc4 & 1) table 800136c0 idx 1 of 1-9; idx = base by gauge 800bfdde (<125: 1-2, <250: 2-3, <375: 3-5, else 5-7) + combo bonus, cap 9"
+   },
+   "42": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "game1 tone 9: not in table 800136c0 (same audio as 0x35)"
+   },
+   "43": {
+    "guess": "play.bad",
+    "conf": "medium",
+    "where": "FUN_8004ce90: game1 (set 0 = 800bfdc4 & 1) table 800136c0 idx 2 of 1-9; idx = base by gauge 800bfdde (<125: 1-2, <250: 2-3, <375: 3-5, else 5-7) + combo bonus, cap 9"
+   },
+   "44": {
+    "guess": "play.mid",
+    "conf": "medium",
+    "where": "FUN_8004ce90: game2 (set 1 = 800bfdc4 & 1) table 800136c0 idx 3 of 1-9; idx = base by gauge 800bfdde (<125: 1-2, <250: 2-3, <375: 3-5, else 5-7) + combo bonus, cap 9"
+   },
+   "45": {
+    "guess": "play.mid",
+    "conf": "medium",
+    "where": "FUN_8004ce90: game2 (set 1 = 800bfdc4 & 1) table 800136c0 idx 4 of 1-9; idx = base by gauge 800bfdde (<125: 1-2, <250: 2-3, <375: 3-5, else 5-7) + combo bonus, cap 9"
+   },
+   "46": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "FUN_8004ce90: game2 (set 1 = 800bfdc4 & 1) table 800136c0 idx 5 of 1-9; idx = base by gauge 800bfdde (<125: 1-2, <250: 2-3, <375: 3-5, else 5-7) + combo bonus, cap 9"
+   },
+   "47": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "FUN_8004ce90: game2 (set 1 = 800bfdc4 & 1) table 800136c0 idx 9 of 1-9; idx = base by gauge 800bfdde (<125: 1-2, <250: 2-3, <375: 3-5, else 5-7) + combo bonus, cap 9"
+   },
+   "48": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "FUN_8004ce90: game2 (set 1 = 800bfdc4 & 1) table 800136c0 idx 7 of 1-9; idx = base by gauge 800bfdde (<125: 1-2, <250: 2-3, <375: 3-5, else 5-7) + combo bonus, cap 9"
+   },
+   "49": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "FUN_8004ce90: game2 (set 1 = 800bfdc4 & 1) table 800136c0 idx 8 of 1-9; idx = base by gauge 800bfdde (<125: 1-2, <250: 2-3, <375: 3-5, else 5-7) + combo bonus, cap 9"
+   },
+   "50": {
+    "guess": "play.good",
+    "conf": "medium",
+    "where": "FUN_8004ce90: game2 (set 1 = 800bfdc4 & 1) table 800136c0 idx 6 of 1-9; idx = base by gauge 800bfdde (<125: 1-2, <250: 2-3, <375: 3-5, else 5-7) + combo bonus, cap 9"
+   },
+   "51": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "game2 comment table 800136c0 idx 0, but FUN_8004ce90's index is never below 1"
+   },
+   "52": {
+    "guess": "play.bad",
+    "conf": "medium",
+    "where": "FUN_8004ce90: game2 (set 1 = 800bfdc4 & 1) table 800136c0 idx 1 of 1-9; idx = base by gauge 800bfdde (<125: 1-2, <250: 2-3, <375: 3-5, else 5-7) + combo bonus, cap 9"
+   },
+   "53": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "game2 tone 9: not in table 800136c0 (same audio as 0x2a)"
+   },
+   "54": {
+    "guess": "play.bad",
+    "conf": "medium",
+    "where": "FUN_8004ce90: game2 (set 1 = 800bfdc4 & 1) table 800136c0 idx 2 of 1-9; idx = base by gauge 800bfdde (<125: 1-2, <250: 2-3, <375: 3-5, else 5-7) + combo bonus, cap 9"
+   },
+   "55": {
+    "guess": "stage.cleared",
+    "conf": "medium",
+    "where": "FUN_80023790: stage end frame 0x14, cleared: dj_clr(counter % 4 + 1)"
+   },
+   "56": {
+    "guess": "stage.cleared",
+    "conf": "medium",
+    "where": "FUN_80023790: stage end frame 0x14, cleared: dj_clr(counter % 4 + 1)"
+   },
+   "57": {
+    "guess": "stage.cleared",
+    "conf": "medium",
+    "where": "FUN_80023790: stage end frame 0x14, cleared: dj_clr(counter % 4 + 1)"
+   },
+   "58": {
+    "guess": "stage.cleared",
+    "conf": "medium",
+    "where": "FUN_80023790: stage end frame 0x14, cleared: dj_clr(counter % 4 + 1)"
+   },
+   "59": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "dj_chr1-5: no code loads these VABs or plays 0x3b-0x3f"
+   },
+   "60": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "dj_chr1-5: no code loads these VABs or plays 0x3b-0x3f"
+   },
+   "61": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "dj_chr1-5: no code loads these VABs or plays 0x3b-0x3f"
+   },
+   "62": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "dj_chr1-5: no code loads these VABs or plays 0x3b-0x3f"
+   },
+   "63": {
+    "guess": "unused",
+    "conf": "high",
+    "where": "dj_chr1-5: no code loads these VABs or plays 0x3b-0x3f"
+   },
+   "64": {
+    "guess": "stage.failed",
+    "conf": "high",
+    "where": "FUN_80023790: stage end frame 0x14, failed: dj_fail(counter % 5 + 1) (after the 'close' sfx 0x48 at frame 4)"
+   },
+   "65": {
+    "guess": "stage.failed",
+    "conf": "high",
+    "where": "FUN_80023790: stage end frame 0x14, failed: dj_fail(counter % 5 + 1) (after the 'close' sfx 0x48 at frame 4)"
+   },
+   "66": {
+    "guess": "stage.failed",
+    "conf": "high",
+    "where": "FUN_80023790: stage end frame 0x14, failed: dj_fail(counter % 5 + 1) (after the 'close' sfx 0x48 at frame 4)"
+   },
+   "67": {
+    "guess": "stage.failed",
+    "conf": "high",
+    "where": "FUN_80023790: stage end frame 0x14, failed: dj_fail(counter % 5 + 1) (after the 'close' sfx 0x48 at frame 4)"
+   },
+   "68": {
+    "guess": "stage.failed",
+    "conf": "high",
+    "where": "FUN_80023790: stage end frame 0x14, failed: dj_fail(counter % 5 + 1) (after the 'close' sfx 0x48 at frame 4)"
+   },
+   "69": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "end.vab tones 0/1: FUN_800251f0 loads end.vab but plays only 0x47"
+   },
+   "70": {
+    "guess": "unused",
+    "conf": "medium",
+    "where": "end.vab tones 0/1: FUN_800251f0 loads end.vab but plays only 0x47"
+   },
+   "71": {
+    "guess": "ending",
+    "conf": "medium",
+    "where": "FUN_800251f0: scene 0xd init stops the music, loads end.vab and plays 0x47"
+   }
   }
  },
  "approved": {}

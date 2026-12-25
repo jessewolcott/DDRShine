@@ -218,6 +218,37 @@ differently; they aren't sources yet). The role table is being filled from the d
 MAX decompiled the same way as EXTREME, `Source/agents/announcer/`) and by ear in the Voice tab.
 Not yet tested in MAME with a full table.
 
+### Announcer sources: every mix (December 2026)
+
+`tools/announcer.py` takes the announcer from any mix with a voice source. The EXTREME, MAX2 and MAX
+banks are read by `spubank`; the others come from extractors that return each clip as PCM at the
+rate its game plays it (`tools/disc/voice_<family>.py`: `MIXES`, `clips(mix)`). Every source clip is
+converted to the engine's rate and re-encoded for the bank. Roles come from each program's call
+sites (decompiles in `Source/agents/voice/`, notes there per family) and are merged into
+`tools/mixes/announcer_roles.json` as guesses; `"same"` links a clip to the identical recording in
+another mix.
+
+| Mix | Where the voice is | Voice clips | Rate (how measured) | EXTREME lines a swap fills |
+|---|---|---|---|---|
+| EXTREME | SPU bank, card 8C 0x18C0000 | 118 | 16,000 (MAME) | own |
+| MAX2 | SPU bank, 7C 0xC71800 | 129 | 22,050 (MAME) | 100 |
+| MAX | SPU bank, 6C 0xC8A800 | 128 | 22,050 (MAME) | 98 |
+| EuroMIX 2 | SPU bank, E2C 0x1C40800 | 155 | 22,050 (MAME) | 93; the MAX/MAX2/EXTREME announcer, ~90 near-identical recordings |
+| 5thMIX | SPU bank (older driver), 5C 0xD1C000 | 83 | 22,050 voice, 18,000 title (program pitch tables; MAME) | 67 |
+| 4thMIX PLUS | SPU bank (older driver), 4PC 0xD1C000 | 83 | 22,050 (pitch tables; MAME) | 68; same recordings as 5th in slots 0-81 |
+| 3rdMIX PLUS | SPU sample bank on the 3PC card outside the file table (list 0x7F8000, data 0x400000) | 203 (76 never played) | 18,000 (program pitch 0x688; MAME, 8 clips r 0.44-0.97) | 79 |
+| 3rdMIX Ver.KOREA | the same 228 clips as 3rd PLUS (3KC) | 203 | 18,000 | 79 |
+| EuroMIX | flash files data/vab/ddr3.lst + ddr3.vas: a trimmed copy of 3rd PLUS | 83 | 18,000 | 76 |
+| Solo 2000 | 36 VAB files | 51 | 22,050; game2/end tones 20,812 (MAME) | 40: its own DJ lines |
+| Disney's Rave | VAB files in the early flash FS (IN/DR) | 32 | 22,050 (libsnd pitch; MAME) | 15: no gameplay comments or grades in this engine |
+| DREAMS COME TRUE | VAB files (IN/DCT) | 55 | 22,050; mode lines 18,900 (libsnd pitch; MAME, and *observed* at the right speed in an EXTREME build) | 28 |
+| TRUE KiSS DESTiNATiON | VAB files (GN884JA.BIN on its CD) | 55 | 22,050 (computed, same clips as DCT) | 28 |
+
+The early engine (Disney's Rave, DCT, TKD) speaks only in menus, how-to-play, stage clear/fail and
+results, so a swap from it keeps EXTREME's voice for gameplay comments and most result lines; a voice
+pack can fill those from another mix. The Voice tab's Matrix shows every role across the mixes, with
+"approve" per role (stored with the clips it had, so a later change shows as "re-check").
+
 ### Fitting a bank into an engine
 
 | Limit | EXTREME | Note |

@@ -38,7 +38,9 @@ BANKS = {
 RATE = 16000                      # observed: EXTREME clips match a MAME recording at 16 kHz
 # Playback rate of each bank's program (observed in MAME: EXTREME 16 kHz, MAX2 22.05 kHz). The program
 # plays every clip at its own rate, so a clip moved between engines must be resampled (convert()).
-RATES = {"extreme": 16000, "max2": 22050, "max": 22050, "5th": 16000, "4thplus": 16000}
+# 5th and 4th PLUS use an older driver that pitches each clip from its parameters (voices 22,050 Hz,
+# some effects 18,000, loops 8,000): tools/disc/voice_newer.py gives their per-clip rates.
+RATES = {"extreme": 16000, "max2": 22050, "max": 22050, "5th": 22050, "4thplus": 22050}
 _F = [(0, 0), (60, 0), (115, -52), (98, -55), (122, -60)]
 
 

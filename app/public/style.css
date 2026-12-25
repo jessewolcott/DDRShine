@@ -226,3 +226,8 @@ table.matrix button.ap.ok { background: var(--lime); color: #111; border-color: 
 table.matrix button.ap.changed { background: var(--amber); color: #111; border-color: transparent; }
 table.matrix tr.ap-ok td.role { color: var(--lime); }
 table.matrix td { min-width: 12em; }
+table.matrix th { position: static; white-space: nowrap; }
+table.matrix td { min-width: 15em; }
+table.matrix td.role, table.matrix th:first-child { position: sticky; left: 0; background: var(--bg); z-index: 1; min-width: 13em; }
+table.matrix td.apc { min-width: 7.5em; }
+table.matrix .clip .w { min-width: 8em; }
