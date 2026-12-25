@@ -66,6 +66,11 @@
       <label>Theme
         <select id="b-theme"><option value="">None (the engine's own)</option>
         <option value="edited">My edited theme folder (Theme tab)</option></select></label>
+      <label>Menu music
+        <select id="b-menumusic" title="--menu-music: title, Select Music, results and name-entry music from another mix, re-encoded to fit the I/O board's preload cache (docs/sound.md)">
+          <option value="">The engine's own</option><option value="theme">Follow the theme</option>
+          <option value="extreme">EXTREME</option><option value="max2">DDRMAX2</option><option value="max">DDRMAX</option>
+          <option value="5th">5thMIX</option><option value="4thplus">4thMIX PLUS</option></select></label>
       <label>Song cap (--songcap) <input id="b-songcap" type="number" min="0" placeholder="stock"
         title="Extreme 248-505, MAX2 120-179: patch the program for more songs"></label>
       <label>Loading screen name <input id="b-loadname" maxlength="11" size="14" placeholder="EXTREME PRO"

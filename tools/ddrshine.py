@@ -683,13 +683,43 @@ def cmd_build(args):
     # the I/O board's preload cache (FUN_800b02a0): every preview must still fit
     tab = p.mp3_tab if p.mp3_tab is not None else base_fs.read("data/mp3/mp3_tab.bin")
     ents = library.parse_mp3_tab(tab)
-    sized = []
-    for e in ents:
-        try:
-            r = iso.find(f"{P.audio_dir}/{library._mp3_name(e)}.DAT")
-        except FileNotFoundError:          # one stock entry has no file on the disc
-            continue
-        sized.append((e[14] if e[14] < 0x80 else -1, r[2]))
+
+    def preload_sizes():
+        sized = []
+        for e in ents:
+            try:
+                r = iso.find(f"{P.audio_dir}/{library._mp3_name(e)}.DAT")
+            except FileNotFoundError:          # one stock entry has no file on the disc
+                continue
+            sized.append((e[14] if e[14] < 0x80 else -1, r[2]))
+        return sized
+
+    # menu music from another mix (tools/menumusic.py): last, so it can spend what the cache has left
+    menu_mix = getattr(args, "menu_music", None)
+    if menu_mix == "theme":
+        menu_mix = args.theme if args.theme and not os.path.isdir(args.theme) and args.theme != "edited" else None
+        import menumusic
+        if menu_mix is None or menu_mix not in menumusic.MIXES:
+            print(f"menu music: no menu music for theme {args.theme!r} (have {', '.join(menumusic.MIXES)}); "
+                  "keeping the engine's own")
+            menu_mix = None
+    if menu_mix and menu_mix.split(":")[0] != P.id:
+        import menumusic
+        lv, free, _, pr = remaster.preload_check(preload_sizes())
+        spare = max(0, free - menumusic.MARGIN) if pr and lv == max(pr) else 0
+        menu, lines = menumusic.plan(ws, menu_mix, extra=spare)
+        print("menu music:\n  " + "\n  ".join(lines))
+        by_path = {a["path"]: a for a in manifest.get("audio", [])}
+        for path, data in menu.items():
+            a = by_path[path]
+            if changed_audio(ws, a) is not None or path in rp.audio:
+                iso.close()
+                raise SystemExit(f"audio/{path}: replaced in audio/ (or remastered) and by --menu-music; keep one")
+            iso.replace(f"{P.audio_dir}/{a['dat']}.DAT",
+                        k573mp3.encrypt(data, *k573mp3.keys_from_entry(bytes.fromhex(a["key"]))))
+        report["changed"].append(f"menu music from {menu_mix}: {len(menu)} tracks")
+        report["menu_music"] = {"mix": menu_mix, "tracks": lines}
+    sized = preload_sizes()
     level, left, budget, prios = remaster.preload_check(sized)
     report["preload"] = {"levels_loaded": level, "levels": prios, "free_bytes": left, "budget": budget}
     if prios and level < max(prios) and P.id != "extreme":
@@ -974,6 +1004,10 @@ def main():
                                     "this engine, tools/mixes/themes.py), a mix theme folder, or an engine theme folder "
                                     "from tools/theme.py export whose edited PNGs replace UI textures")
     b.add_argument("--remaster", help="remaster folder (default: <workspace>/remaster)")
+    b.add_argument("--menu-music", metavar="MIX",
+                   help="menu music (title, Select Music, results, name entry, ...) from another mix: extreme, max2, "
+                        "max, 5th, 4thplus, or 'theme' for the --theme mix's; MIX:sele,staf,... swaps only those tracks. Fits the I/O board's preload cache; "
+                        "tracks the mix lacks keep the engine's own (tools/menumusic.py, docs/sound.md)")
     b.add_argument("--allow-streamed-previews", action="store_true",
                    help="build even if the previews no longer fit the preload cache (for measurements)")
     b.add_argument("--unlocks", choices=("all", "stock"), default="all",

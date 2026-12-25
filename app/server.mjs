@@ -163,6 +163,11 @@ function jobFromRequest(b) {
       }
       if (b.marvelous) args.push("--marvelous");
       if (b.filetable) args.push("--filetable");
+      if (typeof b.menuMusic === "string" && b.menuMusic) {     // MIX, MIX:code,code or theme
+        if (!/^(theme|extreme|max2|max|5th|4thplus)(:[a-z]{4}(,[a-z]{4})*)?$/.test(b.menuMusic))
+          throw new Error(`bad menu music ${b.menuMusic}`);
+        args.push("--menu-music", b.menuMusic);
+      }
       for (const [key, flag] of [["library", "--library"], ["remaster", "--remaster"]]) {
         if (!b[key]) continue;
         if (!fs.existsSync(String(b[key]))) throw new Error(`no ${key} ${b[key]}`);

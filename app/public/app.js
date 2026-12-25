@@ -307,6 +307,7 @@ $("#btn-build").onclick = () => runJob({ kind: "build", name: $("#b-name").value
   defaultName: on("#b-defname") ? $("#b-defname").value.trim() : undefined,
   memcard: $("#b-memcard").value, artCd: on("#b-artcd") ? $("#b-artcd").value : undefined,
   courses: !on("#b-courses") ? undefined : $("#b-courses").value === "file" ? $("#b-courses-file").value.trim() : $("#b-courses").value,
+  menuMusic: $("#b-menumusic").value,
   marvelous: on("#b-marvelous") && $("#b-marvelous").checked, filetable: on("#b-filetable") && $("#b-filetable").checked,
   library: $("#b-library").value.trim(), remaster: $("#b-remaster").value.trim(),
   openOn: on("#b-openon") ? $("#b-openon").value.trim() : "", allowStreamedPreviews: $("#b-streamed").checked,

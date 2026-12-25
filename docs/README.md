@@ -131,7 +131,8 @@ import), `onsets.py`/`radar.py` (chart alignment and groove radar), `map_disc.py
 `ddrshine.py` is the command line (`extract`, `library`, `build`, `builds`, `disc`, `test`).
 `library.py`, `builds.py`, `theme.py`, `remaster.py`, `synctest.py` and `appdata.py` (the app's
 data) sit behind it. `catalogue.py` writes the full song list (Source/catalogue.csv) and
-`wheelart.py` dumps every mix's song-wheel art with to-do lists for redrawing it.
+`wheelart.py` dumps every mix's song-wheel art with to-do lists for redrawing it. `menumusic.py` is
+`build --menu-music`: another mix's menu music, fitted to the preload cache.
 
 ## Timeline
 

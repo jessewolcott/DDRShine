@@ -76,6 +76,30 @@ than EXTREME's, so dropping it in unchanged would push every preview out of the 
 must re-encode each file to at most the size of the file it replaces (EXTREME's own are 80–96 kbps)
 or check the build-report `preload` figure and refuse.
 
+**Built** (December 2026): `build --menu-music MIX` (`tools/menumusic.py`). It does the
+replacement last in the build, so it knows what the preload cache has left: the new tracks share the
+bytes of the tracks they replace plus that free space (less 64 KB), and when they don't fit, every
+track over its share is re-encoded at one common bitrate (the highest that fits; re-encodes keep the
+raw-decode timing, `mix_import.encode_aligned`, and are cached in `Source/cache/menumusic`). `selc`
+falls back to the source's `sele`; other codes the source lacks keep the engine's own.
+`MIX:sele,staf` swaps only those tracks. `--menu-music theme` follows `--theme`. The recipe of a
+saved build keeps it, and the app's Build tab has a picker.
+
+What fits (*observed*, planner output):
+
+| Target | Source | Bitrate |
+|---|---|---|
+| stock EXTREME (781 KB of cache free) | MAX (7 tracks, 383 s) | 56 kbit/s |
+| 446-song omnimix (the previews leave ~9 KB) | MAX | 40 kbit/s |
+| 446-song omnimix | MAX2 (7 tracks) | 80 kbit/s (MAX2's own discs: 96) |
+| 446-song omnimix | 4th PLUS (5 tracks) | 56 kbit/s |
+
+MAX, 5th and 4th PLUS tracks are long (MAX's `stae` is 107 s, EXTREME's 35 s), so they lose the most.
+
+*Observed* in MAME: the 446-song omnimix built with `--theme max --menu-music theme` boots and plays;
+its recording matches MAX's `sele` from Select Style on (r 0.72–0.91 over 116–126 s, the track's
+offset advancing with the recording), against r ≤ 0.17 for EXTREME's `sele`.
+
 Not checked: how the game loops a menu track (the player is called with a second argument that may
 be a loop flag); a source track that loops cleanly in its own mix should loop the same here, since
 it's played by the same player.
