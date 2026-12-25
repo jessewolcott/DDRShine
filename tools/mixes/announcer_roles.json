@@ -328,7 +328,8 @@
     "where": "FUN_8003b2c4: every 8 beats, gauge < 251, table 8001562c (MAME stage: 64,67,108,110); also FUN_800a2e60 how-to-play step 10",
     "also": [
      "howtoplay.end"
-    ]
+    ],
+    "flag": "test note"
    },
    "68": {
     "guess": "play.good",
@@ -564,7 +565,7 @@
     "where": "no call site: no constant jal to the clip player and in no resolved table"
    },
    "102": {
-    "guess": "gameover.menu",
+    "guess": "memcard.access",
     "conf": "medium",
     "where": "FUN_8005df58: scene 0x19 (same letters, reached from the menu flow with no stage played) step 0x13",
     "role": "",
@@ -572,7 +573,7 @@
     "by": "ear"
    },
    "103": {
-    "guess": "gameover",
+    "guess": "memcard.donttouch",
     "conf": "medium",
     "where": "FUN_8005df58: scene 0x16 (game-end letters) at step 0x13; entered when the game ends (FUN_80024db8 -> state 11)",
     "role": "",
@@ -580,7 +581,7 @@
     "by": "ear"
    },
    "104": {
-    "guess": "gameover.menu.2",
+    "guess": "memcard.ok",
     "conf": "medium",
     "where": "FUN_8005df58: scene 0x19 step 0x15, stops 102",
     "role": "",
@@ -588,7 +589,7 @@
     "by": "ear"
    },
    "105": {
-    "guess": "gameover.2",
+    "guess": "memcard.pullout",
     "conf": "medium",
     "where": "FUN_8005df58: scene 0x1a frame 2, stops 103",
     "role": "",
@@ -767,7 +768,8 @@
     "where": "FUN_80099a3c: rank 1-5 line like 135, but the function has no caller (dead code)",
     "also": [
      "nameentry.ranked"
-    ]
+    ],
+    "flag": "test note"
    },
    "138": {
     "guess": "select.style",
@@ -1331,22 +1333,22 @@
     "where": "FUN_80024a7c: failed, frame 0x5f, random of 8 (table 80010d8c; 112 skipped)"
    },
    "119": {
-    "guess": "gameover.menu",
+    "guess": "memcard.access",
     "conf": "medium",
     "where": "FUN_8005c040: scene 0x19 step 0x13 (= EXTREME 102)"
    },
    "120": {
-    "guess": "gameover",
+    "guess": "memcard.donttouch",
     "conf": "medium",
     "where": "FUN_8005c040: scene 0x16 step 0x13 (= EXTREME 103)"
    },
    "121": {
-    "guess": "gameover.menu.2",
+    "guess": "memcard.ok",
     "conf": "medium",
     "where": "FUN_8005c040: scene 0x19 step 0x15 (= EXTREME 104)"
    },
    "122": {
-    "guess": "gameover.2",
+    "guess": "memcard.pullout",
     "conf": "medium",
     "where": "FUN_8005c040: scene 0x1a frame 2 (= EXTREME 105)"
    },
@@ -1474,7 +1476,8 @@
    "148": {
     "guess": "nameentry.ranked.top5",
     "conf": "high",
-    "where": "FUN_80090a98: rank 4-5"
+    "where": "FUN_80090a98: rank 4-5",
+    "flag": "test note"
    },
    "149": {
     "guess": "nameentry.ranked",
@@ -1487,7 +1490,8 @@
     "where": "FUN_80092c4c: rank line, function has no caller (dead code, = EXTREME 137)",
     "also": [
      "nameentry.ranked"
-    ]
+    ],
+    "flag": "test note"
    },
    "151": {
     "guess": "select.style",
@@ -1975,22 +1979,22 @@
     "where": "FUN_80027e64: failed, random of 9"
    },
    "113": {
-    "guess": "gameover.menu",
+    "guess": "memcard.access",
     "conf": "medium",
     "where": "FUN_8005b81c: scene 0x19 step 0x13"
    },
    "114": {
-    "guess": "gameover",
+    "guess": "memcard.donttouch",
     "conf": "medium",
     "where": "FUN_8005b81c: scene 0x16 step 0x13"
    },
    "115": {
-    "guess": "gameover.menu.2",
+    "guess": "memcard.ok",
     "conf": "medium",
     "where": "FUN_8005b81c: scene 0x19 step 0x15"
    },
    "116": {
-    "guess": "gameover.2",
+    "guess": "memcard.pullout",
     "conf": "medium",
     "where": "FUN_8005b81c: scene 0x1a frame 2"
    },
@@ -2128,7 +2132,8 @@
    "142": {
     "guess": "nameentry.ranked.top5",
     "conf": "high",
-    "where": "FUN_80088748: rank 4-5"
+    "where": "FUN_80088748: rank 4-5",
+    "flag": "test note"
    },
    "143": {
     "guess": "nameentry.ranked",
@@ -2151,7 +2156,8 @@
     "where": "FUN_8008a3c8: no caller (dead code, = EXTREME 137 / MAX2 150)",
     "also": [
      "nameentry.ranked"
-    ]
+    ],
+    "flag": "test note"
    },
    "147": {
     "guess": "select.style",

@@ -58,7 +58,7 @@
   <!-- VOICE -->
   <section id="tab-voice" class="tab">
     <div class="toolbar">
-      <div class="seg" id="v-mode"><button data-m="label" class="on">Label clips</button><button data-m="pack">Voice pack</button></div>
+      <div class="seg" id="v-mode"><button data-m="label" class="on">Label clips</button><button data-m="matrix">Matrix</button><button data-m="pack">Voice pack</button></div>
       <span class="grow"></span>
       <p class="hint" id="v-hint"></p>
     </div>
@@ -72,6 +72,16 @@
           Roles marked <i>guess</i> come from the program code; yours replace them.</p>
       </div>
       <table class="voice" id="v-clips"></table>
+    </div>
+    <div id="v-matrix" hidden>
+      <div class="toolbar">
+        <input type="search" id="vm-q" placeholder="Filter role or words">
+        <label class="inl check"><input type="checkbox" id="vm-flagged"> Flagged only</label>
+        <label class="inl check"><input type="checkbox" id="vm-unused"> Show unused clips</label>
+        <p class="hint">Each role and the clips that say it in each mix. &#9873; flags a clip to check (click again to clear);
+          a cell without a clip says what the swap does instead.</p>
+      </div>
+      <table class="voice matrix" id="vm-table"></table>
     </div>
     <div id="v-pack" hidden>
       <div class="toolbar">

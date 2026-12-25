@@ -331,6 +331,12 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, await pyJson(["json-label", b.mix, String(b.slot), String(b.role || "").slice(0, 60),
         String(b.says || "").slice(0, 200)], "announcer.py"));
     }
+    if (url.pathname === "/api/voice/flag" && req.method === "POST") {
+      const b = JSON.parse((await readBody(req)).toString() || "{}");
+      if (!VOICE_MIXES.includes(b.mix) || !Number.isInteger(b.slot)) return send(res, 400, { error: "mix and slot" });
+      return send(res, 200, await pyJson(["json-flag", b.mix, String(b.slot), b.flag ? "1" : "0",
+        String(b.note || "").slice(0, 200)], "announcer.py"));
+    }
     if (url.pathname === "/api/voice/fill") {
       const mix = q.get("mix");
       if (!VOICE_MIXES.includes(mix)) return send(res, 400, { error: "mix: extreme, max2 or max" });

@@ -24,6 +24,7 @@ JSON for the app (tools/appdata.py style, one object on stdout):
     python tools/announcer.py json-clips MIX             # voice clips, labels, WAV paths
     python tools/announcer.py json-label MIX SLOT ROLE SAYS
     python tools/announcer.py json-fill MIX              # a pack filled by role from MIX
+    python tools/announcer.py json-flag MIX SLOT 1|0 [NOTE]   # flag a clip for checking (Matrix)
 """
 import json
 import os
@@ -127,6 +128,22 @@ def set_label(mix, slot, role, says):
     e.update({"role": role.strip(), "says": says.strip(), "by": "ear"})
     if not e["says"]:
         del e["says"]
+    data["mixes"][mix] = dict(sorted(t.items(), key=lambda kv: int(kv[0])))
+    tmp = ROLES_FILE + ".tmp"
+    json.dump(data, open(tmp, "w", encoding="utf-8"), indent=1, ensure_ascii=False)
+    os.replace(tmp, ROLES_FILE)
+    return e
+
+
+def set_flag(mix, slot, flag, note=""):
+    """Flag a clip for checking (the Voice tab's Matrix), with an optional note; flag False clears it."""
+    data = table()
+    t = data["mixes"].setdefault(mix, {})
+    e = t.setdefault(str(slot), {})
+    if flag:
+        e["flag"] = note.strip() or True
+    else:
+        e.pop("flag", None)
     data["mixes"][mix] = dict(sorted(t.items(), key=lambda kv: int(kv[0])))
     tmp = ROLES_FILE + ".tmp"
     json.dump(data, open(tmp, "w", encoding="utf-8"), indent=1, ensure_ascii=False)
@@ -276,6 +293,8 @@ def main(argv):
             print(json.dumps({"mix": mix, "clips": out, "roles": rolenames}))
         elif cmd == "json-label":
             print(json.dumps(set_label(argv[1], int(argv[2]), argv[3], argv[4] if len(argv) > 4 else "")))
+        elif cmd == "json-flag":
+            print(json.dumps(set_flag(argv[1], int(argv[2]), argv[3] == "1", argv[4] if len(argv) > 4 else "")))
         elif cmd == "json-fill":
             print(json.dumps(fill("extreme", argv[1])))
         return

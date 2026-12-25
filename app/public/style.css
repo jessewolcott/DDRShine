@@ -206,3 +206,15 @@ button.play { width: 30px; height: 26px; padding: 0; border-radius: 6px; border:
 button.play:hover { border-color: var(--cyan); }
 table.voice select { padding: 3px 6px; max-width: 30em; }
 button.play:disabled { opacity: .3; cursor: default; }
+
+table.matrix td { vertical-align: top; }
+table.matrix td.role { font-family: var(--mono); font-size: 12px; white-space: nowrap; width: 14em; }
+table.matrix .clip { display: flex; gap: 6px; align-items: center; padding: 2px 0; }
+table.matrix .clip .n { font-family: var(--mono); color: var(--muted); min-width: 2.2em; }
+table.matrix .clip .w { flex: 1; font-size: 12.5px; }
+table.matrix .clip .w.guessed { color: var(--muted); font-style: italic; }
+table.matrix .clip.flagged { background: #3a1520; border-radius: 6px; }
+table.matrix .clip .fl { background: none; border: 0; cursor: pointer; color: var(--muted); font-size: 14px; padding: 0 4px; }
+table.matrix .clip.flagged .fl { color: var(--red); }
+table.matrix .none { color: var(--muted); font-size: 12px; font-style: italic; }
+table.matrix .none.keep { color: var(--amber); }
