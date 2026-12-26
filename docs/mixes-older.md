@@ -142,6 +142,13 @@ in about 35 s but found nothing for these files, which don't start with GOGO pad
 
 ## Sync
 
+> **2026-12-26:** the MAME autoplay results below were taken with the highlight time rounded to
+> 0.1 s, which put every press up to ±50 ms off, a different amount per song and build. Measured since
+> with exact times, the game's clock is the same for untagged arcade MP3s as for stock ones (zero
+> 45.6 ms after the first sample for both), and imported charts judge like stock
+> ([mixes-newer.md](mixes-newer.md), "Sync of imported charts"). The "clock runs ~50 ms ahead" reading,
+> and with it the reasoning for `SYNC_MS`, is unconfirmed until these songs are rerun.
+
 Two measurements disagree, and the game decides:
 
 - **Offline** (`onsets.lag_ms`, steps vs audio onsets, same songs): Extreme's versions measure

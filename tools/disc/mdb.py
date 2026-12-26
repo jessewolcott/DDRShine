@@ -47,23 +47,23 @@ F_CHALLENGE_LOCK = 0x40000000  # song (and its Challenge chart) locked until unl
 F_SURVIVOR_B = 0x80000000      # locked until stage 29, or until stage counter condition
 F_SERIES_MASK = 0x1fffff00     # bits 8..28: origin bitmask; FUN_800a9050 turns it into a title colour class
 
-SERIES_BITS = {                # bit -> origin; the bits group titles (observed); names are inferred
+SERIES_BITS = {                # bit -> version folder; names from the folder labels seen in MAME (docs/mixes-newer.md)
     0x00000100: "new in EXTREME",
     0x00000200: "1stMIX", 0x00000400: "2ndMIX", 0x00000800: "3rdMIX", 0x00001000: "4thMIX",
     0x00002000: "5thMIX", 0x00004000: "MAX", 0x00008000: "MAX2",
-    0x00010000: "EXTREME original/licence",          # 1998, bag, GRADUATION, LA COPA DE LA VIDA
+    0x00010000: "DDR EXTREME",                       # 1998, bag, GRADUATION, LA COPA DE LA VIDA
     0x00020000: "DDR Solo",                          # CELEBRATE NITE, DROP OUT, HYSTERIA
-    0x00040000: "beatmania",                         # 20,November, 5.1.1., Dr.LOVE, R3
-    0x00080000: "other Bemani A",                    # CUTIE CHASER, Do It Right, Groove
-    0x00100000: "other Bemani B",                    # 321STARS, air, HYSTERIA 2001
+    0x00040000: "DDR Club Version",                  # 20,November, 5.1.1., Dr.LOVE, R3
+    0x00080000: "home DDR",                          # label 家庭用 DDR: CUTIE CHASER, Do It Right, Groove
+    0x00100000: "beatmania",                         # 321STARS, air, HYSTERIA 2001
     0x00200000: "beatmania IIDX",                    # .59, A, ABSOLUTE, era
-    0x00400000: "Konami game",                       # TwinBee, feeling of love
+    0x00400000: "beatmania III",                     # TwinBee, feeling of love
     0x00800000: "pop'n music",                       # DAIKENKAI, White Lovers
-    0x01000000: "GuitarFreaks/DrumMania",            # Across the nightmare, MIKENEKO ROCK
-    0x02000000: "other Bemani C",                    # JANEJANA, MATSURI JAPAN
-    0x04000000: "other Bemani D",                    # Frozen Ray, Pink Rose
-    0x08000000: "other Bemani E",                    # HOLD ON ME
-    0x10000000: "other Bemani F",                    # Gamelan de Couple, LA BAMBA
+    0x01000000: "GuitarFreaks/drummania",            # Across the nightmare, MIKENEKO ROCK
+    0x02000000: "Dance Maniax",                      # JANEJANA, MATSURI JAPAN
+    0x04000000: "Keyboardmania",                     # Frozen Ray, Pink Rose
+    0x08000000: "ParaParaParadise",                  # HOLD ON ME
+    0x10000000: "MAMBO A GO GO",                     # Gamelan de Couple, LA BAMBA
 }
 
 STYLES = ("single", "double")

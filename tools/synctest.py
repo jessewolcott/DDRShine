@@ -162,6 +162,12 @@ def main():
     report["snapshots"] = os.path.join(build, "snap")
     json.dump(report, open(os.path.join(build, f"synctest_{a.song}.json"), "w"), indent=1)
     print(json.dumps(report, indent=1))
+    res = report["play"]["residual_ms"]
+    if res is None or abs(res) > 5:
+        # the audio started at another time than in the calibration run (seen: 20 and 40 ms), so
+        # every press was off by the residual and the judgments don't measure the chart; run it again
+        print(f"WARNING: residual {res} ms: the presses were that far off the audio; rerun before "
+              f"reading the judgments")
 
 
 if __name__ == "__main__":

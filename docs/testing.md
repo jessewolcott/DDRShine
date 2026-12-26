@@ -13,7 +13,10 @@ python tools/stockcheck.py max2 5th      # some
 For each engine it keeps a pristine workspace in `Source/refs/ws-<mix>` (extracted on first use
 and never edited), builds it with no changes, and compares the result with the flash images on
 the source disc. A stock build may differ only by its checksum block, so the onboard image must
-differ by exactly that block's byte count and the PC card image must be identical:
+differ by exactly that block's byte count and the PC card image must be identical. The checksum
+block is `boot/checksum.dat` at `0xFE0000`, which the build recomputes, plus the spare bytes at
+`0xFEF000` that balance block 0x7f. Only the test menu's FLASH ROM CHECK reads it
+([disc-map.md](disc-map.md), "boot/checksum.dat"):
 
 | Engine | Onboard image | Bytes a stock build changes | Card image |
 |---|---|---|---|
@@ -102,11 +105,32 @@ MAME run; set `BATTERY_WS` to give a battery run its own workspaces when another
 | Group | Cases |
 |---|---|
 | Every engine, stock | `stock-extreme`, `stock-max2`, `stock-max`, `stock-5th`, `stock-4thplus` |
-| Themes across engines | `theme-extreme+max2`, `theme-extreme+max`, `theme-extreme+5th`, `theme-max2+extreme`, `theme-max+extreme`, `theme-5th+extreme`, `theme-max2+max`, `theme-max+max2` (Select Difficulty pairs, added 2026-12-21; not yet run as full battery cases), `theme-4thplus+extreme` |
+| Themes across engines | `theme-extreme+max2`, `theme-extreme+max`, `theme-extreme+5th`, `theme-max2+extreme`, `theme-max+extreme`, `theme-5th+extreme`, `theme-max2+max`, `theme-max+max2` (Select Difficulty pairs, added 2026-12-21; first full run 2026-12-25, all pass), `theme-4thplus+extreme` |
 | Song lists | `omni-extreme` (every exported song, `--songcap 505`), `omni-max2` (toward 179), `omni-max2-155`, `omni-max` (119), `restore-extreme-from-max2`, `restore-max2-from-extreme`, `restore-extreme-from-5th`, `swap-5th`, `swap-4thplus` |
 | Options | `opt-extreme-speed-sort` (`--speed-menu`, `--default-sort abc`) |
 
 ### Latest results
+
+Themes across engines (2026-12-25, `Source/agents/battery`, `--force`): the eight theme pairs,
+including the Select Difficulty pairs `theme-max2+max` and `theme-max+max2` on their first full run,
+built with the sprite-by-sprite Select Difficulty mapping (`theme_rects.DIFFSEL`). 8 cases, 8 pass,
+read from RAM; nothing needed fixing. The sheets agree: MAX2, MAX and EXTREME cards on the MAX2/MAX
+engines' Select Difficulty, the theme's Select Music and Result, the target played. Runs took 5 to
+23 minutes each with other MAME runs going at the same time. `stockcheck.py` afterwards: MAX2, MAX,
+5thMIX and 4thMIX PLUS pass; EXTREME's 8GP differs by 4215 bytes, not 4154. The extra 61 are the
+wheelsort words and fastlookup code that every EXTREME build now gets, so the expected count is
+out of date. This is not a theme regression.
+
+| Case | What | Songs | library | build | stock bytes | install+boot | select music | song reached | played | stage end | Result | Scenes seen | Notes |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `theme-extreme+max2` | EXTREME engine, MAX2 theme | 241 | yes | yes | - | yes | yes | yes | yes | yes | PASS | select > play > stageend > result (Result shown) | 2026-12-25: MAX2-styled Select Music, Result and rankings; STAY played to the Result screen |
+| `theme-extreme+max` | EXTREME engine, MAX theme | 241 | yes | yes | - | yes | yes | yes | yes | yes | PASS | select > play > stageend > result (Result shown) | 2026-12-25: MAX-styled How To Play, Select Music, Result; STAY played to the Result screen |
+| `theme-extreme+5th` | EXTREME engine, 5thMIX theme | 241 | yes | yes | - | yes | yes | yes | yes | yes | PASS | select > play > stageend > result (Result shown) | 2026-12-25: 5thMIX-styled Select Music; STAY played to the Result screen |
+| `theme-max2+extreme` | MAX2 engine, EXTREME theme | 116 | yes | yes | - | yes | yes | yes | yes | yes | PASS | select > play > stageend > result (Result shown) | 2026-12-25: EXTREME cards on Select Difficulty, EXTREME-styled Select Music; ABSOLUTE played, Result shown |
+| `theme-max+extreme` | MAX engine, EXTREME theme | 42 | yes | yes | - | yes | yes | yes | yes | yes | PASS | select > play > stageend | 2026-12-25: EXTREME cards on Select Difficulty, EXTREME-styled Select Music and rankings; Firefly played |
+| `theme-5th+extreme` | 5thMIX engine, EXTREME theme | 122 | yes | yes | - | yes | yes | yes | yes | yes | PASS | select > play > stageend | 2026-12-25: EXTREME title and How To Play; Select Character and Select Music keep the 5thMIX look (few textures map); bril played (id 14) |
+| `theme-max2+max` | MAX2 engine, MAX theme | 116 | yes | yes | - | yes | yes | yes | yes | yes | PASS | select > play > stageend > result (Result shown) | 2026-12-25: MAX cards on Select Difficulty, MAX-styled Select Music and Result; ABSOLUTE played, Result shown |
+| `theme-max+max2` | MAX engine, MAX2 theme | 42 | yes | yes | - | yes | yes | yes | yes | yes | PASS | select > play > stageend | 2026-12-25: MAX2 cards on Select Difficulty, MAX2-styled Select Music, warning, rankings; Firefly played |
 
 Verdicts read from RAM, no review (2026-12-20, `--root Source/agents/harness/battery`): the cases
 that earlier needed a person to read their contact sheet, plus every stock case. 14 cases, 14 pass;

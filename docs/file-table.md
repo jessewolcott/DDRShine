@@ -100,6 +100,45 @@ Builds and runs are under `Source/agents/filetable/` (not in git).
 The first version of the patch (table only, then table + directory buffer) still hung. A RAM
 dump showed the moved table cleared by the CD init memset, which is why the 12th word exists.
 
+## Boot hang at BOOT CHECK, re-verified (2026-12-25)
+
+NEWMIX's "boot hang above 1,666 flash files" ([mixes-newer.md](mixes-newer.md)) was retested with
+one variable at a time. Each build starts from a stock EXTREME build made by the current builder
+(which includes `fastlookup` and `wheelsort`). Each was installed and booted in MAME with
+`ddrshine.py test --song`. Evidence is under `Source/agents/boot-hang/` (not in git), made with
+its `exp.py` (test only).
+
+| Build | Flash files | `/DAT` | Program | MAME (observed) |
+|---|---|---|---|---|
+| `A`: stock + 405 low-hash alias entries | **2,046** (b81's count) | 12 sectors | stock | boots; STAY (Organic house Version) (`tayy`, id 203) played to the Result screen |
+| `D`: stock + 60 dummy `0000NNNN.DAT` records (sorted first, so 24 stock previews move to sector 13) | 1,641 | **13 sectors** | stock | stuck on **BOOT CHECK** for the whole 300 s run (scene 0) |
+| `DP`: `D` + `filetable` | 1,641 | 13 sectors | patched | boots; id 203 played to the Result screen |
+| `b40u`: 40 imported songs (`add-mix --limit 40`, `--art-cd off`, NEWMIX's b40 count), patch removed after the build | 1,841 | 14 sectors | stock | stuck on BOOT CHECK (330 s) |
+| `b40new`: the same 40 songs, as `build` makes them (`--songcap 300 --art-cd off --open-on cats --default-sort new`) | 1,841 | 14 sectors | patched (automatic) | boots; **CAT'S EYE (Ventura Mix), id 313**, played to the Result screen, audio in `play.wav` |
+
+The flash file count doesn't matter below 2,047 entries; the directory size alone causes the hang.
+
+**Why it hangs instead of showing an error** (observed in code and RAM):
+- At boot, the mp3 table loader `FUN_800af490` looks up `/DAT/<name>.DAT` for every CD audio
+  entry with `FUN_800d1dcc`. That function scans only the 0x6000 bytes it read (12 sectors) and
+  returns -12 (not found) for a record in sector 13 or later.
+- The loader retries 10 times and then calls `FUN_8002a960("CDROM FILE NOT FOUND")`. In this
+  program that function computes its arguments but has a `nop` at `0x8002a9a0` instead of a call
+  (probably Clarity's error-screen removal; inferred). So it returns, the retry counter goes
+  negative, and the loader retries forever.
+- A Lua probe of `D` (`probe.lua`, every 5 s): from t=60 s the PC stays in `FUN_800d1dcc`
+  (`0x800d21xx`) and its helpers (`FUN_800d2ac0` strchr, `FUN_8002ed54` memcpy, `FUN_80017f74`
+  strcmp). The reader's directory size is 0x6000. The scene stays 0.
+- `DP` at the same times: directory size 0x10000; by t=95 s it is past the lookups and in
+  attract (scene 0x1f).
+
+**The real stock limit:** stock `/DAT` holds 488 files in 11 full sectors plus 5 records (230
+bytes) of the 12th, at 44 records of 46 bytes per sector. So **39 more files** fit: about 19
+added songs with a preview and a full track each. With the patch: 32 sectors (about 435 added
+songs, see the capacity table). The importer's flash-file limit is now 3,071
+(`mix_import.FILE_LIMIT`). In practice, card space and the song cap are the binding limits, and
+the 444-song omnimix boots and plays ([testing.md](testing.md)).
+
 ## Problems found along the way (not this patch)
 
 - **81 songs (NEWMIX's `library.81.json`, songcap 400):** with this patch it boots past BOOT

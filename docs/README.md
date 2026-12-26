@@ -67,6 +67,7 @@ not exercised. Addresses are for the EXTREME PRO + Clarity program unless a page
 |---|---|
 | [theme.md](theme.md) | The game's 151 UI textures: export, edit, rebuild (`tools/theme.py`); theme swap fixes and a screen-by-screen gallery of every swap. |
 | [builder.md](builder.md) | Theme mapping between engines, and how much of each theme carries over. `tools/mixes/themes.py`. |
+| [wheelart.md](wheelart.md) | Song wheel title strips: dumping every mix's wheel art, Claude Design packs per theme (EXTREME, MAX2, MAX, 5th), the redo list, and `build --title-strips`. `tools/wheelart.py`. |
 
 ## MAME testing
 
@@ -131,7 +132,7 @@ import), `onsets.py`/`radar.py` (chart alignment and groove radar), `map_disc.py
 `ddrshine.py` is the command line (`extract`, `library`, `build`, `builds`, `disc`, `test`).
 `library.py`, `builds.py`, `theme.py`, `remaster.py`, `synctest.py` and `appdata.py` (the app's
 data) sit behind it. `catalogue.py` writes the full song list (Source/catalogue.csv) and
-`wheelart.py` dumps every mix's song-wheel art with to-do lists for redrawing it. `menumusic.py` is
+`wheelart.py` dumps every mix's song-wheel art and writes the Claude Design packs for new title strips ([wheelart.md](wheelart.md)). `menumusic.py` is
 `build --menu-music`: another mix's menu music, fitted to the preload cache. `announcer.py`:
 `build --announcer`: another mix's announcer by role, or a voice pack from the app's Voice tab; its
 role table (labels, approvals, flags, shared recordings) is `tools/mixes/announcer_roles.json`, and the
@@ -163,3 +164,10 @@ records by reviewer.
   - cabinet light patterns kept for every song, converted from 3rd-era `.lmp` files and generated for spin-offs and StepMania imports ([lights.md](lights.md));
   - stock courses never replaced by ports ([courses.md](courses.md)); README Limitations section;
   - test SuperDisc rebuilt with both fixes; old MAME run folders under `Source/agents` cleaned up.
+- **2026-12-26:**
+  - new title strips for all 446 songs in each of the EXTREME, MAX2, MAX and 5th styles, made with Claude Design, and `build --title-strips` ([wheelart.md](wheelart.md));
+  - old-mix movies: the clip name table moved so it can grow, and 3rd-era and spin-off songs get their own clips ([movies.md](movies.md));
+  - version folders: 1st and 2nd mix songs in the right folders, and spin-offs in 家庭用 DDR ([mixes-newer.md](mixes-newer.md));
+  - the "new" sort order (`unk_0a`) and the checksum file (only the test menu checks it) found ([mdb.md](mdb.md), [disc-map.md](disc-map.md));
+  - the boot hang with many added songs traced to the CD directory size, which the file table patch already fixes ([file-table.md](file-table.md));
+  - the 3rd-era sync drift was a rounding error in the test tool, not the charts ([mixes-older.md](mixes-older.md)).

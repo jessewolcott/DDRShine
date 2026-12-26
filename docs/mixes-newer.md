@@ -115,8 +115,14 @@ Two 5th songs (`iwas`, `seve`) have an unreadable `_ta.cmt`; the importer makes 
 - 4th PLUS and 5th use another script format (chunk 5 doesn't start with 0); the importer makes
   a beat-locked script of stock clips, like the StepMania import.
 - Their own clips are on the DVD (`6TH/*.SBS`, `7TH/*.SBS`, `E2/*.SBS`, 4th's single `4THMOV.SBS`).
-  Using them needs new names in the program's 354-entry movie list (a program patch; see
-  [movies.md](movies.md)).
+  **The EXTREME build now uses them** (2026-12-25; `build --mix-movies off` to skip): for each
+  MAX, MAX2 and EuroMIX 2 song, the build puts the original clip names back in its chart, copies
+  those clips from the DVD into the build's `MOV/`, and patches the program's name list
+  (`tools/mixes/mixmovies.py`, `tools/patch/movienames.py`, up to 1,020 names; see
+  [movies.md](movies.md#more-names-toolspatchmovienamespy-older-mixes-clips)). The 34 songs these
+  mixes have that EXTREME hasn't need 64 new names, 42 MB of disc. The import step still writes
+  the stand-ins; only the build swaps them back.
+- 4th PLUS and 5th still get stock clips: their scripts are in another format (not handled).
 
 ## Dedupe (`library add-mix`)
 
@@ -196,20 +202,65 @@ All MAME evidence is under `Source/agents/newmix/` (not in git). The workspace c
 
 **Series bits:** HOT LIMIT with 0x2000 didn't come up in the first run, but stock 5thMIX songs carry
 0x2000 and show, so the bit doesn't hide songs. The scroll most likely didn't reach the 5thMIX
-group before the select timer ran out. Imported songs now carry their origin bit (below). Not yet
-verified in MAME: a sort-by-version screenshot (`navigate.lua` can't switch the sort).
+group before the select timer ran out. Imported songs now carry their origin bit (below), checked
+in MAME in the version sort ("Version folders" below). HOT LIMIT is also a long version, and the wheel
+lists a long version only when exactly two stages remain (`FUN_800a7d6c`), so on stage 1 of 3 it is
+hidden in every sort.
 
 **Synctest** (`tools/synctest.py`, single/beginner):
 
 - hotl: residual 20 ms (`runs/sync_hotl.txt`). The judgments weren't kept: the snapshots were
   overwritten by the next run.
 - cott (flagged: onset −201 ms): residual 20 ms, Result **grade C, 88 GREAT, all SLOW**, 0 miss
-  (`runs/sync_cott.txt`, `runs/snap_sync_cott/play_0087.png`). The stock calibration song gets all
-  MARVELOUS with the same latency. COTTON-EYE JOE is playable but late by roughly 30–80 ms:
-  OLDMIX measured the same thing on 3rd-era songs (`docs/mixes-older.md`, "Sync"): with
-  untagged arcade MP3s the game's clock runs about 50 ms ahead of stock, and the exports' steps sit
-  about 55 ms later, so the two cancel. A C at synctest's 50 ms latency is then not a chart
-  error.
+  (`runs/sync_cott.txt`, `runs/snap_sync_cott/play_0087.png`). **Superseded:** this C was a
+  harness error, not the chart (see "Sync of imported charts" below).
+
+### Sync of imported charts (resolved 2026-12-26)
+
+Old charts are judged on time; the importer needs no normalization, and none was added. The
+"all GREAT SLOW" (and other mismatched synctest grades) came from two errors in the test harness:
+
+1. **Highlight time rounded to 0.1 s.** `navigate.lua` printed `song N highlighted at %.1f s`, and
+   synctest added its calibrated delay to that rounded time, while the autoplay counted from the
+   exact time. So every press was off by `exact − rounded`, up to ±50 ms, fixed per song and
+   build. Seen in MAME, same build: ichi highlighted at 128.6730 s (presses 26.9 ms early), cott
+   130.1579 (42.1 ms early), nove 129.2570 (43.0 ms early). The print now has 4 decimals.
+2. **Audio start not repeatable.** In some play runs the music started 40 ms before the
+   calibration run (ichy and ich1, residual 40 ms), so every press was 40 ms late: grade C, all
+   GREAT SLOW. The residual is printed but nothing used it; synctest now prints a WARNING when it's
+   more than 5 ms.
+
+**Evidence (observed in MAME, build `Source/agents/sync-old-charts/b1`, `b2`; single/basic,
+presses 50 ms after the audio, exact highlight times, residual 0):**
+
+| Song | Chart | Result |
+|---|---|---|
+| ichi (stock) | Extreme's, tempo (0, 0) | AAA: 157 MARVELOUS, 20 PERFECT (SLOW) |
+| ichx (ichi imported with `add-mix`, same MP3 and chart bytes) | (0, 0) | AAA: 155 / 22 |
+| ichy (ichi's chart rewritten as (0, 480), everything 2 measures earlier, events at −8192) | (0, t) | AAA: 155 / 22 |
+| ich2 (as ichy, lamp sentinel −99999 kept) | (0, t) | AAA: 157 / 20 |
+| cott COTTON-EYE JOE (EuroMIX 2) | (0, 2) | AAA: 80 / 31, 0 GREAT |
+| nove 20,NOVEMBER (EuroMIX 2) | (0, 556), events at −4096 | AAA: 72 / 31, 0 GREAT |
+
+Results in `r1_<song>/exact/` and `r1_ichy/`, `r2_ich2/` (`synctest.out`, `snap/`), sheets
+`results2.png`, `results3.png`. With the 0.1 s rounding, the same songs at the same 50 ms got B or C
+with every step FAST (`results1.png`), and ichy and ich1 got C, all SLOW, with the 40 ms residual.
+
+**The game's clock (observed, `clocklog.lua`):** P1's song clock (`0x800f01d4`, ticks at 150/s)
+logged every frame next to the recording. Its zero is **45.6 ms after the MP3's first sample** for
+ichi, ichx and cott alike (`clockfit.py`; fit residual ≤ 0.55 ticks). So imported MP3s, played
+untouched, get the same clock as stock ones, and the files' audio starts no differently. The
+recording follows the track with no gap or skip through the song (`drift.py`).
+
+**The code (read in `Source/work/game_8gp.c`):** the song clock is the I/O board's MP3 counter /
+294 (44,100 / 150; `FUN_800b089c`, `FUN_800b096c`); `FUN_800b1238` starts playback and resets the
+counter. Position to tick (`FUN_80075a24`) interpolates linearly between tempo points from the
+first point's own tick, so (0, t) and positions before 0 work like (0, 0) with a lead-in. That
+matches `csq.position_to_seconds`.
+
+So a chart from an older mix plays as its tempo map says, relative to the MP3's sample 0, as in
+its own game (inferred: the older digital mixes use the same board and counter). Normalizing
+(0, t) to (0, 0) would change nothing in play. Every export has its first events at −4096 or 0.
 
 **Boot limit (more important than the file table):** builds with 30 or more imported songs hang at
 BOOT CHECK: b30 (1,791 flash files; both `--songcap 300` and 400), b40 (1,841) and b81 (2,046,
@@ -217,15 +268,27 @@ BOOT CHECK: b30 (1,791 flash files; both `--songcap 300` and 400), b40 (1,841) a
 (b30 ends at 0x1BDF1B1) and mdb.bin size (idcap moves that buffer). Open: an entry limit between 1,666
 and 1,791 (b30's table plus its end entry is exactly 0x7000 bytes, so a boot-time copy into a
 0x7000-byte buffer would fit), or one bad song among b30's 25 extra songs. The importer's default
-limit is therefore 1,666 files (`DDRS_FILE_LIMIT` overrides it). That leaves room for **5 new
-songs** until FILETABLE lands.
+limit was therefore 1,666 files (`DDRS_FILE_LIMIT` overrides it), room for 5 new songs.
+
+**Solved (2026-12-25): the hang wasn't the flash file count.** It was the CD's `/DAT` directory
+growing past 12 sectors. The stock program reads only 12 sectors (0x6000 bytes) of a directory.
+Stock `/DAT` already fills 11 sectors and 5 records of the 12th, so about 39 more 46-byte records
+fit: about **19 added songs** at 2 audio files each. b5 (10 files) fit; b30 (60 files) made 13
+sectors. In the 13th sector, the boot-time audio lookup (`FUN_800af490`) can't find a file. Its
+error call (`FUN_8002a960`) has a `nop` at `0x8002a9a0` where the error screen would be
+(probably a Clarity change; inferred). So the loader retries the lookup forever, with BOOT CHECK
+on screen. `tools/patch/filetable.py` reads 32 sectors, and `build` applies it automatically. Details and
+MAME evidence: [file-table.md](file-table.md) ("Boot hang at BOOT CHECK, re-verified"). The
+importer's limit is now 3,071 flash files (`mix_import.FILE_LIMIT`).
 
 **Full build:** the build with all 134 songs refuses (2,311 flash files; see the limit above).
 The reduced set `src/workspace/library.81.json` (81 new songs: all of euromix2, max2 and max, plus
 24 each from 5th and 4thplus) builds as `b81` (`--songcap 400`): **322 songs**, 330 mdb records,
 ids up to **354** (74 ids above 248). `ddrshine.iso` is **838 MB**, `ddrshine.chd` 759 MB, and the
 flash images are full size (16 MB 8GP, 32 MB 8C).
-That build hangs at BOOT CHECK (see above), so ids past 248 were not played.
+That build hung at BOOT CHECK (the `/DAT` limit above, before the patch), so ids past 248 were not
+played then. The omnimix with every exported song (444 songs) now boots and plays
+([testing.md](testing.md), `omni-extreme`).
 
 ## Fill order, limits and version folders (`library add-mix`)
 
@@ -236,7 +299,8 @@ That build hangs at BOOT CHECK (see above), so ids past 248 were not played.
   until a limit is reached. Each left-out song is listed with its reason in mix-import-report.txt.
   The limits:
   - the song cap: `--max-songs`, default 505;
-  - flash files: 5 per song, up to 1,666 (see above);
+  - flash files: up to 3,071 with the big-library patch ([file-table.md](file-table.md); was
+    1,666 before the boot hang was explained, see above);
   - PC card space: 32 MB less the stock files. The estimate is the export's chart plus half its
     PNG bytes, sector-rounded.
 - **Origin bit** (`mdb.SERIES_BITS`, `mix_import.origin_bit`): from the song's first mainline mix
@@ -246,10 +310,41 @@ That build hangs at BOOT CHECK (see above), so ids past 248 were not played.
   - EuroMix2 → MAX2 (0x8000).
 
   Songs found only in Solo get "DDR Solo" (0x20000). Songs only in the spin-offs (Disney's Rave,
-  Dreams Come True) get 0x400000, the "Konami game" folder (TwinBee, feeling of love): Konami
-  titles outside the DDR series. 1stMIX and 2ndMIX songs exported only from 3rd-era mixes get
-  3rdMIX, since no 1st or 2nd export exists. "New in EXTREME" (0x100) is no longer set on mix
-  imports.
+  Dreams Come True, TRUE KiSS DESTiNATiON) get 0x80000, the folder labelled 家庭用 DDR (home DDR):
+  each of them had a PlayStation release. 1stMIX and 2ndMIX songs have no 1st or 2nd export, so
+  `mix_import.EARLY_ORIGIN` names them (5 from 1stMIX, 12 from 2ndMIX); without it they would go to
+  3rdMIX. "New in EXTREME" (0x100) is no longer set on mix imports. The build applies both
+  corrections to songs imported earlier too (`mix_import.fix_origin`), so no re-import is needed.
+
+  **Version folders, checked in MAME (2026-12-25).** The version sort (mode 8, `FUN_8007ebc4`) puts a
+  song in the folder of its lowest series bit from 0x200 to 0x10000000. It leaves out songs with
+  flag 0x2 (RANDOM) and songs whose status byte isn't 1 (long versions before the second-to-last
+  stage). The folder labels are by bit, from a 20-entry table at `0x800159b0`. A song with no series
+  bit gets a 21st folder whose label reads past the table and shows garbled pixels. The labels as
+  seen in MAME are now the names in `mdb.SERIES_BITS`:
+
+  ![Version folder labels by series bit](images/version-folder-labels.png)
+
+  Test: an omnimix of the full export set (241 stock + 214 imported = 455 songs, `--songcap 505`),
+  run with `Source/agents/version-sort/versionwheel_snap.lua`: `versionwheel.lua` plus a screenshot
+  and the group keys (`+0x954`) for each folder. `compare.py` there checks every folder's ids
+  against the records' bits. The first build had three faults:
+  - 1stMIX and 2ndMIX songs (HAVE YOU NEVER BEEN MELLOW, KUNG FU FIGHTING, BOOM BOOM DOLLAR,
+    SMOKE...: 17 songs) were in 3rdMIX. The 3rd-era records flag these songs as carried over
+    (flags bit 0), and RemyWiki's song lists give the mix each first appeared in.
+  - The 41 spin-off songs were in **beatmania III**: 0x400000's label. The old name "Konami game"
+    was a guess from TwinBee and feeling of love, which are beatmania III songs.
+  - The four long versions (hotl, lbfo, ldyn, oops) were missing on stage 1. That is the game's
+    stock long-song rule: `FUN_800a7d6c` sets their status to 2 unless two stages remain.
+
+  After the fixes, all 20 folders matched the records: 454 songs, each in exactly one folder, none
+  missing, and RANDOM left out. The 1stMIX folder had 11 songs (5 imported) and 2ndMIX 23 (12
+  imported). In this run, stages used was set to 1 in RAM, so the four long versions also listed,
+  under 5thMIX. Nothing crashed while opening and closing every folder. Evidence is in
+  `Source/agents/version-sort/` (`before-versionwheel.txt`, `fixed-versionwheel.txt`,
+  `fixed-compare.txt`, and the `before/snap` and `omni-fixed/snap` screenshots).
+
+  ![1stMIX folder with imported songs](images/version-folder-1stmix.png)
 - **Dry run over all exports** (`Source/agents/newmix/dryrun-all-report.txt/.json`): 793 versions,
   367 distinct songs, **203 new** after dedupe. By mix:
 
@@ -266,18 +361,24 @@ That build hangs at BOOT CHECK (see above), so ids past 248 were not played.
   | euromix1 | 8 |
   | max | 4 |
 
-  At the 1,666-file limit, 5 fit (all euromix2) and 198 are left out by "flash file table". At
-  2,047 entries, 81 would fit.
+  At the old 1,666-file limit, 5 fit (all euromix2) and 198 were left out by "flash file table". At
+  2,047 entries, 81 would fit. With the 3,071-entry patch, all 203 fit (the 444-song omnimix).
 
 ## Open questions
 
-- **Sync of old charts:** cott plays all-GREAT SLOW. Next step: synctest a song whose old chart
-  has tempo (0, 0) against one with (0, t), then decide whether the importer should normalize
-  (shift positions by t and prepend a lead-in segment).
-- **Boot hang** above 1,666 flash files: cause not found (see above).
-- **Version folders:** origin bits are set; the sort-by-version screen is not yet checked in MAME.
-- **Movies:** clips from older mixes aren't in Extreme's 354-name table. They are replaced by
-  popular stock clips until a program patch adds names.
+- ~~**Sync of old charts**~~: resolved. cott's all-GREAT SLOW was the test harness (rounded
+  highlight time, audio-start residual). With both fixed, cott, nove and (0, t) rewrites of ichi
+  judge AAA like stock ichi, and nothing is normalized (see "Sync of imported charts"). Still open:
+  synctest results measured before 2026-12-26 (3rd-era `SYNC_MS` in `older.py`, sm-import's ichi
+  against KUNG FU table) carry the same up-to-±50 ms press error and should be rerun.
+- ~~**Boot hang** above 1,666 flash files~~: solved. It was the 12-sector `/DAT` read, not the
+  file count (see above).
+- ~~**Version folders**~~: checked in MAME. Every imported song is in its mix's folder after the
+  1st/2ndMIX and spin-off fixes (see "Fill order, limits and version folders"). Open: spin-offs
+  share 家庭用 DDR with EXTREME's home-version songs, because there is no dedicated label. A folder of
+  their own would need a new label texture and a 21st table entry.
+- **Movies:** MAX, MAX2 and EuroMIX 2 songs play their own clips on EXTREME builds (program
+  patch `movienames.py`); 4th PLUS and 5th songs still get popular stock clips.
 - **MAX ratings** are estimated from the radar values (51% exact, 95% within 1 foot).
-- **File table:** 2,047 entries would cap the omnimix at about 81 new songs, and the boot hang
-  caps it lower (see above).
+- ~~**File table:** 2,047 entries would cap the omnimix at about 81 new songs~~: solved by
+  `tools/patch/filetable.py` (3,071 entries, 32-sector directories).

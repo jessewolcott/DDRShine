@@ -117,7 +117,24 @@ name is 5 bits per letter (`a` = 0), first letter in the high bits.
 **Consequence (derived):** the set of disc movie names is fixed in the program. You can
 replace any `MOV/*.SBS` file's contents freely, but a new name needs a program patch:
 the name list, and the RAM table, which is full at 354 entries and is followed
-immediately by the cache-slot table at `0x801b0c98`.
+immediately by the cache-slot table at `0x801b0c98`. `tools/patch/movienames.py` is that
+patch (below, "More names").
+
+More detail on the list and the table (observed in the program, 2026-12-25):
+
+- The list is 354 pointers: 353 names and a last one to an empty string, which ends the loop.
+  The strings are 8-byte slots at `0x800148c0`–`0x800153c8`. The loader copies at most 6
+  letters, uppercases them and writes them over `"/MOV/"` at `0x800153c8`, then appends
+  `".SBS"` (`0x800153d0`) with `FUN_8001c4fc`. Nothing else in the program refers to the
+  strings or the pointers (whole-program scan for data words and `lui`/`addiu` pairs).
+- `FUN_80073c0c` is not a second function: it is `0x80073c04` + 8, inside the loader. Nothing
+  calls it. The loader has one caller (`0x8001bf74`, at boot).
+- The lookup `FUN_80073e84(name6, &lba, &size)` packs the six letters and searches the table
+  linearly. It stops at the first zero entry. **An unknown name gets entry 0's clip
+  (`jbaacf`)** and returns -1. Song setup ignores the return value.
+- One more routine reads the table: `FUN_800746c0(buf, index)` writes an entry's name as text.
+  Nothing calls it.
+- `FUN_800d1dcc` keeps the last directory it read, so the 353 lookups read `MOV/` once.
 
 ### 2. The song's timeline: chunk type 5 of `all.csq`
 
@@ -207,7 +224,7 @@ it stops following the timeline and pins a clip and speed (the
 | Frame slot | 8,192 bytes (4 sectors) for gameplay, 16,384 for ZZENDA (accepts ≤ 8 sectors) | same |
 | Clip length | ≤ 0xA0000 bytes = **80 frames** (anything longer is truncated on load) | `FUN_8007445c`, clamp in `FUN_80067d88` |
 | Clips per song | ≤ 8 cached at once, selectors 0–9 | slot table, selector check |
-| Disc clip names | 353 named in the program, RAM table cap 354 | `PTR_DAT_800eb960`, `0x162` loops |
+| Disc clip names | 353 named in the program, RAM table cap 354; **1,020** with `tools/patch/movienames.py` | `PTR_DAT_800eb960`, `0x162` loops |
 
 **DVD (derived):** clip size, not disc space, is what limits movies. A file larger than
 655,360 bytes would load only its first 80 frames. Longer or larger clips need program
@@ -215,7 +232,83 @@ patches:
 
 - raise the `0xA0000` constant,
 - re-lay out the 8 cache slots in I/O-board RAM, which competes with the preview cache,
-- for more than 354 names, move the RAM name table.
+- for more than 354 names, move the RAM name table (done: "More names", below).
+
+## More names: `tools/patch/movienames.py` (older mixes' clips)
+
+Songs imported from MAX, MAX2 and EuroMIX 2 name clips that aren't in EXTREME's list (MAX
+216, MAX2 271, EuroMIX 2 26 names; 323 different ones over all their exports). The 34 songs
+of theirs that EXTREME hasn't (so that `add-mix` imports them) need 64 new names. The patch gives
+the program more names; the build copies the clips onto the disc.
+
+**The patch** (EXTREME PRO program only; each changed word checked against its stock value):
+
+1. **Name list:** packed u32 names (the RAM table's key, first letter in the high bits) replace
+   the strings and pointers: 706 words at `0x800148c0` and 354 at `0x800eb960`. A zero word
+   ends the list. The stock 353 come first, so entry 0 (the fallback clip) is still `jbaacf`.
+2. **Loader:** `FUN_80073c04` is rewritten in place (89 of its 160 words; the rest are nops). For each name it
+   builds `/MOV/<NAME>.SBS` from the stock strings at `0x800153c8`/`0x800153d0` (so
+   `cdfolders.py` still renames the folder), calls `FUN_800d1dcc`, stores the entry, calls
+   `FUN_8002a9f0` like the stock loop, and prints `[%s] not found.` for a missing file. It zeroes
+   the rest of the table.
+3. **RAM table:** moved to `0x801fd000`–`0x801fffd0`, **1,020 entries**. The region is boot
+   leftovers that no instruction refers to, **except two 24-byte records at `0x801fffd0` and
+   `0x801fffe8`**, which the program uses (Ghidra names `DAT_801fffd0`, `DAT_801fffe8`; observed
+   being written in MAME during a second stage). So docs/song-cap.md's "0x801fd000–0x80210004
+   never referenced" is not quite right for its last 48 bytes below `0x80200000`. The file-table
+   patch's directory buffer starts at `0x80200000`.
+4. **Lookup** `FUN_80073e84` and `FUN_800746c0` point at the new table, bound `0x162` → 1,020.
+
+Capacity: 1,020 names, so 667 more than stock; every older-mix clip name in the exports is 323.
+
+```
+python tools/patch/movienames.py check  <8GP>          # stock / patched (N names) / unknown
+python tools/patch/movienames.py names  <8GP>          # the names the program loads
+python tools/patch/movienames.py apply  <in> <out> NAME...
+```
+
+**The build** (`ddrshine.py build`, EXTREME, on by default; `--mix-movies off` turns it off):
+`tools/mixes/mixmovies.py` looks at every song imported with `library add-mix`. The importer
+(`mix_import.repair_movie`) swapped each clip name EXTREME doesn't know for a popular stock clip,
+keeping the timing. The build compares the song's chart with its export's own chart. If the
+timelines are equal, then for each swapped name whose clip is on the SuperDisc DVD (searched in the
+song's own folder first, then `6TH/` MAX, `7TH/` MAX2, `E2/` EuroMIX 2; the same name holds the
+same bytes in every folder, apart from `jedjta`, which EXTREME's MOV already has), the build:
+
+- puts the original name back (`sbs.set_song_clips`);
+- adds the file to the build's `MOV/` (the directory grows, so the file-table patch's 32-sector
+  directory reads turn on automatically);
+- applies `movienames.py` with the new names.
+
+A clip that isn't on the DVD keeps its stand-in. Without the DVD (`DDRSHINE_DVD`), nothing changes.
+A stock build is byte-identical with and without this (checked 2026-12-25).
+
+Each new clip costs 655,360 bytes of disc and 12 bytes of RAM table; boot does one more CD
+directory lookup per name (`FUN_800d1dcc` keeps the directory it read, so it's cheap).
+
+**Verified in MAME (2026-12-25, observed).** Workspace: stock EXTREME plus `add-mix --only then
+just cari` (MAX's FLASH IN THE NIGHT, MAX2's JUSTIFY MY LOVE, EuroMIX 2's CARIBBEAN QUEEN). Build:
+`--open-on then --default-sort new`, giving 374 names (21 new) and 21 clips added to `MOV/`. Then
+`test --song then`, with a Lua tap that dumped the RAM table and the 8 cache slots every 20 s
+(`Source/agents/oldmix-movies/b2/`).
+
+- From 60 s to the end (360 s, two stages of FLASH IN THE NIGHT), the table at `0x801fd000` held
+  exactly the 374 names in the patched list, with LBAs and sizes equal to the ISO's (all 21 new
+  clips found; 655,360 bytes each). It never changed, and the records at `0x801fffd0` were left
+  to the game.
+- While the song played, the cache slots held the LBAs of `JARETA JATSMA JAMMIA JABFCA JABFCD
+  JARSTA JABFCB JABFCC`: the song's own MAX clips, in its list order.
+- Screenshots during the stage show those clips: JARETA's red tunnel with cyan rings, JAMMIA's
+  red arrows over stars, JABFCA's red crystal over stars. They match the frames decoded from the
+  DVD's `6TH/` files (`b2/sheet_a.png` against `ref/refs4.png`). Without the build step the
+  chart names stand-ins (`jfbfud jmkatb ...`), so these clips couldn't be on screen.
+- An earlier build put the table's end at `0x80200000`. The game wrote into its last 48 bytes
+  during a second stage, which is how the records at `0x801fffd0` were found. The table now stops
+  short of them.
+
+Not checked in MAME: JUSTIFY MY LOVE and CARIBBEAN QUEEN in play (their charts and clips were
+checked in the build: names restored, files on the disc, all names in the loaded table), and a
+full omnimix build with all 64 names.
 
 Within the current limits a DVD only gives room for different content, not more of it,
 unless the program is patched. Replacing all 353 clips costs the same 226 MB as today.

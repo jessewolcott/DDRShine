@@ -29,11 +29,33 @@ ART = (("th", "_th.tim", "banner.png", (256, 80)), ("ta", "_ta.tim", "banner_sma
 # Extreme's series bits (mdb.SERIES_BITS): the version folder an imported song is sorted into.
 # Mainline: the song's first mainline mix (int(mix_order): 3rd PLUS, 3rd Korea and EuroMix -> 3rdMIX,
 # 4th PLUS -> 4thMIX, EuroMix2 -> MAX2). Solo -> "DDR Solo". Spin-offs (Disney's Rave, Dreams Come
-# True) -> 0x400000, the "Konami game" folder (TwinBee, feeling of love): Konami titles outside the
-# DDR series.
+# True, TRUE KiSS DESTiNATiON) -> 0x80000, the folder labelled 家庭用 DDR (home DDR): each had a
+# PlayStation release, and the program has labels for only these 20 bits (a song with none gets a
+# garbled folder label). 0x400000, used before, is the beatmania III folder.
 SERIES = {1: 0x200, 2: 0x400, 3: 0x800, 4: 0x1000, 5: 0x2000, 6: 0x4000, 7: 0x8000}
-SOLO_BIT, SPINOFF_BIT = 0x20000, 0x400000
+SOLO_BIT, SPINOFF_BIT = 0x20000, 0x80000
+OLD_SPINOFF_BIT = 0x400000
 SOLO = {"solo2000", "solobass", "solo"}
+# 1stMIX and 2ndMIX songs reach us only through 3rd-era and later exports, so by mix_order they
+# would land in 3rdMIX. The 3rd-era records mark them as carried over (flags bit 0); RemyWiki's
+# arcade song lists give the mix they first appeared in (docs/mixes-newer.md, "Version folders").
+EARLY_ORIGIN = {**dict.fromkeys(("have", "kung", "myfi", "stri", "that"), 0x200),
+                **dict.fromkeys(("ajam", "badg", "boom", "boys", "dubi", "hero", "love", "make2", "puty2",
+                                 "smok", "stom", "tubt"), 0x400)}
+
+
+def early_origin(code, bit):
+    """The 1st/2ndMIX bit for a song in EARLY_ORIGIN that would otherwise go to 3rdMIX."""
+    return EARLY_ORIGIN.get(code, bit) if bit == 0x800 else bit
+
+
+def fix_origin(mix, code, bit):
+    """A stored series bit corrected for the folder fixes (songs imported before them)."""
+    if mix in SPINOFFS and bit == OLD_SPINOFF_BIT:
+        return SPINOFF_BIT
+    return early_origin(code, bit)
+
+
 def engine_art():
     """[(art key, file suffix, (w, h))] the current engine keeps per song: EXTREME, MAX and MAX2
     use ART's four files; 5thMIX and 4thMIX PLUS use compressed TIMs (.cmt) of their own sizes."""
@@ -59,7 +81,8 @@ def origin_bit(versions):
     """Series bit from all versions of a song [meta]: its first mainline mix, else Solo, else spin-off."""
     main = [m["mix_order"] for m in versions if mix_class(m["mix"]) == 0]
     if main:
-        return SERIES.get(int(min(main)), 0x8000)
+        bit = SERIES.get(int(min(main)), 0x8000)
+        return next((early_origin(m["code"], bit) for m in versions if m["code"] in EARLY_ORIGIN), bit)
     return SOLO_BIT if any(mix_class(m["mix"]) == 1 for m in versions) else SPINOFF_BIT
 # Audio budget (tools/remaster.py: the I/O board preload cache holds every preloaded preview plus
 # the largest full track). Mix songs' previews are streamed like full tracks (not preloaded), so

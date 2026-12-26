@@ -331,7 +331,11 @@ def plan(ws, mp3_tab_bytes):
                             bpm_min=meta["bpm_display"][0], bpm_max=meta["bpm_display"][1],
                             title=meta["title"], title_alt=meta.get("title_alt") or meta["title"], raw=tpl.raw)
         if P.id == "extreme":
-            rec.flags |= meta.get("series_flag", P.new_flags)   # version folder: origin bit (mix imports) or "new in EXTREME"
+            series = meta.get("series_flag", P.new_flags)   # version folder: origin bit (mix imports) or "new in EXTREME"
+            if meta.get("kind") == "mix":                   # imported before the folder fixes: correct it here
+                import mix_import
+                series = mix_import.fix_origin(meta.get("mix"), meta.get("mix_code"), series)
+            rec.flags |= series
             if meta.get("licensed"):
                 rec.icon = 26                              # licensed: RANDOM DANCEMANIA's pool (docs/mods.md)
         else:
@@ -395,12 +399,14 @@ def plan(ws, mp3_tab_bytes):
                     r.flags |= P.new_flags
             p.summary.append(f"  no song was in EXTREME's opening list (flag {P.new_flags:#x}); "
                              f"added it to {'the added songs' if added else 'every song'}")
-        if OPEN_ON:   # build --open-on CODE: the opening list is that one song (testing, demos)
-            if not m.find(OPEN_ON):
-                raise SystemExit(f"--open-on: {OPEN_ON} isn't in the library")
+        if OPEN_ON:   # build --open-on CODE[,CODE...]: the opening list is those songs (testing, demos)
+            codes = [c for c in OPEN_ON.split(",") if c]
+            for c in codes:
+                if not m.find(c):
+                    raise SystemExit(f"--open-on: {c} isn't in the library")
             for r in m.songs():
-                r.flags = (r.flags | P.new_flags) if r.code == OPEN_ON else (r.flags & ~P.new_flags)
-            p.summary.append(f"  Select Music opens on {OPEN_ON} (--open-on)")
+                r.flags = (r.flags | P.new_flags) if r.code in codes else (r.flags & ~P.new_flags)
+            p.summary.append(f"  Select Music opens on {', '.join(codes)} (--open-on)")
     suns_after = next((i for i, r in enumerate(m.records) if r.code == "suns"), None)
     if P.clarity and (suns_after != suns_before or suns_before != SUNS_RECORD):
         p.patch_suns = True

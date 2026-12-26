@@ -1,0 +1,83 @@
+# Song wheel art and title strips
+
+Each song on the Select Music wheel is drawn from a **title strip**: `data/mdb/<code>/<code>_nm.tim`
+(`_nm.cmt` on the 5th-era engines), 192x32, 4 bits per pixel, the title and artist in yellow on black.
+The game tints the strip itself (blue/cyan on the wheel), and black is see-through on screen.
+
+Songs taken from other mixes bring strips drawn in that mix's style. Some 3rd-era and spin-off songs
+have none at all, so an omnimix wheel mixes several lettering styles. To fix that, every song gets a new
+strip in one theme's style, made with Claude Design, and `build --title-strips` puts them in.
+
+## The steps
+
+1. **Dump the art:** `python tools/wheelart.py dump` writes every mix's art under `Source/wheelart/<mix>/`.
+   It also writes a `todo.csv` per theme mix (songs with no art in it) and `kinds.csv`, which lists
+   every art kind with its size and colours.
+2. **Make the design packs:**
+   ```
+   python tools/wheelart.py design --workspace Source/agents/sdtest/ws-omni
+   ```
+   This writes one pack per theme (EXTREME, MAX2, MAX, 5th) under `Source/wheelart/design/<theme>/`:
+
+   | File | What it is |
+   |---|---|
+   | `style.md` | The theme's lettering, measured from its real strips: palette, line heights, how the artist is set. |
+   | `prompt.md` | The prompt for Claude Design. |
+   | `reference/`, `reference_x4/` | 24 real strips, at 1x and at 4x, and `reference/index.csv` with what each says. |
+   | `sheets/` | Contact sheets of all of the theme's real strips. |
+   | `songs.csv` | Every picked song in `Source/catalogue.csv` (446): code, title, artist. Codes are the build's own when `--workspace` is given; the songs whose codes clash were renamed, e.g. DCT `snow`→`snoa`. |
+   | `redo.csv`, `redo.md` | Strips to make again (below), with the full upload and save paths. |
+
+3. **Generate:** upload `songs.csv`, `style.md`, `reference_x4/` and `reference/index.csv` with
+   `prompt.md`. Save the PNGs as `Source/wheelart/generated/<theme>/title_strip/<code>.png`
+   (lowercase theme folder: `extreme`, `max2`, `max`, `5th`).
+4. **Build:** `python tools/ddrshine.py build ... --theme extreme --title-strips theme`. See below.
+
+## The style of each theme
+
+| Theme | Title | Artist line |
+|---|---|---|
+| EXTREME | Upright, extra wide, heavy | `/ ARTIST` (space after the slash) |
+| MAX2 | Heavy italic | `/ Artist` |
+| MAX | Heavy italic | `/Artist` |
+| 5th | Squared techno italic, thick outline | `/Artist` |
+
+The artist comes from `Source/catalogue.csv` (RemyWiki). Fixes go in `Source/remywiki/artists-extra.tsv`,
+keyed by code or by `mix/code` when two mixes share a code. Licensed covers credit the composition
+(e.g. *Superstition* / Stevie Wonder). RANDOM and *How Gee* have no artist.
+
+## Strips to redo
+
+`Source/wheelart/strip-titles.tsv` lists strips that must be generated again and the text to use. Its
+columns are code, title, artist and reason, and `#` starts a comment. The text replaces the catalogue's
+in `songs.csv` and `redo.csv`. It holds titles that need symbols or scripts the first pass got wrong:
+
+- symbols: BRE∀K DOWN!, CANDY☆, CANDY♥ and ♥LOVE² シュガ→♥;
+- the Japanese titles of the 3rd-era, Solo and Dreams Come True songs, in kana and kanji rather than romaji;
+- the Korean songs, in Hangul.
+
+Rerun `wheelart.py design` after editing it. Each theme then has a `redo.md` naming the files to upload
+and where to save the results. New PNGs overwrite the old ones in the same `title_strip/` folder.
+
+## Checking a set
+
+Before building, check that every PNG:
+- is 192x32 RGB with no alpha;
+- uses only yellow tones (R≈G, B≈0) on black;
+- is not blank;
+- does not touch the right edge (a sign that the text was cut off).
+
+The builder reduces each strip to 16 colours without dithering. A preview of that reduction looks the
+same as the PNG.
+
+## `build --title-strips DIR|theme`
+
+- `theme` means `Source/wheelart/generated/<--theme>/title_strip/`. A folder path works too.
+- Every song in the build that has `<code>.png` gets that strip, stock songs and imported songs alike.
+  Songs with no PNG keep their own strip.
+- Three stock EXTREME strips are 192x33 (`dgen`, `stoi`, `suns`). The PNG is padded with a black row to fit.
+- It is an error if the workspace, theme or remaster has already changed a stock song's strip.
+- The build prints `title strips: N from DIR; K keep their own; U PNGs match no song`.
+
+Tested in MAME on a 454-song omnimix with all four themes: each build replaced 446 strips, booted,
+showed the new strips on Select Music, and played a song.

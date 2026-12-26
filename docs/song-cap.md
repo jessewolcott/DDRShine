@@ -30,7 +30,9 @@ capacity becomes the next wall. A 248-song library swap or reskin needs no code 
   `0x801ffff0`. Program address *A* is at 8GP offset `0x80800 + (A − 0x80010000)`.
 - `boot/checksum.dat` covers it (128 KB block sums). `songcap.py` regenerates it with
   `tools/disc/checksum.py`, as the build does. The boot loader didn't reject the patched
-  program (observed in MAME). Whether real hardware checks anything else isn't known.
+  program (observed in MAME). Nothing enforces `checksum.dat` at boot. The flash boot shell starts
+  a check and drops it, and only the test menu's FLASH ROM CHECK compares it (disc-map.md,
+  "boot/checksum.dat").
 
 ## Inventory of song-count bounds
 
@@ -301,8 +303,10 @@ Runs on 2026-12-19 (`Source/agents/omnimix/`, outside git):
   `0x80210400`–`0x80238000` through a computed pointer (no static reference was found).
   Real hardware RAM isn't zeroed at power-on. The relocated mp3 table doesn't depend on that,
   because the loader copies the terminator entry.
-- Real-hardware boot checks beyond `checksum.dat` aren't known. The test menu's flash check
-  uses `checksum.dat` (`FUN_80039a6c`, see `checksum.py`).
+- `checksum.dat` isn't checked at boot (the shell's check is patched out; see disc-map.md). It
+  is checked only by the test menu's FLASH ROM CHECK (`FUN_80039a6c`). The BIOS reads the 4
+  bytes at onboard `0x20` (in front of the shell's PS-X EXE header) when it loads the shell.
+  Builds don't touch that block, and whether it's a checksum isn't known.
 - The preview cache NULL dereference above 300 preloaded entries (`FUN_800b03f0`) hasn't been
   tried.
 - Machine high-score storage hasn't been located.

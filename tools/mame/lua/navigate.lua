@@ -170,7 +170,9 @@ emu.register_frame_done(function()
     end
   end
   if target > 0 and t >= r_from and t < r_until and selected() == target then
-    print(string.format("ddrshine: song %d highlighted at %.1f s", target, t))
+    -- 4 decimals: synctest.py adds its calibrated delay to this time, and autoplay starts from the
+    -- exact t; rounding to 0.1 s put every press up to 50 ms off (docs/mixes-newer.md, "Sync")
+    print(string.format("ddrshine: song %d highlighted at %.4f s", target, t))
     r_until = t; next_start = t + 1.0; mash_from = t + 15; start_until = t + 40; nav_done = true
     if play_file then play_base = t + play_delay; mash_from = 1e9 end
     for k = 0, harder - 1 do

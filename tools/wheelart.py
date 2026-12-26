@@ -19,7 +19,10 @@ Layout:
                                        theme's real title strips), prompt.md (for Claude Design),
                                        reference/ + reference_x4/ (24 strips and what they say),
                                        sheets/ (every real strip), songs.csv (every picked song in
-                                       Source/catalogue.csv, under the build's codes with --workspace)
+                                       Source/catalogue.csv, under the build's codes with --workspace),
+                                       redo.csv + redo.md (strips to recreate: the codes in
+                                       <out>/strip-titles.tsv, code/title/artist/reason, whose text
+                                       overrides the catalogue's)
 
 Kinds:
     banner        256x80   EXTREME/MAX2/MAX/EuroMIX2 _th: big banner of the highlighted song
@@ -279,6 +282,12 @@ def cmd_design(args):
     root = os.path.abspath(args.out)
     out = os.path.join(root, "design")
     picks = [r for r in catalogue.rows() if r["pick"] == "1"]
+    over = {}                                      # code -> (title, artist): strip text overrides
+    op = os.path.join(root, "strip-titles.tsv")
+    if os.path.exists(op):
+        with open(op, encoding="utf-8") as f:
+            for r in csv.DictReader((l for l in f if not l.startswith("#")), delimiter="\t"):
+                over[r["code"]] = (r["title"], r.get("artist") or "", r.get("reason") or "")
     built = {}                                     # (mix, mix code) -> code in the build (clashes renamed)
     if args.workspace:
         lib = json.load(open(os.path.join(args.workspace, "library.json"), encoding="utf-8"))
@@ -346,11 +355,15 @@ def cmd_design(args):
         have = {code_of(p) for p in strips}
         rows = []
         for n, r in enumerate(picks, 1):
-            main, subt = split_title(r["title"])
             vers = [tuple(v.split("/", 1)) for v in r["versions"].split()]
             code = r["code"]
             if r["status"] != "stock":
                 code = next((built[v] for v in vers if v in built), code)
+            r = dict(r)
+            if code in over:
+                r["title"] = over[code][0]
+                r["artist"] = over[code][1] or r["artist"]
+            main, subt = split_title(r["title"])
             orig = (r["status"] == "stock" and th == "extreme" and r["code"] in have) or \
                 any(m == th and c in have for m, c in vers)
             rows.append([n, code, r["title"], main, subt, r["artist"],
@@ -364,6 +377,29 @@ def cmd_design(args):
             w.writerow(["n", "code", "title", "title_main", "subtitle", "artist", "artist_line",
                         "has_original_strip", "file"])
             w.writerows(rows)
+        redo = [r + [over[r[1]][2]] for r in rows if r[1] in over]
+        with open(os.path.join(d, "redo.csv"), "w", newline="", encoding="utf-8") as f:
+            w = csv.writer(f)
+            w.writerow(["n", "code", "title", "title_main", "subtitle", "artist", "artist_line",
+                        "has_original_strip", "file", "why"])
+            w.writerows(redo)
+        if redo:
+            gen = os.path.join(root, "generated", th, "title_strip")
+            open(os.path.join(d, "redo.md"), "w", encoding="utf-8").write(
+                f"# Redo: {len(redo)} {st['name']} title strips\n\n"
+                f"Upload to Claude Design (all in {d}):\n"
+                f"- {os.path.join(d, 'redo.csv')}\n"
+                f"- {os.path.join(d, 'style.md')}\n"
+                f"- {os.path.join(d, 'reference_x4')} (the whole folder) and "
+                f"{os.path.join(d, 'reference', 'index.csv')}\n\n"
+                f"Save the exported PNGs into {gen}\n"
+                f"(they replace the strips of the same name).\n\n"
+                f"## Prompt\n\n"
+                f"Same style and rules as before (style.md, the references and the generator you built). Re-render "
+                f"only the {len(redo)} rows of redo.csv: their text changed to the game's own spelling (Japanese "
+                f"and Korean titles in their own script, and the symbols in BRE∀K DOWN!, CANDY☆ and CANDY♥). "
+                f"Use a font with Japanese and Korean glyphs that matches the theme's weight and slant, draw the "
+                f"symbols (∀ ☆ ♥ ² →) as glyphs in the same yellow, and export the same way (code.png, 192x32).\n")
         no_artist = [f"{r[1]} ({r[2]})" for r in rows if not r[5]]
 
         # style sheet
@@ -437,6 +473,7 @@ column (code.png), black background, no transparency, yellow only (red = green, 
 quantize them to 16 colours afterwards, so keep everything on the yellow ramp.
 """
         open(os.path.join(d, "prompt.md"), "w", encoding="utf-8").write(prompt)
+        print(f"  {th}: {len(redo)} strips to redo (redo.csv)")
         print(f"  {th}: {len(strips)} real strips, {len(refs)} references, {len(rows)} songs to draw"
               f" ({sum(1 for r in rows if r[7])} have a real strip in this theme)")
     if picks:

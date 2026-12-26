@@ -103,6 +103,7 @@ A 3rd-era look on a newer engine would need hand-made mappings between texture n
 | `--theme MIX\|FOLDER` | all | See above |
 | `--loading-name NAME` | extreme | The name under NOW LOADING at boot (1-11 capitals; `stock` keeps EXTREME PRO). Default: OMNI when the library differs from stock (`tools/patch/loadname.py`) |
 | `--menu-music MIX[:CODE,...]` | any | Menu music (attract, Select Style to Select Music, course select, how to play, results, stage end, ranking, name entry) from `extreme`, `max2`, `max`, `5th` or `4thplus`, or `theme` for the `--theme` mix's. Matched by record code; tracks the mix lacks keep the engine's own. The new tracks get the bytes of the ones they replace plus the preload cache's free space, re-encoded at one common bitrate when they don't fit. `MIX:sele,staf` swaps only those tracks (`tools/menumusic.py`, [sound.md](sound.md)) |
+| `--title-strips DIR\|theme` | EXTREME | Title strips (the song's row on the Select Music wheel) from `DIR/<code>.png`, 192x32, for every song in the build that has one, stock or imported; reduced to 16 colours without dithering. `theme` is `Source/wheelart/generated/<--theme>/title_strip/`, where strips made with Claude Design go (`tools/wheelart.py design` writes the style and song list for each theme; see [wheelart.md](wheelart.md)). Songs with no PNG keep their own strip. A stock strip also changed by the workspace, theme or remaster is an error |
 | `--announcer MIX\|PACK.json` | EXTREME | Announcer voice from any mix with a voice source (`max2`, `max`, `euromix2`, `5th`, `4thplus`, `3rdplus`, `3rdkorea`, `euromix1`, `solo2000`, `dr`, `dct`, `tkd`; or `theme`), matched slot by slot by role (`tools/mixes/announcer_roles.json`; a missing role uses its parent role, else EXTREME's clip; flagged clips are never used), resampled to EXTREME's 16 kHz, or a voice pack from the app's Voice tab naming the clip for each slot. Effects stay; slots without a match keep EXTREME's clip. The SPU bank is rewritten on the PC card before the layout and checked against the program's boot validation (`tools/announcer.py`, [sound.md](sound.md)) |
 | `--default-name NAME` | extreme, max, max2 | Score name for players who enter none (1-4 characters; `stock` keeps DDR). Default: OMNI for a changed library |
 | `--default-sort auto\|new\|version\|abc\|bpm\|popular` | extreme | The sort Select Music opens in; auto: version for a changed library |
@@ -133,7 +134,7 @@ See docs/superdisc.md (how the installer works) and docs/workflow.md (the end-to
 
 | Engine | Song cap | Other limits |
 |---|---|---|
-| extreme | 248 by default; `--songcap` up to 505 | flash file table 3,071 entries ([file-table.md](file-table.md)); about 1,666 files with 5 per song; card space |
+| extreme | 248 by default; `--songcap` up to 505 | flash file table 3,071 entries and CD directories of 32 sectors with the big-library patch ([file-table.md](file-table.md)); card space |
 | max2 | 119 stock; `--songcap` up to 179 | ids 120..255 are taken by extras |
 | max | 119 (program bounds ids at 0x78, stock ships 42); mdb room 25,600 B, mp3_tab 320 entries | adds without a patch: [mix-max.md](mix-max.md) |
 | 5th, 4thplus | stock counts | see [mix-5th.md](mix-5th.md), [mix-4thplus.md](mix-4thplus.md) |

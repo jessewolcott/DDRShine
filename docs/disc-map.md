@@ -125,6 +125,61 @@ Source 0 builds the path `/DAT/<name>.DAT` on the CD. Source 1 builds
   - 10 are movie-sized.
   - The rest are a few others.
 
+## `boot/checksum.dat` (flash checksums)
+
+**What it is.** An 8 KB file at onboard offset `0xFE0000` (sector `0x1fc0`, stored, not
+compressed). Its 16-byte header is `"C1"`, then the block counts as u16s: onboard 0x80,
+PCCARD1 0, PCCARD2 0xe0 (MAX2: 0x80). After that come 4 bytes per 128 KB block at
+`0x10 + index*4`: `[sum_lo lane0, sum_lo lane1, sum_hi lane0, sum_hi lane1]`. The index is
+the block for onboard blocks 0..0x7f and `block - 0x380` for card blocks 0x400..0x4df. A block
+sum is the 16-bit end-around-carry sum of every other byte (lane 0 = even bytes = chips 31x,
+lane 1 = odd = 27x). Block 0 skips its first 0x20 bytes, where the installer writes a 24-byte
+machine ID. The file checks itself: the folded sums of its even bytes and of its odd bytes
+must each be 1. It covers all of both flash images, including the boot shell, the game
+program and `checksum.dat` itself (`tools/disc/checksum.py`).
+
+**Who reads it.**
+
+| Reader | Where | When | What happens on a mismatch |
+|---|---|---|---|
+| Test menu FLASH ROM CHECK (item 4 of MAIN MENU) | `FUN_80039a6c` (state machine), `FUN_80041178` (load + `FUN_80040ff8` header/self-check), `FUN_8004125c` (block sum), `FUN_80041314` (stored value); screen `FUN_80039fc8` | Only when an operator runs it | Onboard: the chip (31M/L/J/H = lane 0 of banks 0–3, 27M/L/J/H = lane 1) shows BAD and the check goes on. Card: it stops at the first bad block with "CHECK SUM DATA ERROR / SECTOR n IS BAD" (n = block number in decimal, 0x400 + card block). A file that fails its self-check is replaced by zeros with a `C1`/0x80 header, so every block reads BAD (the "CHECK SUM MASTER DATA ERROR" state 6 is set and then overwritten with 3 at `0x80039ba4`, so it never shows) |
+| Flash boot shell (PS-X EXE at onboard `0x24`, loaded at `0x80300000`, "BOOT VER1.9") | `0x8030b834` (boot device 0 = ONBOARD only) → `0x8030d518` reads 8 KB from bank 3 + `0x3e0000` (that is onboard `0xFE0000`, a fixed address, not the file table) → `0x80302a6c` → task runner `0x80301280` with the CHECKSUM task `{0x80301cbc, 0x80301f70, 0x80302908}`; worker thread `0x8030248c`/`0x803025d8`, block sum `0x80302928` | Every boot from flash | None. The task's frame routine ends `b 0x80302468; li v0, 0` at `0x803023cc`, so it returns 0 on its first frame. The runner then calls the exit routine, which deletes the worker thread, and the result code at `0x803023d4` (Checksum error 147/177, "If you have the latest CD-ROM, please replace … reinstall") can't be reached. The installer's own shell (`PSX.EXE` on the disc) has the unpatched version (`bnez v0` and then the result check at `0x80302464`), but it only runs it when it boots from ONBOARD. The flash shells of all five engines (8GP, 7G, 6G, 5G, 4PG) have the patched bytes at file offset `0x2be8` |
+| Installer | — | — | Copies the images as they are. The installed flash equals the image except for the 24-byte ID at onboard `0x00` (compared from MAME nvram). It doesn't regenerate or check `checksum.dat` |
+
+The game program has no other reader (`FUN_80041348`, a 2 KB-sector variant of the check, has
+no callers), and nothing between the boot loader and the attract mode looks at it. The shipped
+EXTREME PRO `8GP` fails its own file on 12 blocks (0–7, 9–0xb: boot shell and program; 0x7f),
+and the original `8G` on 7. Konami evidently patched the program after making the file.
+
+**MAME evidence (observed)** (`Source/agents/re-checksum/`; flash written straight into a
+MAME nvram copied from an installed stock build, TEST held at power-on, then TEST MODE →
+FLASH ROM CHECK → YES):
+
+| Variant | Boot | FLASH ROM CHECK shows |
+|---|---|---|
+| shipped PRO `8GP`/`8C` (unsealed) | normal: NOW LOADING, warning, Konami, attract | 31M, 31H, 27M, 27H BAD; others OK; CARD OK (as `checksum.verify` predicts) |
+| stock build, one byte flipped in `ccddra.sbs` (onboard `0xB00100`, block 0x58 lane 0) | normal | 31J BAD, all else OK |
+| stock build, one byte flipped in `hyst_th.tim` (card `0x461800`, block 0x423) | normal | onboard all OK; CARD BAD, "CHECK SUM DATA ERROR SECTOR 1059 IS BAD" |
+| stock build, one byte flipped inside `checksum.dat` (self-check fails) | normal | every chip BAD, CARD BAD, "SECTOR 1024 IS BAD" (the zeroed fallback table) |
+| both flips above, then `checksum.regenerate` (what the builder does) | normal | all nine OK, CHECK COMPLETE |
+
+A flash-read tap during a normal boot of the stock build (`tools/flashtap.lua` there) shows
+the shell reading `0xFE0000-0xFE1FFF` (PC `0x8030d5b8`), the checksum worker summing 51 KB of
+block 0 (PC `0x80302960`), and then nothing more from it. The game program is running 0.6 s
+later. The shell shows "NOW BOOTING", never a CHECKSUM screen.
+
+**What it means for builds.** Wrong checksums never stop a boot. They only make the operator's
+FLASH ROM CHECK report BAD chips. The builder reseals anyway (`ddrshine.py build` step 5,
+`builds.py` reseal, `songcap.py`, `alias_stress.py`), so a rebuilt image passes the check, which
+the shipped one doesn't. `checksum.regenerate` recomputes every block except 0x7f and balances
+0x7f back to its stored value with the spare bytes at `0xFEF000` (`0xFFF000` once the file
+table reaches them). It balances the file's own self-check with its unused bytes
+`0x1C00-0x1FFF` (the card entries end at `0x590`), so the result matches the game's algorithm
+in every respect checked here: block 0's 0x20-byte skip, the lane split, the fold, the card
+index offset 0x380 and the self-check. Keep `checksum.dat` at `0xFE0000`: the shell reads it
+there by address (the builder never moves it; it refuses an edited `checksum.dat`). The game's
+check always walks card blocks 0x400–0x4df, whatever the header says.
+
 ## Not yet known
 
 - ~~How each song picks its background movies from `MOV/`.~~ Answered: by name, from chunk
@@ -134,8 +189,9 @@ Source 0 builds the path `/DAT/<name>.DAT` on the CD. Source 1 builds
 - The rest of the song record fields, and the CSQ chart chunk formats.
 - Names for the remaining unnamed files (raw blocks, movie-sized, others), and the second flash table at `0xff0000`.
 - Compression type 2.
-- `boot/checksum.dat`: whether the game verifies flash contents. This matters before
-  we change files.
+- ~~`boot/checksum.dat`: whether the game verifies flash contents.~~ Answered: only the test
+  menu's FLASH ROM CHECK compares it; nothing checks it at boot or install. See
+  "boot/checksum.dat" below.
 
 ## Charts (`all.csq`)
 

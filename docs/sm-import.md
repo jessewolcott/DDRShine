@@ -22,7 +22,7 @@ shaped like the workspace.
 
 | StepMania | DDR Extreme | Notes |
 |---|---|---|
-| beat *b* | position (*b* + 4K)·1024, snapped to 1/64 measure | K = `measure_shift` (below). All shipped positions are multiples of 64, and Konami's triplets sit at 320/384/640/704 within a beat. 12ths, 24ths, 48ths and 192nds move by up to 1/128 measure (about 8 ms at 150 BPM), with a warning. `grid=1` keeps full resolution, but that's untested in the game. |
+| beat *b* | position (*b* + 4K)·1024, snapped to 1/64 measure | K = `measure_shift` (below). All shipped positions are multiples of 64, and Konami's triplets sit at 320/384/640/704 within a beat. 12ths, 24ths, 48ths and 192nds move by up to 1/128 measure (about 8 ms at 150 BPM), with a warning. `grid=1` keeps full resolution; it plays correctly in MAME (below). |
 | `#OFFSET`, `#BPMS` | tempo points (position, tick); a tick is 1/150 s | There's a point at position 0 (tick 0, the first sample of the MP3), one at each BPM change and one at the end event. Ticks are rounded, so a note can be off by up to half a tick (3.3 ms). |
 | `#STOPS` | two tempo points at the same position (stop start, stop end) | 23 shipped songs do this. A note on the stop beat is hit before the pause, as in StepMania. |
 | `#DELAYS` | a stop one grid step (1/64 measure) earlier | Approximation, with a warning. |
@@ -80,7 +80,7 @@ rating field.
 
 - The largest shipped `all.csq` is 22,212 bytes. Anything over that gets a warning.
 - Over 32 KiB the import is refused unless `allow_oversize=True`. This is a provisional ceiling:
-  the game's chart buffer size isn't known yet.
+  the game's chart buffer size isn't known yet. A 45,316-byte chart played fine in MAME (below).
 - The most step records in a shipped chart is 618. Anything over that gets a warning.
 
 ## Results
@@ -97,12 +97,49 @@ rating field.
 
 ## Open questions
 
-- Untested in MAME: an imported song in game, positions off the 64 grid, the 32 KiB ceiling, a
-  missing Beginner chart, and LAME's encoder delay (about 25 ms of leading silence that the
-  hardware decoder may not skip).
 - `memo`: what the game does past the last tempo point.
+- The game's real chart buffer size (45 KB worked; see below). Nothing larger was tried.
+- What the game picks on BEGINNER when a song has no Beginner chart: a 209-step chart (single
+  Difficult or Expert, which have the same count in the test song); the screenshots don't say which.
+
+## Checked in MAME (2026-12-25)
+
+Synthetic songs (a click track made by `make_sm.py`: a 2 kHz click on every beat, 4 kHz on the
+downbeat, and charts written to test one thing each), imported with `library add`, built into one
+EXTREME build with `--open-on` listing them, and played with `synctest.py` (every note pressed at its
+time). Everything is under `Source/agents/mame-checks/` (`tools/` has the generator and the
+scripts; `run-<code>/` has each run's log, snapshots and recording).
+
+| Case | Song | Result |
+|---|---|---|
+| An imported song in game | `zclk`, 150 BPM, all eight charts, 64 grid | Plays to the result screen. Single Basic (109 steps, 9 freezes): **109 MARVELOUS of 109**, all 9 freezes OK, when presses are 38 ms after the clicks in the recording. Presses at 23 ms: 52 MARVELOUS + 57 PERFECT, all FAST; at 53 ms: 77 + 32, all SLOW. So the judging centre is about 38 ms after the audio, against about 50 for stock `ichi` in the same harness ("Sync in the game" above), inside the MARVELOUS window. |
+| LAME encoder delay | `zclk` | Not late. The built `full.mp3`, decoded raw (it has no Info frame, so ffmpeg skips nothing), has every click within 0.05 ms of its beat. In the game the song is judged as above, so the arcade decoder plays it with no extra delay beyond what `render_audio` already removes. |
+| Positions off the 1/64 grid (`grid=1`) | `zoff`, 50 BPM; every note 1/192 measure (25 ms) off the 64 grid: 12ths, 24ths, 48ths, 192nds | **203 MARVELOUS, 5 PERFECT (SLOW), 0 FAST**, full combo, 208 steps. Snapping to the 64 grid would put every press 25 ms off (PERFECT, half FAST), so the game uses the full-resolution positions. The arrows also show at their places. `grid=1` works in game; the default (64) stays, as it matches every shipped chart. |
+| Over 32 KiB | `zbig`: 8 charts × 992 steps (16th streams, 64 measures), `all.csq` **45,316 bytes** (imported with `allow_oversize=True`; `smcheck` fails it on size, which was overridden for the test) | Loads, plays and reaches the result screen: the harness's judgments add up to all 992 steps of single Basic. Then a second stage. So 45 KB and 992 steps per chart work. `all.csq` loads to `0x802de000` (`FUN_800a85ec`), and the decompiled program names no other address up to `0x803fff00`. The 32 KiB refusal stays as a cautious default. |
+| A missing Beginner chart | `zbeg`: no Beginner, `fill_missing=False` | The song is on BEGINNER's wheel and plays to the result screen, but the game plays a **209-step chart** (as single Difficult and Expert are), with freezes, not an easy one. The radar shows "No Data". So `fill_missing=True` (the default: Beginner = a copy of Basic) is the right choice. |
+| Cabinet lamps of imports | all of the above | See [lights.md](lights.md#spin-offs-stepmania-imports-per-bit-order-2026-12-25). |
+
+Notes on the harness:
+- `synctest.py`'s calibration can't find a click track in the recording (it's periodic), and on
+  `zoff` it found a start two pattern cycles off. These runs set `--delay` by hand: the click phase in
+  the recording, with the measure taken from the cabinet lamps (which lag the audio by a constant
+  90 ms; [lights.md](lights.md)).
+- `navigate.lua` now logs the highlight time with four decimals; `synctest.py` adds the delay to
+  that, so a delay worked out from an older one-decimal log is off by the rounding.
+- To play BEGINNER on EXTREME, keep the profile from poking LIGHT (for example
+  `DDRS_SCENE_POKE=fff0:800f00b0=0`, a scene that never occurs). Poking `800f00b0=0` instead left the
+  game on the "Let's move on" loading screen for the rest of the run, also with a song that has a
+  Beginner chart.
+- The `library add` onset check reports +177 ms on these click tracks (and −122 ms on `zbig`). The
+  clicks are exact (above), so that check is unreliable on a bare click track. It isn't an importer
+  bug.
 
 ## Sync in the game (measured 2026-12-19)
+
+> **2026-12-26:** these runs used the highlight time rounded to 0.1 s, so each song's presses were
+> up to ±50 ms off by a fixed amount (see [mixes-newer.md](mixes-newer.md), "Sync of imported
+> charts"). The ichi/KUNG FU comparison and the 50 ms latency need a rerun. With exact times, stock
+> ichi grades AAA (157 MARVELOUS, 20 PERFECT SLOW) at 50 ms.
 
 `tools/synctest.py` plays a chart in MAME by pressing every note at its time, measured from where
 the song's audio really starts in the recording. Then it reads the judgments on the result screen.

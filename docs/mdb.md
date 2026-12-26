@@ -86,7 +86,7 @@ of off-beat notes per minute (median error 13%). `library` fills these in for im
 | 0x00000020 | `F_EXTRA` | Forced song on Extra Stage 1 (first match by id, `FUN_8008bef4`). Outside extra stages it needs unlock bit 27 unless 0x80 is set. | The legend of MAX |
 | 0x00000040 | `F_ENCORE` | Forced song on the Encore Extra Stage (`FUN_8008bef4`). Same unlock-bit-27 rule. | Dance Dance Revolution |
 | 0x00000080 | `F_EXTRA_OPEN` | An 0x20/0x40 song is selectable in normal stages without unlock bit 27 (`FUN_800a7d6c`, `FUN_800697a8`) | The legend of MAX |
-| 0x00000100–0x10000000 | `SERIES_BITS` | Origin bitmask. Only used for the title colour class (`FUN_800a9050` → colour index via `FUN_800a910c`): 0xe0000062 → 5 (boss/hidden), 0x10000 → 2, 0xfe00 → 1, 0xe0000 → 3, else 0. Bits 9–15 are 1st, 2nd, 3rd, 4th, 5thMIX, MAX and MAX2 (derived from titles). 0x100 marks songs new in EXTREME. 0x200000 is IIDX, 0x800000 pop'n, 0x1000000 GF/DM. | all |
+| 0x00000100–0x10000000 | `SERIES_BITS` | Origin bitmask. Gives the title colour class (`FUN_800a9050` → colour index via `FUN_800a910c`): 0xe0000062 → 5 (boss/hidden), 0x10000 → 2, 0xfe00 → 1, 0xe0000 → 3, else 0. In the version sort, the lowest bit from 0x200 up picks the song's folder. The folder labels, seen in MAME, are the names in `mdb.SERIES_BITS`: 0x200..0x8000 1stMIX..MAX2, then EXTREME, Solo, Club Version, 家庭用 (home) DDR, beatmania, IIDX, beatmania III, pop'n, GF/DM, Dance Maniax, Keyboardmania, ParaParaParadise and MAMBO A GO GO ([mixes-newer.md](mixes-newer.md), "Version folders"). 0x100 marks songs new in EXTREME. | all |
 | 0x20000000 | `F_SURVIVOR_A` | Hidden until unlock bit 28, except a special case involving `surv3` (`FUN_800a7d6c`) | PARANOIA survivor |
 | 0x40000000 | `F_CHALLENGE_LOCK` | Hidden until bit 28. Its Challenge rating reads 0 until then, except in mode `DAT_800f0048==1` (`FUN_800a8cf4`). | PARANOIA survivor MAX |
 | 0x80000000 | `F_SURVIVOR_B` | Hidden until bit 28 or a stage-count condition (`DAT_800f0034 < DAT_8014ba92-2`) | TRIP MACHINE survivor |
@@ -96,7 +96,7 @@ Every random or course list also requires `(flags & 0x60)==0 || unlock bit 27` a
 
 ### Long versions (costs two stages), per engine
 
-> **Known limitations (won't fix):** 4thMIX PLUS has no long flag (cost 1). EXTREME and MAX2 have no two-stages-left wheel filter, so a long song picked on the final stage costs only the one stage left. MAX can't import the four long versions: their charts exceed MAX's 15,532-byte chart limit. Event mode (cost 1) is from the code only.
+> **Known limitations (won't fix):** 4thMIX PLUS has no long flag (cost 1). MAX2 has no two-stages-left wheel filter, so a long song picked on the final stage costs only the one stage left. EXTREME does have one: `FUN_800a7d6c` gives a long song status 2, which keeps it off the wheel, unless the stages left (`FUN_8007e310`) are exactly 2. In MAME, the four long 5thMIX songs were missing from a stage-1 wheel and were listed once stages used was 1 (docs/mixes-newer.md, "Version folders"). MAX can't import the four long versions: their charts exceed MAX's 15,532-byte chart limit. Event mode (cost 1) is from the code only.
 
 A long version uses two stages of the credit outside event mode. Each engine tests one record flag bit
 in the same stage-count routine (`stages left = played - ...`; if the bit is set and event mode,
@@ -254,7 +254,8 @@ song wheel shows (inferred).
      pace.
    - Stages 28 and 29 are tied to the hard-coded song codes above (`lege`, `ddre`, `ripm`,
      `surv`, `surv3`). Keep those codes, or patch the strings at `0x800174f8–0x8001751c`.
-   - Check whether `boot/checksum.dat` covers the program before patching (see `disc-map.md`).
+   - `boot/checksum.dat` covers the program, but nothing enforces it at boot; the build reseals
+     it so the test menu's FLASH ROM CHECK passes (see `disc-map.md`, "boot/checksum.dat").
 3. **A different trigger** (e.g. clears, a date, or a card) needs new code. The natural hook is
    `FUN_800a90ac` (per-song lock test) or the mask itself.
 

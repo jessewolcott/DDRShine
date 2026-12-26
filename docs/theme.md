@@ -296,6 +296,10 @@ them where the engine draws them.
 ![MAX engine, EXTREME theme: Select Difficulty before and after](images/diffsel-max-extreme.png)
 ![MAX engine, MAX2 theme: Select Difficulty before and after](images/diffsel-max-max2.png)
 
+The full battery ran all six pairs (and both 5thMIX pairs) on 2026-12-25: 8 of 8 pass, each through
+Select Difficulty and Select Music to the target song's stage end, with the themed cards on the
+MAX2/MAX engines' Select Difficulty ([testing.md](testing.md), "Latest results").
+
 Open on this screen:
 
 - EXTREME's tab bar (`dslo2_25`: small kanji + name per difficulty) keeps EXTREME's shapes; under

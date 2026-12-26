@@ -1,5 +1,8 @@
-"""boot/checksum.dat: per-128 KB-block flash checksums (checked by FUN_80039a6c, likely the
-test-menu flash check; not enforced at boot - the shipped PRO image already fails 12 blocks).
+"""boot/checksum.dat: per-128 KB-block flash checksums. Only the test menu's FLASH ROM CHECK
+(FUN_80039a6c) compares them; nothing enforces them at boot or install (the shipped PRO image
+already fails 12 blocks). The flash boot shell reads the file from the fixed address 0xFE0000
+and starts the same check, but its result code is unreachable and the check is dropped after
+one frame. Details and MAME evidence: docs/disc-map.md, "boot/checksum.dat".
 
 File (8 KB): 16-byte header ("C1", onboard block count 0x80, card block count 0xe0),
 then 4 bytes per block at 0x10 + index*4: [sum_lo lane0, sum_lo lane1, sum_hi lane0, sum_hi lane1].

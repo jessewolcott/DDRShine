@@ -23,11 +23,11 @@ one get one. Tools: `tools/disc/lamps.py` (read, make, check, backfill) and
   song's chunk 4 therefore means the same thing on every engine.
 - **Without a chunk 4**, the pointer stays 0 and the song lights nothing. The cabinet lamps stay
   dark for the whole stage.
-- **In MAME** (`ksys573.cpp` `ddr_output_callback`), bits 1–4 are the four cabinet lamps, named
-  `body left high`, `body right high`, `body left low` and `body right low`. Lamp 16 (bit 0) is
-  latch group 3, and MAME exposes no named output for it, so it can't be checked there. It is
-  probably the neon or bass lights. The pad and start-button lights (`foot 1p up`…, `lamp0/1`)
-  aren't driven by the chart.
+- **In MAME** (`ksys573.cpp` `ddr_output_callback`), observed bit by bit (2026-12-25, below):
+  bit 0 = `speaker` (the neon / bass light; DIO latch `0x1f6400e6` bit 12, MAME output 28),
+  bit 1 = `body left high`, bit 2 = `body left low`, bit 3 = `body right high`,
+  bit 4 = `body right low`. The pad and start-button lights (`foot 1p up`…, `lamp0/1`) aren't
+  driven by the chart.
 
 ## What each mix ships
 
@@ -74,9 +74,36 @@ within 50 ms, with one common song start. Runs are in `Source/agents/lights/`.
 | 5thMIX + MAX's MAX 300 (swap) | maxx | the first 21 edges in a row match (Extreme-style data on the 5th engine); then the harness's stage ends |
 | 5thMIX stock | (the timer picked RHYTHM AND POLICE) | inconclusive: the stage failed within seconds |
 
-Not yet checked: the spin-off and SM-import songs in MAME. The harness didn't reach them on the
-wheel, but their chunk 4 has the same form as EXTREME's. Also unchecked: per-bit lamp order on
-5th-style data (only `0x9F`/`0x9E` sections were played), and the neon bit.
+### Spin-offs, StepMania imports, per-bit order (2026-12-25)
+
+One EXTREME build with seven added songs, built with `--open-on` listing all seven (it now takes
+`CODE,CODE,...`) so they are the whole "new" wheel; 10 stock songs were removed to keep the
+previews inside the preload cache. Songs played with `synctest.py` (every note pressed), so each
+stage runs to the end. Runs are in `Source/agents/mame-checks/` (`run-<code>/lamps.log`).
+
+| Song | Chunk 4 from | Result |
+|---|---|---|
+| Macarena (Disney's Rave, `maca`) | the chart (`from_chart`) | all 4 cabinet lamps: **149/149** on-edges seen |
+| snow dance (DREAMS COME TRUE, `snow` → `snoa`) | the chart | **238/238** |
+| SHINE CLICK TEST (synthetic `.sm`, `zclk`) | the chart | **209/209** |
+| SHINE OFF GRID (synthetic `.sm`, notes off the 1/64 grid) | the chart | 108/112 (the 4 missed are pulses closer together than the 50 ms tolerance) |
+| SHINE LAMP BITS (synthetic, `zlmp`) | hand-made: one bit alone per measure (`0x81`, `0x82`, `0x84`, `0x88`, `0x90`, five cycles), then `0x9F` | each bit lights exactly one output, in the order in the list above; `0x9F` lights all five |
+
+- **Per-bit order** (from `zlmp`, anchored on the `0x9F` section, which lights all five outputs at
+  once): bit 0 `speaker`, bit 1 left high, bit 2 left low, bit 3 right high, bit 4 right low. The
+  lamp table is byte-identical in all five engines, so 5th-style data (`0x81`–`0x9F`) means the
+  same on every engine. Inferred, not played on the 5thMIX engine.
+- **The neon bit** is MAME's `speaker` output. In an `0xFF` pulse, `speaker` goes off when the
+  chart says (after 1/16 measure), but the four body lamps go off about 50 ms later.
+- **Timing against the music:** the lamp on-edges come **+90 ms** (±10, one frame) after the
+  chart's nominal time (position − 0x80) measured from where the song's audio really starts in
+  the recording. It is the same on all four songs (90.0, 89.9, 90.2 ms; off-grid 85 ms), so the
+  lamps lag the music by the same amount on converted and imported songs. No stock song was
+  measured this way.
+- `tools/disc/lamps.py check`'s song start is only good to a beat or a measure on a regular
+  pattern: it picks the first start that matches every edge.
+
+Still unchecked: a 5thMIX-engine stock song with its hand-made lamps (the harness fails it early).
 
 When the cabinet lamps light outside gameplay (attract mode, menus), the program drives them,
 not the chart.
