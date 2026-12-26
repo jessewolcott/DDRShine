@@ -11,7 +11,7 @@ Inputs (all under Source/, git-ignored):
     remywiki/songs.tsv, cs-songs.tsv       RemyWiki song tables (page, section, title, artist),
                                            scraped with Playwright; see docs/catalogue.md
     remywiki/hidden.csv                    songs found in the flash data with no song record
-    remywiki/artists-extra.tsv             code, artist: artists RemyWiki only gives on song pages
+    remywiki/artists-extra.tsv             code (or mix/code), artist: artists RemyWiki only gives on song pages
 
 catalogue.csv columns:
     pick       1 to put the song in `library select` (tools/mixes/picks.py); kept across rebuilds
@@ -159,7 +159,8 @@ def build():
     if os.path.exists(extra):
         fix = {r["code"]: r["artist"] for r in csv.DictReader(open(extra, encoding="utf-8"), delimiter="\t")}
         for r in rows:
-            r["artist"] = fix.get(r["code"]) or r["artist"]
+            by_version = next((fix[v] for v in r["versions"].split() if v in fix), "")   # mix/code: a shared code
+            r["artist"] = by_version or fix.get(r["code"]) or r["artist"]
     for r in rows:                                 # every Dancing Stage featuring DREAMS COME TRUE song
         if not r["artist"] and r["versions"] and all(v.startswith("dct/") for v in r["versions"].split()):
             r["artist"] = "DREAMS COME TRUE"
