@@ -275,7 +275,7 @@ The sort mode is the byte at `0x800f003e`. `FUN_8007ebc4` builds the wheel and s
 
 | mode | sort | key |
 |---|---|---|
-| 1 | new (stock opening) | "new in EXTREME" flag 0x100 first |
+| 1 | new (stock opening) | only songs with the "new in EXTREME" flag 0x100, grouped by title colour class, then by record `+0x0a` (`unk_0a`) with the highest first (docs/mdb.md, "The new-sort order") |
 | 8 | version | origin bits 0x200..0x8000 (1stMIX..MAX2) |
 | 2 | abc | first letter of the title |
 | 3 | bpm | 9999 − minimum bpm |

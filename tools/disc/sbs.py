@@ -5,6 +5,7 @@
   python tools/disc/sbs.py encode  INPUT.mp4 OUT.SBS [--start S] [--speed X] [--frames 80] [--fit crop|pad|stretch]
   python tools/disc/sbs.py songs   [--workspace Source/workspace] [--code radu]
   python tools/disc/sbs.py replace IMAGE.iso NAME FILE.SBS        # e.g. NAME = JBGRAA
+  python tools/disc/sbs.py clips   WORKSPACE/files/data/mdb/radu/all.csq [NAME ...]   # show / set a song's clips
 
 Format (see docs/movies.md): a headerless run of fixed 8192-byte slots, one MDEC BS v2 frame
 per slot (304x176, 19x11 macroblocks), zero-padded. Gameplay clips are 80 frames (655,360
@@ -181,6 +182,32 @@ def song_movies(csq_bytes: bytes):
     return [], [], []
 
 
+def set_song_clips(csq_bytes: bytes, names) -> bytes:
+    """Return the chart file with its type-5 clip list replaced by `names` (disc movie names such as
+    JMTDOA). This is the only thing that picks a song's MOV/ clips (docs/movies.md): the timeline's
+    selector k plays names[k]. The timeline itself is kept, so give at least as many names as the
+    highest song selector it uses + 1. At most 11 names (FUN_80067d88's loop); 8 are cached at once."""
+    import csq
+    c = csq.parse(csq_bytes)
+    for i, (typ, body) in enumerate(c.raw):
+        if typ != 5:
+            continue
+        pos, cmd, old = timeline(body)
+        need = max([(x >> 8) & 0xFF for x in cmd if ((x >> 8) & 0xFF) < 10] + [-1]) + 1
+        if len(names) < need:
+            raise ValueError(f"the timeline uses song clips 0..{need - 1}: give at least {need} names")
+        if len(names) > 11:
+            raise ValueError("at most 11 clip names (FUN_80067d88)")
+        for n in names:
+            if len(n) != 6 or not n.isalpha():
+                raise ValueError(f"{n!r}: disc movie names are 6 letters")
+        o = 6 + 8 * len(pos)
+        new = body[:o] + struct.pack(f"<I{len(names)}I", len(names), *[pack_name(n) for n in names])
+        c.raw[i] = (typ, new)
+        return csq.build(c)
+    raise ValueError("no type-5 (movie timeline) chunk in this chart file")
+
+
 def selector_name(sel: int, names):
     if sel < 10:
         return names[sel] if sel < len(names) else f"song#{sel}(missing)"
@@ -206,6 +233,9 @@ def main():
     a = sub.add_parser("songs"); a.add_argument("--workspace", default=os.path.join(SOURCE, "workspace"))
     a.add_argument("--code")
     a = sub.add_parser("replace"); a.add_argument("iso"); a.add_argument("name"); a.add_argument("file")
+    a = sub.add_parser("clips"); a.add_argument("csq"); a.add_argument("names", nargs="*")
+    a.add_argument("--iso", default=os.path.join(SOURCE, "clarity-with-stage2-cd.iso"),
+                   help="check the names against MOV/ on this disc (skipped if missing)")
     args = p.parse_args()
 
     if args.cmd == "info":
@@ -236,6 +266,27 @@ def main():
                 for p_, c in zip(pos, cmd):
                     b = c.to_bytes(4, "little")
                     print(f"  measure {p_ / 4096:7.2f}  op {b[0]:#04x}  {selector_name(b[1], names):16s} arg {b[2]}")
+    elif args.cmd == "clips":
+        data = open(args.csq, "rb").read()
+        if args.names:
+            if os.path.exists(args.iso):
+                from iso9660 import Iso
+                iso = Iso(args.iso)
+                missing = []
+                for n in args.names:
+                    try:
+                        iso.find(f"MOV/{n.upper()}.SBS")
+                    except FileNotFoundError:
+                        missing.append(n)
+                iso.close()
+                if missing:
+                    raise SystemExit(f"not on the disc (the game would play JBAACF instead): {' '.join(missing)}")
+            try:
+                data = set_song_clips(data, [n.lower() for n in args.names])
+            except ValueError as e:
+                raise SystemExit(str(e))
+            open(args.csq, "wb").write(data)
+        print(" ".join(n.upper() for n in song_movies(data)[2]))
     elif args.cmd == "replace":
         from iso9660 import Iso
         iso = Iso(args.iso)

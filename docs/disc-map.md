@@ -127,8 +127,10 @@ Source 0 builds the path `/DAT/<name>.DAT` on the CD. Source 1 builds
 
 ## Not yet known
 
-- How each song picks its background movies from `MOV/`. Movie names like `JBAACF`
-  aren't hashed paths.
+- ~~How each song picks its background movies from `MOV/`.~~ Answered: by name, from chunk
+  type 5 of the song's `all.csq` (a list of 6-letter names, looked up in a 353-name table in
+  the program that resolves `/MOV/<NAME>.SBS` on the CD at boot). Checked in MAME by swapping
+  one song's list (docs/movies.md).
 - The rest of the song record fields, and the CSQ chart chunk formats.
 - Names for the remaining unnamed files (raw blocks, movie-sized, others), and the second flash table at `0xff0000`.
 - Compression type 2.
@@ -140,7 +142,8 @@ Source 0 builds the path `/DAT/<name>.DAT` on the CD. Source 1 builds
 Decoded in `tools/disc/csq.py`; all 241 files round-trip byte-identically. Chunks: tempo
 (positions in measure/4096, times in 1/150 s ticks), six events (start, end), one step chunk
 per chart (single/double × Basic, Difficult, Expert, Beginner, Challenge; freezes are zero
-step bytes with an arrows byte each), and two background-animation chunks kept raw.
+step bytes with an arrows byte each), and two chunks kept raw: type 4, the cabinet lights
+(docs/lights.md), and type 5, the background-movie timeline and clip names (docs/movies.md).
 
 ## Capacity limits (from code and data)
 

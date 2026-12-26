@@ -56,6 +56,50 @@ the program). They're 10 of the "movie-sized" unnamed files in the flash manifes
 
 ## How a song picks its movies
 
+### 0. In short: the chart file picks them, not the song record
+
+Worked out and checked in MAME on 2026-12-25 (Source/agents/re-movie-select/).
+
+- **The only per-song input is the song's own `data/mdb/<code>/all.csq`, chunk type 5**
+  (section 2). Nothing in the mdb record (`icon`, `series_id`, `unk_0a`, flags) takes part
+  (observed: the chain below reads the record only for its code).
+- The chain (observed in the program):
+  1. `FUN_80075ccc` (stage start) calls `FUN_800a85ec(_DAT_800f002c)`. `_DAT_800f002c` is the
+     current mdb record; `FUN_800a85ec` uses only its code (`+0x00`) to build
+     `data/mdb/<code>/all.csq` and loads it to `0x802de000`.
+  2. `FUN_80067d88(0x802de000)` walks the chunks to the first type 5 and keeps it in
+     `DAT_800dafd8`. If there's none, or its first `u16` isn't 0, the song has no movie
+     timeline. It then resolves the name list through the program's name table (section 1,
+     `FUN_80073e84`) into `{3, lba, size}` entries at `DAT_800dafd4 + 0xc + 12·k`
+     (k = selector 0–10), the 10 shared flash clips into `DAT_800dafd4 + 0x9c + 12·j`, and
+     `cddana` into `DAT_800dafd4[0x24..0x26]` (`{5, sector, size}`).
+  3. Every frame `FUN_80049df0` calls `FUN_80068224`, which finds the current event by
+     beat position and plays the entry its selector names. Without a type-5 chunk it calls
+     `FUN_80067c34` (the song's `_bk` still) instead.
+- **Stage mode overrides the movies.** `DAT_800f004e` = 1 shows the 3D dancer stage and no
+  movie (`FUN_80049df0` skips `FUN_80068224`). It is set on the difficulty screen
+  (`FUN_8002709c`, `FUN_800271ec`) when an active player's byte `+0x88` (player blocks at
+  `0x800f0028`, stride `0x1427c`) is 7, outside Nonstop (`DAT_800f0048 == 0`) and with
+  `DAT_800f003c != 2` (observed in code). 7 is BEGINNER (inferred: BEGINNER shows the stage in
+  MAME, LIGHT shows movies).
+- **The low-life clip is `cddana`.** When the average life is low (`iVar6 < 0x46` in
+  `FUN_80068224`, with the conditions there), playback leaves the timeline and plays
+  `DAT_800dafd4[0x24..0x26]`, which is `data/movie/common/cddana.sbs`: an open mouth with
+  the word DANGER baked into the video (observed: decoded `cddana`, and the same frames on
+  screen in MAME, below).
+- **To change a song's movies, edit its chunk-5 name list** (`sbs.py clips`, below), or
+  edit the timeline itself for different cuts. Different names must be among the program's
+  353 (section 1); an unknown name plays `JBAACF`.
+
+```sh
+python tools/disc/sbs.py clips Source/workspace/files/data/mdb/radu/all.csq                 # show
+python tools/disc/sbs.py clips Source/workspace/files/data/mdb/radu/all.csq JMTDOA JMTRAA JMTENA JMTPAA
+```
+
+`clips` replaces the list in the workspace file (the builder picks it up on the next build),
+keeps the timeline, refuses fewer names than the timeline's highest song selector needs or
+more than 11, and checks each name against `MOV/` on the source disc.
+
 ### 1. The program's list of disc movies
 
 `FUN_80073c04` (and the twin `FUN_80073c0c`) runs at startup. It walks a list of
@@ -132,13 +176,20 @@ are cut in between.
 
 The playback code also has a performance branch: when the players' life gauges are low,
 it stops following the timeline and pins a clip and speed (the
-`iVar6 < 0x46` / `DAT_800dafd4 + 0x98` path). This is inferred; the exact visual isn't checked.
+`iVar6 < 0x46` / `DAT_800dafd4 + 0x98` path). The clip is `cddana`, the DANGER mouth
+(observed in MAME on 2026-12-25, see section 0).
 
 ### 3. Loading and caching
 
 - Before the song starts, `FUN_80067d88` resolves each name to `{lba, size}`
   (`FUN_80073e84`) and starts loading up to 8 clips into **8 cache slots**
   (`DAT_801b0c98`, 20 bytes each, LRU by `FUN_80074514`) (observed).
+  - In detail (observed in `FUN_80067d88`): it unpacks every name of the chunk-5 list into six
+    lowercase letters (a 5-bit value of 27 or more becomes a 0 byte and ends the list), then for
+    up to 11 names calls `FUN_80073e84`, stores `{lba, size}` in the song's clip list
+    (`DAT_800dafd4 + 0x10 + 12·k`), clamps the size to `0xA0000`, and finds a cache slot by
+    **LBA** (`FUN_800745a0`). So a clip is known to the cache by where it is on the disc, not
+    by its name; two names for one file would share a slot.
 - A clip's size is clamped to `FUN_8007445c()` = **0xA0000** (655,360 bytes) (observed).
 - `FUN_80074424` places the slots at `0x3000 − 0x140·(k+1)` for k = 0–7, in 2 KB sector
   units (observed). 0x140 sectors is exactly 0xA0000 bytes, and the 8 slots span sectors
@@ -259,6 +310,27 @@ Done on 2026-12-19 (observed).
   snapshots). Clips are shown at 4:3 with non-square pixels, so `sbs.py encode` fits the
   source to 4:3 first (`--fit crop|pad|stretch`) and then scales it to 304 × 176.
 
+### Changing a song's clip list (2026-12-25)
+
+Observed. Build `Source/agents/re-movie-select/build`: the stock EXTREME workspace with only
+GRADUATION's (`radu`) chunk-5 list changed from `JBGRAD JBGRAA JBGRAC JBGRAB` to
+`JMTDOA JMTRAA JMTENA JMTPAA` (ABSOLUTE's clips) with `sbs.py clips`. No `MOV/` file and no
+mdb field changed. Run: `DDRS_HARDER=1 DDRS_SHOT_EVERY=2
+DDRS_WATCH=<the 8 slot LBA words 0x801b0c98 + 20·k> ddrshine.py test --song radu --seconds 400`.
+
+- **The cache loads the new clips.** As the stage starts, slots 0–3 get LBAs 292582,
+  293862, 293222, 293542 (`mame_play.log`, t = 134.7–138.8 s). In the built image those are
+  `MOV/JMTDOA`, `JMTRAA`, `JMTENA`, `JMTPAA`, in list order. None of radu's own clips
+  (`JBGRA*`, LBAs 228262–229222) were loaded.
+- **The screen shows them.** After the `_bk` still, measure 9 shows `JMTDOA` (green card
+  fan) where stock shows `JBGRAD` (red, schoolgirl), and later `JMTRAA` (falling cards on
+  dark) (`verified/radu_swapped_play_sheet.png`, compared with `sbs.py decode` sheets).
+- The autoplayer's mashing failed the song at about measure 20, so the later events weren't
+  seen. The low-life frames in between are `cddana`.
+- The slot word at `+0` is the clip's LBA (`+4` board sector, `+8` size, `+0xc` state 0 free
+  / 1 in use / 2 loading / 3 loaded, `+0x10` last-use tick; `FUN_800741e0`, `FUN_80074424`).
+  A Lua read of `0x801b0c98 + 20·k` therefore names the clips a song has loaded.
+
 ## Open questions
 
 - The exact meaning of ops 1/2/3/6/9, the direction and mode bits, and byte 2 for each op.
@@ -267,5 +339,5 @@ Done on 2026-12-19 (observed).
   juhmsa`) may be used by other modes (Oni or ending?). Not checked.
 - Whether BS v3 (better compression, so better quality at the same size) decodes in the
   game's software VLC decoder. Not tested.
-- The low-life (DANGER) background path. A DANGER still appeared over a different image
-  in a failed run.
+- The low-life path's exact trigger (the life average and the `DAT_800f0042` and mode
+  conditions in `FUN_80068224`). The clip itself is `cddana` (answered above).

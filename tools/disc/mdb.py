@@ -182,7 +182,7 @@ class Record:
     kind: int = KIND_SONG      # +0x06
     icon: int = 0              # +0x07: 64x40 cell index in a 5-column icon atlas; 26..29 = licensed
     id: int = 0                # +0x08: song id (1..248), index of the game's id->record table
-    unk_0a: int = 0            # +0x0a: unknown (40..180; 140..180 on NONSTOP/challenge-only songs)
+    unk_0a: int = 0            # +0x0a: "new"-sort order (signed; higher first, flag 0x100 songs only; docs/mdb.md)
     mp3_full: int = 0          # +0x0c: filled at load (mp3_tab index of M?? track); 0 in the file
     mp3_preview: int = 0       # +0x0e: filled at load (S?? preview); 0 in the file
     bpm_min: int = 0           # +0x10: display BPM low  (999/999 shows "???")

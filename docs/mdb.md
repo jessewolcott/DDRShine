@@ -39,7 +39,7 @@ Confidence labels:
 | 0x06 | u8 | `kind` | 5 = song. 6 = skipped by the song wheel and random lists (no stock record uses it). 0/2/3/4 = system BGM records, found by (kind, id) with `FUN_800a88f8`: `scal`(0,0), `sele`(2,0), `selc`(2,1), `inst`(3,0), `staf`(4,0), `stae`(4,1), `rank`(4,2), `name`(4,3). | observed |
 | 0x07 | u8 | `icon` | Index into a 5-column atlas of 64×40 cells (x=`icon%5·64`, y=`icon/5·40`), drawn spinning on the song wheel (`FUN_800890c0`). Values 26–29 are licensed songs: random picks filter on `icon-26 < 4` (`FUN_800a8008`). 1–21 group the songs by origin. | observed (use) / inferred (meaning) |
 | 0x08 | u16 | `id` | Song id, 1..241 in stock, max 248 | observed |
-| 0x0a | u16 | `unk_0a` | Range 40–180. 140–180 only on NONSTOP-cut, challenge-only songs. No read found in the program, and no link to loudness, length, BPM or tempo offset. | unknown |
+| 0x0a | s16 | `unk_0a` | **Order within the "new" sort** (the stock opening sort of Select Music): read only by the sort-key code at `0x8007f1e0`, for songs with flag 0x100. A higher value puts the song earlier in its group. Range 40–180 in stock; the 140–180 values sit on NONSTOP-cut songs, which lack 0x100, so the game never reads them. See "The new-sort order" below. | observed (code and MAME) |
 | 0x0c | u16 | `mp3_full` | mp3_tab index of the full track. 0 in the file, filled at load. | observed |
 | 0x0e | u16 | `mp3_preview` | mp3_tab index of the preview. 0 in the file, filled at load. | observed |
 | 0x10 | u16 | `bpm_min` | Displayed BPM low. Capped at 999; (999,999) shows "???" (`FUN_80081750`). | observed |
@@ -80,8 +80,8 @@ of off-beat notes per minute (median error 13%). `library` fills these in for im
 |---|---|---|---|
 | 0x00000001 | `F_DISABLED` | Song treated as absent (`FUN_800a8fc0`, every list) | none |
 | 0x00000002 | `F_NO_RANDOM` | Excluded from random picks, course building and the attract list (`FUN_800a8008`, `FUN_800a8334`, `FUN_800697a8`) | RANDOM |
-| 0x00000004 | `F_BIT2` | No test found | all 241 |
-| 0x00000008 | `F_BIT3` | No test found | all but RANDOM |
+| 0x00000004 | `F_BIT2` | No test found: unused in EXTREME as far as can be checked (see "The new-sort order") | all 241 |
+| 0x00000008 | `F_BIT3` | No test found: unused in EXTREME as far as can be checked (see "The new-sort order") | all but RANDOM |
 | 0x00000010 | `F_LONG` | Long version: costs two stages outside event mode (`FUN_800243c0`, `FUN_800a7d6c`). EXTREME only; other engines use other bits (see Long versions below) | none |
 | 0x00000020 | `F_EXTRA` | Forced song on Extra Stage 1 (first match by id, `FUN_8008bef4`). Outside extra stages it needs unlock bit 27 unless 0x80 is set. | The legend of MAX |
 | 0x00000040 | `F_ENCORE` | Forced song on the Encore Extra Stage (`FUN_8008bef4`). Same unlock-bit-27 rule. | Dance Dance Revolution |
@@ -291,16 +291,84 @@ Self-test results:
 
 ## Open questions
 
-- `+0x0a` (`unk_0a`): no reader found. It could be a play-count weight, a dancer or stage choice,
-  or an unused leftover. Try changing it in MAME.
-- Flag bits 0x04 and 0x08 have no reader. Keep them set (0x0c) on new songs to match stock.
-- How a song picks its background movies. Nothing in the record selects a `MOV/` file. The movie
-  choice may come from `icon`, `series_id` or a separate table. Check by changing `icon` in MAME.
+- ~~`+0x0a` (`unk_0a`)~~ Answered (2026-12-25): it orders the songs in the "new" sort. See "The
+  new-sort order (`unk_0a`)" below.
+- Flag bits 0x04 and 0x08: still no reader (see the same section). They look unused. Keep them set
+  (0x0c) on new songs to match stock.
+- ~~How a song picks its background movies.~~ Answered (2026-12-25): no record field takes part.
+  The movies come from chunk type 5 of the song's own `data/mdb/<code>/all.csq`, which the game
+  finds by the record's code alone. Swapping that chunk's clip list changed the clips in MAME
+  with the record untouched (docs/movies.md, "How a song picks its movies").
 - Which radar field is which on-screen axis, and the formula that produces the raw values.
 - The 3-day branch in `FUN_800b9e44`, the meaning of `DAT_800f0048` (probably Nonstop/Challenge
   mode), and the special `surv3` condition in `FUN_800a7d6c`.
 - Whether the 51,200-byte buffer limit is real. Check what else lives near `0x801bf758`.
 - Nothing here has been checked in MAME yet. Every statement comes from the decompile and the data.
+
+## The new-sort order (`unk_0a`)
+
+**What it does (observed).** `unk_0a` is the order key of the "new" sort, sort mode 1. That's the
+sort Select Music opens in on a stock build (docs/mods.md). The decompile missed the reader:
+Ghidra couldn't resolve the sort-key `switch` in the wheel builder (`FUN_8007ebc4`, "Jumptable with
+0 entries at 0x8007f1b0"). So the cases never show up in `game_8gp.c`. The jump table is at
+`0x80015984`, indexed by sort mode − 1. Case 1 (`0x8007f1b8`):
+
+```
+if (flags & 0x100) == 0: skip the song         ; only songs new in EXTREME are listed
+g = FUN_800a9030(rec) + 1                       ; title colour class + 1 (FUN_800a9050)
+if g == 6: g = 4  elif g == 4: g = 6
+key = (g < 4 ? g << 20 : g << 16) - (s16) rec[+0x0a]     ; 0x8007f1e0: lh v1, 0xa(v0)
+```
+
+The wheel lists keys in ascending order, with ties going to the higher song id first. So the groups
+come out as:
+1. class 5 (boss/hidden: `0xe0000062`);
+2. class 3 (`0xe0000`);
+3. class 0;
+4. class 1 (`0xfe00`);
+5. class 2 (`0x10000`).
+
+Inside a group, a **higher `unk_0a` comes first**. The read is a signed halfword, so 65535 counts
+as −1. Other cases for comparison: 3 is 9999 − `bpm_min`, 4 is play counts, 7 is 0xf9 − id.
+
+**MAME evidence.** Every run used stock EXTREME PRO (`Source/chd/clarity.chd`).
+- **Read tap.** A Lua read tap on the whole record area logged every reading PC and field. It
+  covered the boot, four full attract loops (demo play and rankings included), coin-in, Select
+  Music, a song, its result and the attract loop after it.
+- **Only one reader of bytes `+0x0a`/`+0x0b`:** `0x8007f1e0`, run once per wheel build over
+  exactly the 84 records with flag 0x100. The only other reads are by the LZ decoder at load
+  (`FUN_8002aa60`, back-references at `0x8002aaf8`/`0x8002ab50`) and the BIOS RAM test.
+- **Pokes.** We changed `unk_0a` in RAM after load and logged one lap of the wheel in the new sort,
+  read from the highlighted-song variable `0x800ebf44` as the wheel turned. The order changed, and all 84 entries matched the key formula above exactly in each run:
+  - stock;
+  - CUTIE CHASER(MORNING MIX) 51→200, TRIP MACHINE survivor 97→0, Across the nightmare 87→1;
+  - The legend of MAX 111→30, 321STARS 83→300, The Least 100sec 92→65535 (sorted last, so the
+    value is signed), SAKURA 102→75.
+- **No other reader.** The tap found no other screen that reads the field.
+
+**Not covered.** Nonstop and Challenge (no navigation for them yet). Static checks found no other
+reader. The only `lh`/`lhu 0xa` right after the record getter `FUN_800a886c` is this one.
+
+**Other engines.** DDRMAX2 (`0x8007b894`) and DDRMAX (`0x80077230`) have the same sort-key code
+after their record getters. MAX's stock values are a permutation of 1..42, a strict order, and
+MAX2's are 1–9.
+
+**For library builds.** New records copy `unk_0a` from the template record (`radu`, 62;
+`tools/library.py`). On EXTREME, StepMania imports get flag 0x100 and so join the new sort. Mix
+imports get their origin bit instead, unless the library's opening-list stopgap gives them 0x100.
+Imported songs with 0x100 all tie at 62, so they sort by id, highest first, within their colour group.
+Giving each song its own `unk_0a` would order the new sort. The 140–180 values on the NONSTOP-cut
+songs are never read, because those songs lack 0x100.
+
+**Flag bits 0x04 and 0x08 (unused as far as checked).**
+- **Read tap.** In the same runs, every reader of the flags word tested other bits: 0x1, 0x2,
+  0x10, 0x20, 0x40, 0x80, 0x100, `0xe0000062`, `0x10000`, `0xfe00`, `0xe0000`, `0x20000000` and
+  `0x40000000`.
+- **Static scan.** Over every `lb`/`lh`/`lw` at offset `0x24` followed by `andi 4/8/0xc` or a
+  shift of 2–3, the only hit is `FUN_800a227c` (`0x800a2384`/`0x800a239c`). That copies a
+  course-entry modifier bitfield, not a song record.
+- **Not covered.** A test through a copied flags word, or one in the Nonstop/Challenge screens,
+  isn't ruled out.
 
 ## Trap for library tools: Clarity patches record 141 at boot
 
