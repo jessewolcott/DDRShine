@@ -20,7 +20,8 @@ let ENGINE = ENGINES.includes(process.env.DDRSHINE_ENGINE) ? process.env.DDRSHIN
 const sfx = () => (ENGINE === "extreme" ? "" : "-" + ENGINE);
 const ws = (e = ENGINE) => path.join(SOURCE, "workspace" + (e === "extreme" ? "" : "-" + e));
 // mixes whose UI theme build --theme can map onto an engine (tools/mixes/themes.py)
-const THEME_MIXES = ["extreme", "max2", "max", "euromix2", "5th", "4thplus", "3rdplus", "3rdkorea", "euromix1", "solo2000"];
+const THEME_MIXES = ["extreme", "max2", "max", "euromix2", "5th", "4thplus", "3rdplus", "3rdkorea", "euromix1", "solo2000",
+  "megamix", "extremeplus"];  // the last two: EXTREME bootlegs (docs/theme.md "Bootleg themes")
 const BUILDS = path.join(SOURCE, "build");
 const VOICEPACKS = path.join(SOURCE, "voicepacks");     // the Voice tab's packs (build --announcer PACK.json)
 const SAVED = path.join(SOURCE, "builds");        // saved builds (tools/builds.py)

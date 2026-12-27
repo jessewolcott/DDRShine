@@ -10,9 +10,9 @@ SECTOR = 2048
 
 
 class Iso:
-    def __init__(self, path: str):
+    def __init__(self, path: str, readonly: bool = False):
         self.path = path
-        self.f = open(path, "r+b")
+        self.f = open(path, "rb" if readonly else "r+b")
         pvd = self._read(16, 1)
         assert pvd[1:6] == b"CD001", "not an ISO 9660 image"
         self.root = pvd[156:156 + 34]

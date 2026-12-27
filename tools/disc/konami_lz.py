@@ -1,6 +1,23 @@
-def decompress(data):
-    """Port of the game's LZ decoder (FUN_8002aa60 in the DDR Extreme main program)."""
-    out = bytearray(); i = 0; n = len(data)
+def decompress(data, lenient=False):
+    """Port of the game's LZ decoder (FUN_8002aa60 in the DDR Extreme main program).
+
+    lenient: a stream that runs out before its 0xFF end marker returns what it decoded instead of
+    raising (bootleg recompressions; the TIM header says how much of the output is real)."""
+    return _partial(data) if lenient else _decode(data)
+
+
+def _partial(data):
+    out = bytearray()
+    try:
+        _decode(data, out)
+    except IndexError:
+        pass
+    return bytes(out)
+
+
+def _decode(data, out=None):
+    out = bytearray() if out is None else out
+    i = 0; n = len(data)
     while i < n:
         ctrl = data[i]; i += 1
         for _ in range(8):

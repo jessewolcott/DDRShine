@@ -327,8 +327,17 @@ def recolor(png, specs, colours):
     return im
 
 
-def keep_own(engine, name, source):
-    return name in KEEP_OWN.get((engine, source), ())
+# A bootleg's textures that draw something the engine doesn't have: (engine, bootleg) -> names.
+# EXTREME Plus redrew the Select Music how-to-play panels as its own speed-mod menu.
+KEEP_OWN_BOOTLEG = {(e, "extremeplus"): {"gpct/select/selhw_25", "gpct/select/oniex_25", "gpct/select/nonhw_25"}
+                    for e in ("extreme", "max2", "max")}
+
+
+def keep_own(engine, name, source, layout=None):
+    """Keep the engine's own texture: laid out differently in the source's layout (layout: the
+    mix whose sprite layout source follows, for a bootleg), or bootleg-only content."""
+    return (name in KEEP_OWN.get((engine, layout or source), ())
+            or name in KEEP_OWN_BOOTLEG.get((engine, source), ()))
 
 
 def lookup(engine, name, source):

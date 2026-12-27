@@ -24,9 +24,10 @@ const S = { songs: [], filter: "all", q: "", sel: null, song: null, chart: ["sin
 const V = { mode: "label", mix: "extreme", clips: {}, roles: [], pack: {}, packs: [], audio: new Audio(), loaded: false };
 const NAMES = { extreme: "EXTREME", max2: "MAX2", max: "MAX", "5th": "5thMIX", "4thplus": "4th PLUS", euromix2: "EuroMIX 2",
   "3rdplus": "3rd PLUS", "3rdkorea": "3rd KOREA", euromix1: "EuroMIX", solo2000: "Solo 2000", dr: "Disney's Rave",
-  dct: "DREAMS COME TRUE", tkd: "TRUE KiSS" };
+  dct: "DREAMS COME TRUE", tkd: "TRUE KiSS", megamix: "MegaMIX", extremeplus: "EXTREME Plus" };
 const SHORT = { extreme: "EXT", max2: "MAX2", max: "MAX", "5th": "5th", "4thplus": "4th+", euromix2: "EM2",
-  "3rdplus": "3rd+", "3rdkorea": "3rdK", euromix1: "EM1", solo2000: "Solo", dr: "Rave", dct: "DCT", tkd: "TKD" };
+  "3rdplus": "3rd+", "3rdkorea": "3rdK", euromix1: "EM1", solo2000: "Solo", dr: "Rave", dct: "DCT", tkd: "TKD",
+  megamix: "MEGA", extremeplus: "EXT+" };
 const SLOTS = ["beginner", "basic", "difficult", "expert", "challenge"];
 const SLOT_NAMES = { beginner: "Beginner", basic: "Basic", difficult: "Difficult", expert: "Expert", challenge: "Challenge" };
 

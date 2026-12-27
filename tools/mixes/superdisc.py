@@ -45,7 +45,23 @@ MIXES = {
     "dr":        dict(name="Dancing Stage featuring Disney's Rave", g="DR", c=None, key=None, record=None, folder="DR"),
     "dct":       dict(name="Dancing Stage featuring DREAMS COME TRUE (GC910 JCA)", g="DCT", c=None, key=None, record=None,
                       folder="/ (D0000-D0031.DAT, DATA00JC-DATA32JC.BIN)"),
+    # Bootlegs of EXTREME, not on the SuperDisc: their own CD pair under Source/ (iso: the disc holding
+    # the flash images, g/c: root paths on it). Same file table, songs and card image as EXTREME; only
+    # UI art on the onboard flash is redrawn, so `layout` says to map them with EXTREME's sprite layout
+    # (tools/mixes/themes.py). Their recompressed art sometimes lacks the LZ end marker (lenient_lz).
+    "megamix":   dict(name="DDR MegaMIX (EXTREME bootleg)", iso="DDR MegaMIx/DDR_MEGAMIX_IN.ISO", g="GAME.DAT",
+                      c="CARD.DAT", key=153, record=128, folder="DAT", layout="extreme", lenient_lz=True),
+    # The install disc flashes /cdrom/0x01.rar (0X00.RAR is the same image). The game disc's own GAME.DAT
+    # is an earlier, smaller pass at the art with two corrupt textures (dangg_25, endgs_25): not used.
+    "extremeplus":  dict(name="DDR EXTREME Plus (EXTREME bootleg)", iso="DDR Extreme Plus/DDR Extreme Plus - Install Disk.iso",
+                         g="0X01.RAR", c="CARD.DAT", key=153, record=128, folder="DAT", layout="extreme", lenient_lz=True),
 }
+BOOTLEGS = tuple(k for k, v in MIXES.items() if v.get("iso"))
+
+
+def layout(mix: str) -> str:
+    """The mix whose sprite layout a mix's textures follow (a bootleg's original, else itself)."""
+    return MIXES.get(mix, {}).get("layout") or mix
 # Other root files (docs/mixes-early.md):
 # - D0000-D0031.DAT: DCT's audio (encrypted MP3; keys in the DCT program); DATA00JC-DATA32JC.BIN:
 #   DCT's Konami-LZ background images (TIM);
@@ -64,9 +80,11 @@ class Mix:
     def __init__(self, mix: str, iso: Iso = None):
         self.id = mix
         self.info = MIXES[mix]
-        self.iso = iso or Iso(DVD)
-        g = self.iso.read_file("IN/" + self.info["g"])
-        c = self.iso.read_file("IN/" + self.info["c"]) if self.info["c"] else b"\0" * 16
+        own = self.info.get("iso")
+        self.iso = Iso(os.path.join(SOURCE, own), readonly=True) if own else (iso or Iso(DVD))
+        pre = "" if own else "IN/"
+        g = self.iso.read_file(pre + self.info["g"])
+        c = self.iso.read_file(pre + self.info["c"]) if self.info["c"] else b"\0" * 16
         self.onboard, self.card = g, c
         self.fs = ddrfs.FlashFS(g, c)
 
@@ -79,7 +97,7 @@ class Mix:
                 raise ValueError(f"{self.id}: file key unknown")
             data = crypt(data, self.info["key"])
         if flags & 0xFF == 1:
-            data = konami_lz.decompress(data)
+            data = konami_lz.decompress(data, lenient=self.info.get("lenient_lz", False))
         elif flags & 0xFF:
             raise NotImplementedError(f"compression {flags & 0xFF}")
         return data

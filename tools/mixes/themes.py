@@ -52,6 +52,28 @@ def _png(t, path):
     im.save(path)
 
 
+def _stp_share(clut):
+    cs = [c for c in clut if c & 0x7FFF]
+    return sum(1 for c in cs if c & 0x8000) / len(cs) if cs else 0.0
+
+
+def _restore_stp(t, orig, path):
+    """A bootleg's redrawn texture with no STP bits where the original's colours mostly have them
+    (their tool cleared STP everywhere: EXTREME Plus's arrows drew as solid boxes): give its opaque
+    colours STP again, the rule theme.py uses for a rebuilt palette. True if changed."""
+    if not t["clut"] or not orig.has(path) or _stp_share(t["clut"][4]):
+        return False
+    try:
+        o = theme.parse_tim(orig.read(path))
+    except Exception:  # noqa: BLE001
+        return False
+    if not o["clut"] or _stp_share(o["clut"][4]) <= 0.5:
+        return False
+    cx, cy, cw, ch, cl = t["clut"]
+    t["clut"] = (cx, cy, cw, ch, [c | 0x8000 if c & 0x7FFF else c for c in cl])
+    return True
+
+
 def export_mix(mix, out_root=THEMES, log=print):
     """PNGs of a mix's UI textures straight from the DVD's flash images (no workspace needed)."""
     import superdisc
@@ -61,7 +83,7 @@ def export_mix(mix, out_root=THEMES, log=print):
         raise SystemExit(f"{mix}: no texture bind table (rembind/texbind)")
     out = os.path.join(out_root, mix)
     os.makedirs(out, exist_ok=True)
-    index, missing = {}, []
+    index, missing, stp, orig = {}, [], [], None
     for tid, x, y, w, h, depth, name in theme.bind_table(m.read(bind)):
         path = next((p for p in (f"data/{name}.cmt", f"data/{name}.tim") if m.has(p)), None)
         if path is None:
@@ -72,9 +94,21 @@ def export_mix(mix, out_root=THEMES, log=print):
         except Exception as e:  # noqa: BLE001
             missing.append(f"{name} ({type(e).__name__})")
             continue
+        if m.info.get("iso"):
+            orig = orig or superdisc.Mix(superdisc.layout(mix))
+            if _restore_stp(t, orig, path):
+                stp.append(name)
         _png(t, os.path.join(out, name + ".png"))
+        size = [t["width"], t["h"]]
+        if m.info.get("iso") and t["width"] == w and t["h"] > h:
+            # bootleg art a row or so taller than its bind slot (arrow_16 65 vs 64, dsl*_25 177 vs
+            # 176): the game samples only the slot's rows, so keep those instead of rescaling later
+            from PIL import Image
+            p = os.path.join(out, name + ".png")
+            Image.open(p).crop((0, 0, w, h)).save(p)
+            size = [w, h]
         rec = {"file": name + ".png", "id": tid, "vram": [x, y, w, h], "bpp": [4, 8, 16][t["bpp"]],
-               "size": [t["width"], t["h"]]}
+               "size": size}
         if t["clut"] and len(theme.palettes(t)) > 1:
             from PIL import Image
             pals = theme.palettes(t)
@@ -84,9 +118,10 @@ def export_mix(mix, out_root=THEMES, log=print):
             rec["palettes"] = len(pals)
         index[name] = rec
     json.dump({"source": "mix", "mix": mix, "mix_name": superdisc.MIXES[mix]["name"], "bind": bind,
-               "textures": index, "unreadable": missing},
+               "layout": superdisc.layout(mix), "textures": index, "unreadable": missing},
               open(os.path.join(out, "theme.json"), "w"), indent=1)
-    log(f"{mix}: {len(index)} textures -> {out}" + (f" ({len(missing)} unreadable)" if missing else ""))
+    log(f"{mix}: {len(index)} textures -> {out}" + (f" ({len(missing)} unreadable)" if missing else "")
+        + (f", STP restored on {len(stp)}" if stp else ""))
     return out
 
 
@@ -122,21 +157,24 @@ def map_theme(src, ws, out, log=print):
         shutil.rmtree(out)
     eng = theme.export(ws, out)
     keep = {}                                       # theme_rects.KEEP_RECTS: the engine's own sprites
-    if sj.get("mix") != mixprofile.CURRENT.id:
+    if (sj.get("layout") or sj.get("mix")) != mixprofile.CURRENT.id:
         from PIL import Image
         for (eng_id, name), rects in theme_rects.KEEP_RECTS.items():
             if eng_id == mixprofile.CURRENT.id and name in eng:
                 im = Image.open(os.path.join(out, eng[name]["file"])).convert("RGBA")
                 keep[name] = [(r, im.crop(r)) for r in rects]
     stex = sj["textures"]
+    lay = sj.get("layout") or sj.get("mix")         # a bootleg maps with its original's sprite rules
     cov, mapped, skipped, resized, renamed = {}, [], [], [], []
     for name, rec in eng.items():
         sc = cov.setdefault(screen(name), {"textures": 0, "mapped": 0})
         sc["textures"] += 1
-        if theme_rects.keep_own(mixprofile.CURRENT.id, name, sj.get("mix")):
-            skipped.append(f"{name}: laid out differently (theme_rects.KEEP_OWN)")
+        if theme_rects.keep_own(mixprofile.CURRENT.id, name, sj.get("mix"), lay):
+            skipped.append(f"{name}: " + ("bootleg-only content (theme_rects.KEEP_OWN_BOOTLEG)"
+                                          if name in theme_rects.KEEP_OWN_BOOTLEG.get((mixprofile.CURRENT.id, sj.get("mix")), ())
+                                          else "laid out differently (theme_rects.KEEP_OWN)"))
             continue
-        pairs = theme_rects.lookup(mixprofile.CURRENT.id, name, sj.get("mix"))
+        pairs = theme_rects.lookup(mixprofile.CURRENT.id, name, lay)
         if pairs is not None:                       # an atlas laid out differently: sprite by sprite
             png = os.path.join(out, rec["file"])
             theme_rects.compose(png, src, name, pairs).save(png)
@@ -211,11 +249,11 @@ def map_theme(src, ws, out, log=print):
     for table, fn in ((theme_rects.PALETTE, theme_rects.palette_swap), (theme_rects.RECOLOR, None)):
         for (eng_id, name), per_src in table.items():
             rec = eng.get(name)
-            spec = per_src.get(sj.get("mix"))
+            spec = per_src.get(lay)
             if eng_id != mixprofile.CURRENT.id or rec is None or spec is None:
                 continue
             png = os.path.join(out, rec["file"])
-            im = fn(png, spec) if fn else theme_rects.recolor(png, spec, theme_rects.THEME_COLOURS[sj.get("mix")])
+            im = fn(png, spec) if fn else theme_rects.recolor(png, spec, theme_rects.THEME_COLOURS[lay])
             im.save(png)
             if _encode_or_restore(ws, out, name, rec, skipped):
                 if name not in mapped:
@@ -240,7 +278,7 @@ def map_theme(src, ws, out, log=print):
         else:
             mapped.remove(name)
             cov[screen(name)]["mapped"] -= 1
-    report = {"source": src, "mix": sj.get("mix"), "engine": mixprofile.CURRENT.id,
+    report = {"source": src, "mix": sj.get("mix"), "layout": lay, "engine": mixprofile.CURRENT.id,
               "engine_textures": len(eng), "source_textures": len(stex), "mapped": len(mapped),
               "screens": cov, "skipped": skipped, "mapped_names": mapped, "resized": resized,
               "renamed": renamed}

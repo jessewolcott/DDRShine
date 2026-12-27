@@ -374,6 +374,10 @@ def _sound_mix(args, opt):
         import announcer
         have = announcer.mixes()
     mix = args.theme if args.theme and not os.path.isdir(args.theme) and args.theme != "edited" else None
+    if mix not in have and mix:
+        sys.path.insert(0, os.path.join(HERE, "mixes"))
+        import superdisc
+        mix = superdisc.layout(mix)                  # a bootleg theme: its original's sounds
     if mix not in have:
         print(f"{opt.replace('_', ' ')}: nothing for theme {args.theme!r} (have {', '.join(have)}); keeping the engine's own")
         return None
@@ -726,7 +730,10 @@ def cmd_build(args):
             report["changed"].append(f"program: loading screen reads {shown} instead of EXTREME PRO "
                                      "(tools/patch/loadname.py)")
         cov = os.path.join(args.out, "theme-mapped", "coverage.json")
-        theme_mix = json.load(open(cov)).get("mix") if args.theme and os.path.exists(cov) else None
+        theme_mix = None
+        if args.theme and os.path.exists(cov):
+            cj = json.load(open(cov))
+            theme_mix = cj.get("layout") or cj.get("mix")
         if theme_mix:
             import opttint
             if opttint.apply(imgs[0], theme_mix):
@@ -1126,7 +1133,7 @@ def main():
     b.add_argument("--workspace")
     b.add_argument("--out")
     b.add_argument("--no-chd", action="store_true")
-    b.add_argument("--theme", help="a mix id (extreme, max2, max, 5th, 4thplus, euromix2, ...: its UI theme mapped onto "
+    b.add_argument("--theme", help="a mix id (extreme, max2, max, 5th, 4thplus, euromix2, megamix, extremeplus, ...: its UI theme mapped onto "
                                     "this engine, tools/mixes/themes.py), a mix theme folder, or an engine theme folder "
                                     "from tools/theme.py export whose edited PNGs replace UI textures")
     b.add_argument("--remaster", help="remaster folder (default: <workspace>/remaster)")

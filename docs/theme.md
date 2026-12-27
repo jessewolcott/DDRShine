@@ -181,6 +181,46 @@ Remaining:
 - The EXTREME-engine cases still need a person's review to PASS (the harness doesn't see Select
   Music on EXTREME); the shots show the same flow as before (STAY to the Result screen).
 
+## Bootleg themes: MegaMIX and EXTREME Plus
+
+Two EXTREME bootlegs under `Source/` are theme choices like any mix: `build --theme megamix` and
+`build --theme extremeplus` (`tools/mixes/superdisc.py` BOOTLEGS). They are not on the SuperDisc:
+each entry names its own ISO and the flash images on it.
+
+| Mix id | Disc | Onboard / card image | Changed vs EXTREME |
+|---|---|---|---|
+| `megamix` | `DDR MegaMIx/DDR_MEGAMIX_IN.ISO` | `GAME.DAT` / `CARD.DAT` | 12 textures: title, warning, caution, blue Select Music background, red radar and bars, English help strip, Select Difficulty panels |
+| `extremeplus` | `DDR Extreme Plus/… - Install Disk.iso` | `0X01.RAR` (what its installer flashes; `0X00.RAR` is identical) / `CARD.DAT` | 28: a bronze reskin with dancer silhouettes (title, demo, ranking, Select Style/Difficulty/Music, result, arrows) |
+
+Facts (2026-12-26): both have EXTREME's file table (1641 files), key (153), 249 songs, `rembind.bin`
+and a byte-identical card image; only onboard UI art differs. The game disc of EXTREME Plus has a
+second installer with its own `GAME.DAT`: an earlier pass (22 textures changed) with two
+undecodable textures (`dangg_25`, `endgs_25`), so it isn't used.
+
+Quirks handled:
+
+- **Missing LZ end marker.** Some recompressed textures (`title_25`, `caut_25`, `dsl*_25`, …) run out
+  before the 0xFF marker. The stream is complete (it decodes past the TIM's size), so these mixes
+  decode with `konami_lz.decompress(lenient=True)`.
+- **One row too tall.** EXTREME Plus's `arrow_16` is 128×65 and its `dsl*_25` panels 232×177, where
+  the bind slot is 128×64 / 232×176. The game samples only the slot, so export crops the extra
+  row instead of the mapper rescaling the picture.
+- **STP bits stripped.** The bootleg tool cleared the STP (semi-transparency) bit on every texture it
+  redrew; EXTREME's own have it on nearly all colours. Where the game draws a sprite translucent, that
+  matters: EXTREME Plus's notes showed as solid boxes. Export sets STP again on a redrawn texture's
+  opaque colours when EXTREME's original mostly has it (`themes._restore_stp`; 10 textures on
+  MegaMIX, 26 on EXTREME Plus).
+- **Layout alias.** Their `theme.json` carries `"layout": "extreme"`, and `map_theme` keys every
+  `theme_rects` rule (KEEP_OWN, RECTS, KEEP_RECTS, RECOLOR) and `opttint` on it. On the EXTREME
+  engine they map like EXTREME's own textures; on other engines they get exactly the stock
+  EXTREME theme's coverage (MAX2 114/130, MAX 103/112, 5th 54/146).
+  `--menu-music theme` / `--announcer theme` fall back to EXTREME's.
+- **Bootleg-only panels.** EXTREME Plus redrew `selhw_25`, `oniex_25` and `nonhw_25` (the Select
+  Music how-to-play panels) as a "CHOOSE YOUR SPEED (new feature)" menu for its own speed mod.
+  The engine's own are kept (`theme_rects.KEEP_OWN_BOOTLEG`).
+
+Coverage on the EXTREME engine: megamix 151/151, extremeplus 148/151.
+
 ## Theme swap gallery
 
 Every theme swap checked in MAME, one screen per column, from current-code battery runs
