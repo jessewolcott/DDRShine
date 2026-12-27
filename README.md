@@ -31,7 +31,7 @@ cabinet's menu.
   - imported licensed songs land in RANDOM DANCEMANIA, and the Random Nonstop courses pick from the whole library.
 - **Cabinet lights:** every song keeps its own lamp track (chart chunk 4) on every engine; 3rd-era songs get theirs from the mix's `.lmp` files, and StepMania imports and the spin-off songs get one made from the chart, the way EXTREME's are ([docs/lights.md](docs/lights.md)).
 - **Five engines:** EXTREME, DDRMAX2, DDRMAX, 5thMIX and 4thMIX PLUS can each be built with any song list. "Restore stock list from…" starts from any mix's songs.
-- **Themes across engines:** put one mix's menus and title on another engine. EXTREME, MAX2 and MAX swap almost completely; 5th and 4th Plus partly ([docs/builder.md](docs/builder.md)).
+- **Themes across engines:** put one mix's menus and title on another engine. EXTREME, MAX2 and MAX swap almost completely; 5th and 4th Plus partly. Two EXTREME bootlegs, DDR MegaMIX and DDR EXTREME Plus, are themes too ([Themes](#themes)).
 - **Menu music and announcer from another mix (EXTREME engine):** `--menu-music` takes MAX2's, MAX's, 5th's or 4th Plus's title, Select Music and results music; `--announcer` takes the announcer from any of 13 mixes (EXTREME to the 3rd-era mixes and the spin-offs), line by line by what each line is for, resampled to EXTREME's rate. Or build your own voice pack clip by clip in the app ([docs/sound.md](docs/sound.md)).
 - **StepMania import:** convert `.sm` song folders into DDR charts, audio, banners and backgrounds ([docs/sm-import.md](docs/sm-import.md)).
 - **Program patches.** Each one is checked, and stock builds stay byte-identical:
@@ -77,6 +77,75 @@ All of these screenshots are from MAME runs of real builds. The test battery is 
 
 <img src="docs/images/superdisc-menu-omni.png" width="32%"> <img src="docs/images/superdisc-menu-max300.png" width="32%"> <img src="docs/images/superdisc-confirm.png" width="32%">
 <img src="docs/images/superdisc-installing.png" width="32%"> <img src="docs/images/superdisc-complete.png" width="32%"> <img src="docs/images/superdisc-max300-play.png" width="32%">
+
+## Themes
+
+A theme is a mix's UI art: title, warning, How to Play, Select Music, gameplay frame, result and
+rankings. These are the 151 textures EXTREME binds through one table. `--theme MIX` puts another
+mix's art on whatever engine you build. Each engine texture takes its counterpart from the theme
+when there is one: the same name, a renamed equivalent, or an atlas mapped sprite by sprite.
+Anything without a counterpart stays the engine's own. The theme's colours are reduced to the
+texture's palette, and small size differences are cropped or scaled. In the app, it's the Theme
+choice on the Build tab.
+
+```sh
+python tools/ddrshine.py build --out Source/build/mine --theme max2
+python tools/mixes/themes.py coverage megamix --workspace Source/workspace   # what maps, screen by screen
+```
+
+How much of each theme reaches the EXTREME engine (textures mapped out of 151):
+
+| Theme | `--theme` | Mapped | Where it comes from |
+|---|---|---|---|
+| DDR EXTREME Plus | `extremeplus` | 148 | EXTREME bootleg (own disc pair, see below) |
+| DDR MegaMIX | `megamix` | 151 | EXTREME bootleg (own disc pair, see below) |
+| DDRMAX2 7thMIX | `max2` | 122 | SuperDisc |
+| DDRMAX 6thMIX | `max` | 109 | SuperDisc |
+| Dancing Stage EuroMIX 2 | `euromix2` | 87 | SuperDisc |
+| DDR 5thMIX | `5th` | 60 | SuperDisc |
+| DDR 4thMIX PLUS | `4thplus` | 37 | SuperDisc |
+
+The other way works too: EXTREME's theme maps 114 of 130 textures on MAX2. Older mixes share less
+with EXTREME's texture set, so their themes cover less. The 3rd-era mixes use their own texture
+names and share none. Your own art works as well: `tools/theme.py export` writes the engine's
+textures as PNGs, and `--theme <folder>` builds with your edits ([docs/theme.md](docs/theme.md#the-tool)).
+
+`--menu-music theme` and `--announcer theme` take the music and announcer from the same mix as the
+theme ([docs/sound.md](docs/sound.md)).
+
+### Bootleg themes: MegaMIX and EXTREME Plus
+
+Two bootlegs of EXTREME redrew its art, and both are theme choices. Their songs, program and card
+data are EXTREME's; only the art differs. They map with EXTREME's layout rules, so on any engine
+they reach about as much as EXTREME's own theme does. On MAX2: MegaMIX 114 and EXTREME Plus 112 of
+130, against EXTREME's 114.
+
+- **DDR MegaMIX** (`megamix`): a new title screen, a MegaMIX warning screen, a "DON'T FALL OFF!!"
+  caution screen, a blue Select Music, a red groove radar, and English help text.
+- **DDR EXTREME Plus** (`extremeplus`): a full bronze reskin with dancer silhouettes. It covers
+  the title, demo, Hi Scores, Select Style, Difficulty and Music, the Result screen, and the arrows.
+  Its Select Music how-to-play panels advertise a speed menu our builds don't have, so those
+  three stay EXTREME's.
+
+<img src="docs/images/theme-megamix-title-art.png" width="32%"> <img src="docs/images/theme-extreme-megamix-select.png" width="32%"> <img src="docs/images/theme-extreme-megamix-result.png" width="32%">
+<img src="docs/images/theme-extremeplus-title-art.png" width="32%"> <img src="docs/images/theme-extreme-extremeplus-select.png" width="32%"> <img src="docs/images/theme-max2-extremeplus-difficulty.png" width="32%">
+
+*Top: MegaMIX title art, then MegaMIX on the EXTREME engine. Bottom: EXTREME Plus title art,
+EXTREME Plus on EXTREME, and EXTREME Plus on MAX2's Select Difficulty.*
+
+Their discs aren't on the SuperDisc. Put your own copies here:
+
+| Disc | Where it goes |
+|---|---|
+| DDR MegaMIX install disc | `Source/DDR MegaMIx/DDR_MEGAMIX_IN.ISO` |
+| DDR EXTREME Plus install disc | `Source/DDR Extreme Plus/DDR Extreme Plus - Install Disk.iso` |
+
+The extractor repairs three defects in the bootleg art. Their tool cleared the semi-transparency
+bit, which made the arrows draw as solid boxes. Some images were left one pixel row too tall. And
+some compressed images stop without the usual end marker. Details:
+[docs/theme.md](docs/theme.md#bootleg-themes-megamix-and-extreme-plus).
+
+Every swap, screen by screen: [the theme gallery](docs/theme.md#theme-swap-gallery).
 
 ## Limitations
 
@@ -160,6 +229,7 @@ your own, legally obtained copies:
 |---|---|---|
 | The EXTREME PRO with Clarity CD image | `Source/clarity-with-stage2-cd.iso` | the EXTREME engine and every EXTREME build |
 | The SuperDisc DVD image | `Source/clarity-with-stage2-dvd.iso` | the other engines, other mixes' songs and themes, stock entries on your discs |
+| Optional: the DDR MegaMIX / DDR EXTREME Plus install discs | see [Bootleg themes](#bootleg-themes-megamix-and-extreme-plus) | `--theme megamix` / `--theme extremeplus` |
 | System 573 BIOS (`700a01.22g`, `h8a01.bin`) | `<MAME folder>/roms/sys573/` | MAME tests |
 
 To keep the data somewhere else, set `DDRSHINE_SOURCE` to that folder (or `DDRSHINE_DVD` for
@@ -210,7 +280,7 @@ python tools/mixes/newer.py export      # 4thMIX PLUS, 5thMIX, MAX, MAX2, EuroMI
 python tools/mixes/older.py export      # the 3rdMIX-era mixes
 python tools/mixes/early.py export dr  --out Source/exports   # the earliest discs
 python tools/mixes/early.py export dct --out Source/exports
-python tools/mixes/themes.py export-all # every mix's UI textures, for --theme
+python tools/mixes/themes.py export-all # every mix's UI textures, for --theme (bootlegs too, if their discs are there)
 ```
 
 Format and per-mix notes: [docs/mix-export.md](docs/mix-export.md).
