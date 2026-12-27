@@ -221,6 +221,10 @@ Quirks handled:
 
 Coverage on the EXTREME engine: megamix 151/151, extremeplus 148/151.
 
+Their title art (the `title_25` texture as exported, not a MAME shot; screens are in the gallery below):
+
+<a href="images/theme-megamix-title-art.png"><img src="images/theme-megamix-title-art.png" width="320"></a> <a href="images/theme-extremeplus-title-art.png"><img src="images/theme-extremeplus-title-art.png" width="320"></a>
+
 ## Theme swap gallery
 
 Every theme swap checked in MAME, one screen per column, from current-code battery runs
@@ -238,10 +242,15 @@ doubled nearest-neighbour. A dash means the battery's path doesn't reach that sc
 | MAX2 | MAX | — | <a href="images/theme-max2-max-difficulty.png"><img src="images/theme-max2-max-difficulty.png" width="160"></a> | — | — | — |
 | MAX | MAX2 | — | <a href="images/theme-max-max2-difficulty.png"><img src="images/theme-max-max2-difficulty.png" width="160"></a> | — | — | — |
 | 4thMIX PLUS | EXTREME | <a href="images/theme-4thplus-extreme-title.png"><img src="images/theme-4thplus-extreme-title.png" width="160"></a> | <a href="images/theme-4thplus-extreme-genre.png"><img src="images/theme-4thplus-extreme-genre.png" width="160"></a> | <a href="images/theme-4thplus-extreme-select.png"><img src="images/theme-4thplus-extreme-select.png" width="160"></a> | <a href="images/theme-4thplus-extreme-gameplay.png"><img src="images/theme-4thplus-extreme-gameplay.png" width="160"></a> | — |
+| EXTREME | MegaMIX (bootleg) | — | — | <a href="images/theme-extreme-megamix-select.png"><img src="images/theme-extreme-megamix-select.png" width="160"></a> | <a href="images/theme-extreme-megamix-gameplay.png"><img src="images/theme-extreme-megamix-gameplay.png" width="160"></a> | <a href="images/theme-extreme-megamix-result.png"><img src="images/theme-extreme-megamix-result.png" width="160"></a> |
+| EXTREME | EXTREME Plus (bootleg) | — | — | <a href="images/theme-extreme-extremeplus-select.png"><img src="images/theme-extreme-extremeplus-select.png" width="160"></a> | <a href="images/theme-extreme-extremeplus-gameplay.png"><img src="images/theme-extreme-extremeplus-gameplay.png" width="160"></a> | <a href="images/theme-extreme-extremeplus-result.png"><img src="images/theme-extreme-extremeplus-result.png" width="160"></a> |
+| MAX2 | EXTREME Plus (bootleg) | — | <a href="images/theme-max2-extremeplus-difficulty.png"><img src="images/theme-max2-extremeplus-difficulty.png" width="160"></a> | <a href="images/theme-max2-extremeplus-select.png"><img src="images/theme-max2-extremeplus-select.png" width="160"></a> | <a href="images/theme-max2-extremeplus-gameplay.png"><img src="images/theme-max2-extremeplus-gameplay.png" width="160"></a> | <a href="images/theme-max2-extremeplus-result.png"><img src="images/theme-max2-extremeplus-result.png" width="160"></a> |
 
 Select Difficulty shots are from `Source/agents/diffsel/final` (2026-12-21; EXTREME sits on BEGINNER, which stays its own: see "Select Difficulty" for the themed LIGHT check). MAX2 + MAX and MAX + MAX2 were added to the battery for that screen; their other screens weren't reviewed. 4thMIX PLUS theming is out of scope.
 
-More screens: MAX + EXTREME [Select Style](images/theme-max-extreme-style.png); 5thMIX + EXTREME [How to Play](images/theme-5th-extreme-howto.png), [Select Style](images/theme-5th-extreme-style.png).
+More screens: MAX + EXTREME [Select Style](images/theme-max-extreme-style.png); 5thMIX + EXTREME [How to Play](images/theme-5th-extreme-howto.png), [Select Style](images/theme-5th-extreme-style.png); EXTREME + MegaMIX [How to Play](images/theme-extreme-megamix-howto.png), [Best Ranking](images/theme-extreme-megamix-ranking.png); EXTREME + EXTREME Plus [How to Play](images/theme-extreme-extremeplus-howto.png), [Hi Scores](images/theme-extreme-extremeplus-ranking.png); MAX2 + EXTREME Plus [Oni Hi Scores](images/theme-max2-extremeplus-ranking.png).
+
+The bootleg rows are from `Source/agents/battery` (2026-12-26, after the STP fix). The battery never captures the title screen; the bootlegs' title art is under "Bootleg themes" above. MegaMIX on EXTREME keeps EXTREME's blue Best Ranking, which it doesn't redraw.
 
 Sprite-rectangle fixes (2026-12-20, `tools/mixes/theme_rects.py`, `tools/battery.py --root
 Source/agents/themefix/a2`, all seven theme cases). Atlases that keep their name and size but
