@@ -258,10 +258,13 @@ needs no compiler. To change `menu.c`:
   folders to keep them low.
 - **Security cassette:** each engine still needs the cabinet's security cassette to accept
   it. The installer doesn't check, and the MAME target has none (unknown on hardware).
-- **Graphical menu on hardware:** it runs only before the install, and the flashing code is
-  untouched. Still, it's been seen in MAME only. MAME's MDEC takes data by DMA without real
-  timing. On hardware the menu starts the MDEC's input DMA, then reads the output column by
-  column, as PsyQ does, so the FIFOs shouldn't stall (inferred). PSX.EXE keeps the
-  SuperDisc's size and load address; the menu comes from `MENU.BIN` (see "How it goes onto
-  the disc"). If a cabinet ever shows a black or frozen menu, make the disc with `--text-menu`.
+- **Graphical menu on hardware:** the first versions hung on a real cabinet. They waited for
+  GPUSTAT bit 26 between the words of each GPU command, and real hardware clears that bit after
+  a command word until its parameters arrive (psx-spx, GPU "Ready Bits"). MAME keeps the bit
+  set, so it never showed. The menu now sends each command whole after one idle wait, uploads
+  pictures by CPU writes (GPU DMA uploads work only in V-Blank), bounds every wait, and drops
+  to the text menu if the GPU or MDEC ever stalls. `lib/k573tools/mame/lua/gpurules.lua`
+  flags both rule breaks in MAME (its "OURS" lines must stay empty); run it with
+  `DDRS_EXTRA_LUA` on any change to `menu.c`. If a cabinet still shows a black or frozen
+  menu, make the disc with `--text-menu`.
 - **Real drive speed:** untested; each build reads its folders like the stock disc does.
