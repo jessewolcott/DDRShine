@@ -4,7 +4,8 @@ Usage: python tools/test/alias_stress.py BUILD_DIR N [CODE ...]  (then rebuild t
 an existing stock file's sectors (no flash space). Rewrites 8GP + checksum + ISO IN/8GP."""
 import struct, sys, os
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-sys.path[:0] = [os.path.join(REPO, "tools", "disc"), os.path.join(REPO, "tools", "patch")]
+sys.path[:0] = [os.path.join(REPO, "lib", "k573tools", "k573"),   # the shared k573 library (git submodule)
+                os.path.join(REPO, "tools", "disc"), os.path.join(REPO, "tools", "patch")]
 from ddrfs import FlashFS, khash, TABLE_START
 import checksum, filetable
 from iso9660 import Iso

@@ -28,6 +28,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
 SOURCE = os.environ.get("DDRSHINE_SOURCE") or os.path.join(REPO, "Source")
 sys.path.insert(0, os.path.join(REPO, "tools", "disc"))
+sys.path.insert(0, os.path.join(REPO, "lib", "k573tools", "k573"))   # the shared k573 library (git submodule)
 
 EXE_OFFSET = 0x80000          # PS-X EXE header in 8GP
 TEXT_OFFSET = EXE_OFFSET + 0x800

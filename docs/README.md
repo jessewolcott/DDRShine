@@ -28,7 +28,7 @@ not exercised. Addresses are for the EXTREME PRO + Clarity program unless a page
 | [movies.md](movies.md) | Background movies (`MOV/*.SBS`): format, how songs pick them, encoding new ones. `tools/disc/sbs.py`, `songmovie.py`. |
 | [file-table.md](file-table.md) | The flash file table and CD directory limits, and the patch that raises them to 3,071 files. `tools/patch/filetable.py`, `build --filetable`. |
 | [sound.md](sound.md) | Menu music (CD `E*.DAT`, the non-song mdb records), the announcer and sound effects (one SPU bank per engine on the PC card), how each engine compares, the announcer source, rate and line coverage of all 13 mixes with a voice, shared recordings, and the built `--menu-music` and `--announcer`. `tools/disc/spubank.py`, `voice_newer.py`, `voice_older.py`, `voice_early.py`. |
-| [superdisc.md](superdisc.md) | The SuperDisc installer (`PSX.EXE`): its menu table, limits, install path, how we write discs of our own, and the graphical menu (`tools/disc/fancymenu.py`, `mdecvid.py`, Press Start 2P font). `tools/disc/installer.py`, `isowrite.py`, `ddrshine.py disc`. |
+| [superdisc.md](superdisc.md) | The SuperDisc installer (`PSX.EXE`): its menu table, limits, install path, how we write discs of our own, and the graphical menu (`lib/k573tools/k573/fancymenu.py`, `mdecvid.py`, Press Start 2P font). `lib/k573tools/k573/installer.py`, `isowrite.py`, `ddrshine.py disc`. |
 
 ## Engines and mixes
 

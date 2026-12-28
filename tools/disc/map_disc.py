@@ -13,8 +13,11 @@ import os
 import struct
 import sys
 
-from ddrfs import FlashFS, khash
-from k573mp3 import decrypt as mp3_decrypt, keys_from_entry
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "..", "lib", "k573tools", "k573"))   # the shared k573 library (git submodule)
+
+from ddrfs import FlashFS, khash  # noqa: E402
+from k573mp3 import decrypt as mp3_decrypt, keys_from_entry  # noqa: E402
 
 SHARED_NAMES = [
     "data/fpga/fpga_mp3.bin", "data/mdb/mdb.bin", "data/mp3/mp3_tab.bin",

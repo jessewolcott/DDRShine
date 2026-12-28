@@ -46,6 +46,7 @@ from collections import defaultdict
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "disc"))
+sys.path.insert(0, os.path.join(HERE, "..", "lib", "k573tools", "k573"))   # the shared k573 library (git submodule)
 import spubank  # noqa: E402
 
 ROLES_FILE = os.path.join(HERE, "mixes", "announcer_roles.json")

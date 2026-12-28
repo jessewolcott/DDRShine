@@ -56,7 +56,7 @@ The install screen shows the onboard flash chips (31M ... 27H) and `PCCARD2`, ea
 The installer copies the two images and nothing else (`tools/mixes/superdisc.py` notes). The
 game then runs from flash and reads its CD folders from the disc, which must stay in the drive.
 
-## Our menu: `tools/disc/installer.py`
+## Our menu: `lib/k573tools/k573/installer.py`
 
 `write_menu(exe, entries)` writes a new table and strings into freed space, then patches the
 pointer and the three count words. The original words are checked first.
@@ -71,7 +71,7 @@ pointer and the three count words. The original words are checked first.
   - everything together about 850 bytes. Sixteen entries fit with titles up to about 16
     characters.
 
-`python tools/disc/installer.py list [EXE]` prints a menu.
+`python lib/k573tools/k573/installer.py list [EXE]` prints a menu.
 
 ## Several builds on one disc: `tools/patch/cdfolders.py`
 
@@ -116,7 +116,7 @@ save about 25 MB.
 `rebuild` runs the build again from the recipe. Workspace edits (theme PNGs, remaster
 files) are read as they are now, not as they were.
 
-`disc` writes a fresh ISO 9660 image (`tools/disc/isowrite.py`; nothing can be "added" to
+`disc` writes a fresh ISO 9660 image (`lib/k573tools/k573/isowrite.py`; nothing can be "added" to
 an existing disc in place). It holds:
 - the patched installer under the four boot names, `INST.STR`, `CARD.DAT`, `GAME.DAT`,
   `IN/8G`;
@@ -126,7 +126,7 @@ an existing disc in place). It holds:
 It also writes a CHD for MAME and a `.json` with the menu. Order on the disc: root files,
 the builds' folders, the stock folders, the images.
 
-## The graphical menu: `tools/disc/fancymenu.py`
+## The graphical menu: `lib/k573tools/k573/fancymenu.py`
 
 Discs get a graphical installer menu unless `disc --text-menu` is given:
 
@@ -156,7 +156,7 @@ address in the header to `0x80220000`:
 
 | Address | What |
 |---|---|
-| `0x80220000` | `menu.bin`, the menu program (`tools/disc/fancymenu/menu.c`, about 4 KB plus a 20 KB buffer) |
+| `0x80220000` | `menu.bin`, the menu program (`lib/k573tools/k573/fancymenu/menu.c`, about 4 KB plus a 20 KB buffer) |
 | `0x80230000` | the data block, 832 KB at most: pictures, the background video, the MDEC tables |
 | `0x80300000` | the original EXE, unchanged except one word |
 
@@ -186,10 +186,10 @@ If the data block has no entries, the menu calls the original text menu instead.
   - **Banners (144 x 64):** cut from the middle of each mix's title screen, the bound texture
     `title_25` and similar, read from the build's own flash images, so a theme shows up.
     They're stored as MDEC data.
-  - **Text:** the title and info pictures are rendered in Press Start 2P (SIL Open Font License, `tools/disc/fonts/`, licence in `OFL.txt`) at 8 or 16 pixels; titles too long for their row are narrowed to fit.
+  - **Text:** the title and info pictures are rendered in Press Start 2P (SIL Open Font License, `lib/k573tools/k573/fonts/`, licence in `OFL.txt`) at 8 or 16 pixels; titles too long for their row are narrowed to fit.
 - **Your own banner:** `builds banner NAME picture.png` sets a saved build's banner; `none`
   goes back to the title screen. Stock mixes always use their own title screens.
-- **Video:** `tools/disc/mdecvid.py` stores MDEC run-length frames, as the MDEC takes them
+- **Video:** `lib/k573tools/k573/mdecvid.py` stores MDEC run-length frames, as the MDEC takes them
   after an STR's VLC decode, so the menu needs no VLC decoder:
   - 320 x 240, column by column;
   - shown at 15 frames a second (every 4th VSync), looping;
@@ -199,21 +199,21 @@ If the data block has no entries, the menu calls the original text menu instead.
   - the quant scale is chosen per frame to fit the room left after the pictures;
   - `--video none` gives a plain background.
 - **Decoder check:** `mdecvid.decode_frame` mirrors the hardware and MAME's psxmdec.
-  `python tools/disc/mdecvid.py demo out.png` shows a frame next to its round trip.
+  `python lib/k573tools/k573/mdecvid.py demo out.png` shows a frame next to its round trip.
 
 ### Toolchain
 
-The menu program is committed prebuilt (`tools/disc/fancymenu/menu.bin`), so making discs
+The menu program is committed prebuilt (`lib/k573tools/k573/fancymenu/menu.bin`), so making discs
 needs no compiler. To change `menu.c`:
 
 1. Unpack PSn00bSDK's prebuilt GCC
    (https://github.com/Lameguy64/PSn00bSDK/releases, `gcc-mipsel-none-elf-12.3.0-windows.zip`)
    into `Source/toolchain/gcc/`, or point `DDRSHINE_MIPS_GCC` at a `mipsel-none-elf-gcc`.
-2. Run `python tools/disc/fancymenu.py compile`. It compiles with `-march=r3000 -G0 -O2`
+2. Run `python lib/k573tools/k573/fancymenu.py compile`. It compiles with `-march=r3000 -G0 -O2`
    against `menu.ld`, writes `menu.bin`, and checks that the program ends before the data
    block.
 
-`python tools/disc/fancymenu.py preview out.png TITLE...` renders the pictures without a disc.
+`python lib/k573tools/k573/fancymenu.py preview out.png TITLE...` renders the pictures without a disc.
 
 ## MAME evidence (`Source/agents/superdisc/`)
 

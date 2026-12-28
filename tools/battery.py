@@ -29,6 +29,7 @@ EXPORTS = os.path.join(SOURCE, "exports")
 TOOL = os.path.join(ROOT, "tools", "ddrshine.py")
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 sys.path.insert(0, os.path.join(ROOT, "tools", "disc"))
+sys.path.insert(0, os.path.join(ROOT, "lib", "k573tools", "k573"))   # the shared k573 library (git submodule)
 sys.path.insert(0, os.path.join(ROOT, "tools", "mixes"))
 
 # A big library makes EXTREME's install and boot outlast the harness's stock timings.

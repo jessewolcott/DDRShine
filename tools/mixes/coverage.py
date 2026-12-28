@@ -31,6 +31,7 @@ TOOLS = os.path.join(DATA, "tools", "mixes") if os.path.isdir(os.path.join(DATA,
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, ".."))
 sys.path.insert(0, os.path.join(HERE, "..", "disc"))
+sys.path.insert(0, os.path.join(HERE, "..", "..", "lib", "k573tools", "k573"))   # the shared k573 library (git submodule)
 
 import mix_import  # noqa: E402
 

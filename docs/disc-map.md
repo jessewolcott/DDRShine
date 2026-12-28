@@ -136,7 +136,7 @@ sum is the 16-bit end-around-carry sum of every other byte (lane 0 = even bytes 
 lane 1 = odd = 27x). Block 0 skips its first 0x20 bytes, where the installer writes a 24-byte
 machine ID. The file checks itself: the folded sums of its even bytes and of its odd bytes
 must each be 1. It covers all of both flash images, including the boot shell, the game
-program and `checksum.dat` itself (`tools/disc/checksum.py`).
+program and `checksum.dat` itself (`lib/k573tools/k573/checksum.py`).
 
 **Who reads it.**
 

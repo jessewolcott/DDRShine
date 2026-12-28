@@ -29,6 +29,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
 SOURCE = os.environ.get("DDRSHINE_SOURCE") or os.path.join(REPO, "Source")   # data folder (git-ignored)
 sys.path.insert(0, os.path.join(HERE, "disc"))
+sys.path.insert(0, os.path.join(HERE, "..", "lib", "k573tools", "k573"))   # the shared k573 library (git submodule)
 sys.path.insert(0, os.path.join(HERE, "mixes"))
 
 from ddrfs import FlashFS, khash, crypt, TABLE_START  # noqa: E402
@@ -286,6 +287,7 @@ def _strip_tim(remaster, src, template):
     import tempfile
     from PIL import Image
     sys.path.insert(0, os.path.join(HERE, "disc"))
+    sys.path.insert(0, os.path.join(HERE, "..", "lib", "k573tools", "k573"))   # the shared k573 library (git submodule)
     import tim
     size = tim.tim_to_image(template)[0].size
     img = Image.open(src).convert("RGBA")
@@ -569,6 +571,7 @@ def cmd_build(args):
     if voice_mix and voice_mix != P.id:
         import announcer
         sys.path.insert(0, os.path.join(HERE, "disc"))
+        sys.path.insert(0, os.path.join(HERE, "..", "lib", "k573tools", "k573"))   # the shared k573 library (git submodule)
         import spubank
         clips, lines = announcer.plan(P.id, voice_mix, card=os.path.join(ws, "base", P.card))
         print("\n".join(lines))

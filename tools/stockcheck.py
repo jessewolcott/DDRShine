@@ -18,6 +18,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SOURCE = os.environ.get("DDRSHINE_SOURCE", os.path.join(ROOT, "Source"))
 sys.path.insert(0, os.path.join(ROOT, "tools", "mixes"))
 sys.path.insert(0, os.path.join(ROOT, "tools", "disc"))
+sys.path.insert(0, os.path.join(ROOT, "lib", "k573tools", "k573"))   # the shared k573 library (git submodule)
 
 # engine: (onboard, card, onboard bytes a stock build changes: the checksum block)
 ENGINES = {

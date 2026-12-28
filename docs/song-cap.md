@@ -29,7 +29,7 @@ capacity becomes the next wall. A 248-song library swap or reskin needs no code 
 - It's a PS-X EXE: `t_addr 0x80010000`, `t_size 0xde800`, `pc0 0x80017d98`, header sp
   `0x801ffff0`. Program address *A* is at 8GP offset `0x80800 + (A − 0x80010000)`.
 - `boot/checksum.dat` covers it (128 KB block sums). `songcap.py` regenerates it with
-  `tools/disc/checksum.py`, as the build does. The boot loader didn't reject the patched
+  `lib/k573tools/k573/checksum.py`, as the build does. The boot loader didn't reject the patched
   program (observed in MAME). Nothing enforces `checksum.dat` at boot. The flash boot shell starts
   a check and drops it, and only the test menu's FLASH ROM CHECK compares it (disc-map.md,
   "boot/checksum.dat").

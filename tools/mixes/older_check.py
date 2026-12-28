@@ -13,6 +13,7 @@ import subprocess
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "disc"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "lib", "k573tools", "k573"))   # the shared k573 library (git submodule)
 import csq  # noqa: E402
 import onsets  # noqa: E402
 

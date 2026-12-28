@@ -30,7 +30,8 @@ import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
-sys.path[:0] = [HERE, os.path.join(HERE, "disc"), os.path.join(HERE, "mixes")]
+sys.path[:0] = [HERE, os.path.join(HERE, "..", "lib", "k573tools", "k573"),   # + the shared k573 library
+                os.path.join(HERE, "disc"), os.path.join(HERE, "mixes")]
 SOURCE = os.environ.get("DDRSHINE_SOURCE") or os.path.join(REPO, "Source")
 REFS = os.path.join(SOURCE, "refs")
 CACHE = os.path.join(SOURCE, "cache", "menumusic")

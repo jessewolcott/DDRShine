@@ -216,10 +216,14 @@ Git Bash or MSYS2; in PowerShell set variables with `$env:NAME = "..."` instead 
 ### 2. Clone this repo and add your files
 
 ```sh
-git clone https://github.com/<you>/DDRShine.git
+git clone --recurse-submodules https://github.com/<you>/DDRShine.git
 cd DDRShine
 mkdir Source
 ```
+
+The disc tools (ISO reader/writer, installer menu, flash checksums) are the shared k573tools
+library in `lib/k573tools`, a git submodule; in a clone made without `--recurse-submodules`,
+run `git submodule update --init`.
 
 `Source/` is git-ignored: everything from a Konami disc lives there and never goes in git.
 **None of these files are included, linked or provided here, and they never will be.** Use

@@ -30,11 +30,11 @@ from a Korean release).
 
 Everything these mixes share with Extreme (observed):
 
-- the flash filesystem (`tools/disc/ddrfs.py`) and LZ compression; files with flag `0x100` are
+- the flash filesystem (`lib/k573tools/k573/ddrfs.py`) and LZ compression; files with flag `0x100` are
   XOR-encrypted with the mix's own key (above);
 - the chart file `data/mdb/<code>/all.csq`, same chunk types 1-5;
 - the audio table `data/mp3/mp3_tab.bin` (24-byte entries, keys in bytes 0-4) and the audio
-  cipher (`tools/disc/k573mp3.py`); file names `M??<key>` / `S??<key>` with Extreme's
+  cipher (`lib/k573tools/k573/k573mp3.py`); file names `M??<key>` / `S??<key>` with Extreme's
   `mdb.audio_key(code)` rule. A decrypted track from each mix decodes in ffmpeg without errors;
 - per-song art under `data/mdb/<code>/`.
 

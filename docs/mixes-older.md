@@ -27,7 +27,7 @@ one (`mix_order` 3 for all four).
 
 ## Flash files
 
-Same filesystem as Extreme (`tools/disc/ddrfs.py`, file table at the same place), but **nothing
+Same filesystem as Extreme (`lib/k573tools/k573/ddrfs.py`, file table at the same place), but **nothing
 is encrypted**: every file has flag byte 0 or 1 (LZ only). No file key is needed.
 
 The game program is a flash file too: the one whose bytes start `PS-X EXE` (name hash
@@ -129,7 +129,7 @@ apart).
 
 Each program holds a table `{char *path; u32 key; u32 k3}` (3rd PLUS at `0x800c013c`, 184
 entries; found by scanning for runs of pointers to `/<folder>/<name>.DAT` strings). The files are
-encrypted with the cipher Extreme uses (`tools/disc/k573mp3.py`, MAME `k573fpga::decrypt_default`)
+encrypted with the cipher Extreme uses (`lib/k573tools/k573/k573mp3.py`, MAME `k573fpga::decrypt_default`)
 with **k1 = key & 0xffff, k2 = key >> 16, k3 = k3 & 0xff**; the program writes them to the
 digital I/O board itself instead of reading `data/mp3/mp3_tab.bin`. All files decrypt to MPEG-1
 layer III, 44.1 kHz stereo, 128 kbit/s, GOGO-style, with a few junk bytes before the first

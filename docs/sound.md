@@ -300,7 +300,7 @@ with the same name come out as `Sam` and `Sam (2)`.
 | SPU-resident clips | ≤ 100,000 B | keep the engine's `p[0]` per slot (only clip 1 is resident) |
 | 4 MB window | `0x1800000`–`0x1BFFFFF`: 3,407,872 B for the whole bank, stock uses 2,778,156 | 629,716 B (≈ 69 s of 16 kHz ADPCM) of headroom. More needs the three `lui 0x098c` words moved to another window |
 | free flash after the bank | `0x1B66500`–`0x1BFFFFF` is blank in stock 8C | a build may already put files there (`_free_runs` takes any all-0xFF sector), so a bigger bank must be written before files are placed and its sectors counted as used |
-| checksum | `boot/checksum.dat` covers card blocks to `0x1C00000` | not enforced at boot (tools/disc/checksum.py); the builder regenerates it anyway |
+| checksum | `boot/checksum.dat` covers card blocks to `0x1C00000` | not enforced at boot (lib/k573tools/k573/checksum.py); the builder regenerates it anyway |
 
 Source compatibility into EXTREME: MAX2 and MAX voices are the same driver and format (same
 parameter layout, identical shared effects), so their clips drop in with EXTREME's parameters

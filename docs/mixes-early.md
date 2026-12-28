@@ -55,7 +55,7 @@ Song record: `+0` u16 display BPM (DCT shows 100 for most songs: not a tempo), u
 audio table, file number = index − 2.
 
 Audio table entry (0x20 bytes): path pointer, u16 n, u16 key1; u16 key2, u8 key3 — the same
-three keys as Extreme's `mp3_tab.bin`, decrypted by `tools/disc/k573mp3.py`.
+three keys as Extreme's `mp3_tab.bin`, decrypted by `lib/k573tools/k573/k573mp3.py`.
 
 Charts `seq<NNN>01.bin`: 10 × (u32 present, u32 count, u32 start), then 8-byte events from 0x78:
 u16 arrows (1 L, 2 D, 4 U, 8 R; second pad << 8), u8 measure, u8 fraction of the measure (/256),

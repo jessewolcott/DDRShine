@@ -31,6 +31,7 @@ BUILDS = os.environ.get("DDRSHINE_BUILDS") or os.path.join(SOURCE, "builds")
 DVD = os.path.join(SOURCE, "clarity-with-stage2-dvd.iso")
 for d in ("disc", "mixes", "patch"):
     sys.path.insert(0, os.path.join(HERE, d))
+sys.path.insert(0, os.path.join(REPO, "lib", "k573tools", "k573"))   # the shared k573 library (git submodule)
 
 import checksum  # noqa: E402
 import installer  # noqa: E402

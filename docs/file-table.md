@@ -35,7 +35,7 @@ sectors) booted.
   identical in EXTREME, EXTREME PRO and MAX2. Not referenced by the game program; inside the boot
   loader's 64 KB read (inferred: the loader's own table). So the main table must end at
   `0xFF0000`: **3,072 entries** is the hard flash limit.
-- **checksum.dat** balances block 0x7f with spare bytes at `0xFEF000` (`tools/disc/checksum.py`);
+- **checksum.dat** balances block 0x7f with spare bytes at `0xFEF000` (`lib/k573tools/k573/checksum.py`);
   those move to `0xFFF000` when the table reaches them.
 - **CD reader state:** struct at `0x801d3214..0x801d322c`; `FUN_800b1c70` (CD init, boot) clears
   it *and both buffers* with `memset(0x801d3218, 0, 0xc014)`. Directory lookups:

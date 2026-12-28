@@ -17,6 +17,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
 SOURCE = os.environ.get("DDRSHINE_SOURCE") or os.path.join(REPO, "Source")
 sys.path.insert(0, os.path.join(HERE, "disc"))
+sys.path.insert(0, os.path.join(HERE, "..", "lib", "k573tools", "k573"))   # the shared k573 library (git submodule)
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "mixes"))
 

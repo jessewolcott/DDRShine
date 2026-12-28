@@ -1,0 +1,3 @@
+[submodule "lib/k573tools"]
+	path = lib/k573tools
+	url = https://github.com/jessewolcott/k573tools.git

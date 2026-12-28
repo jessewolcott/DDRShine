@@ -21,6 +21,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 TOOLS = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(TOOLS, "disc"))
+sys.path.insert(0, os.path.join(TOOLS, "..", "lib", "k573tools", "k573"))   # the shared k573 library (git submodule)
 sys.path.insert(0, TOOLS)
 import csq  # noqa: E402
 import remaster  # noqa: E402
