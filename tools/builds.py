@@ -405,7 +405,9 @@ def make_disc(items, out_iso, chd=True, mame_dir=None, progress=None, menu_style
         table = fancymenu.table_address(exe)
         room = fancymenu.DATA_MAX - len(fancymenu.data_block(table, ents)) - 4096
         vid = menu_video(video, min(room, 600 * 1024))
-        exe = bytearray(fancymenu.install(bytes(exe), fancymenu.data_block(table, ents, vid)))
+        exe, menu_file = fancymenu.install(bytes(exe), fancymenu.data_block(table, ents, vid))
+        # PSX.EXE keeps the SuperDisc's size and load address; its stub reads the menu file
+        files[fancymenu.MENU_FILE] = ("bytes", menu_file)
         notes.append("graphical menu, " + (f"background video {len(vid) // 1024} KB" if vid else "no video"))
     for n in BOOT_NAMES:
         files[n] = ("bytes", bytes(exe))

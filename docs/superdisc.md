@@ -144,24 +144,48 @@ text on black. INST.STR (176 x 240, 117 frames, 5 sectors a frame) is Extreme's 
 instruction movie, kept on the disc for Extreme. The menu's background is ours, and the disc
 keeps INST.STR as it is.
 
-### How it goes into PSX.EXE
+### How it goes onto the disc
 
 The installer loads at `0x80300000` and never touches RAM `0x80220000-0x802fffff`. In MAME
 that range is zero when the menu shows and unchanged through a whole install
 (`Source/agents/fancymenu/ram_menu.bin`, `ram_end.bin`). The install itself uses
 `0x80340000-0x803b0000`.
 
-`fancymenu.install` prepends `0xE0000` bytes to the EXE's load image and moves the load
-address in the header to `0x80220000`:
+PSX.EXE keeps the SuperDisc DVD's exact shape, 329,728 bytes loaded at `0x80300000`: that
+EXE boots on real cabinets, and a 1.2 MB EXE loaded at `0x80220000` (the first design, which
+prepended the menu) did not boot on one. So the menu is its own file in the disc's root,
+`MENU.BIN`, the image of RAM from `0x80220000`:
 
 | Address | What |
 |---|---|
 | `0x80220000` | `menu.bin`, the menu program (`lib/k573tools/k573/fancymenu/menu.c`, about 4 KB plus a 20 KB buffer) |
 | `0x80230000` | the data block, 832 KB at most: pictures, the background video, the MDEC tables |
-| `0x80300000` | the original EXE, unchanged except one word |
 
-That one word is the call to the text menu at `0x8030baec`: `jal 0x80317c08` becomes
-`jal 0x80220000`. The old word is checked first.
+`fancymenu.install` changes two things inside PSX.EXE's own bytes:
+
+- **The loader stub** (`fancymenu/stub.c`, 456 bytes) goes in at `0x80300a18`. That is the
+  484-byte jump table of the printf the text menu was written over: its entries point into the
+  middle of the text menu's code, and no instruction or data word addresses it.
+- **The menu call** at `0x8030baec`: `jal 0x80317c08` becomes `jal 0x80300a18`. The old word is
+  checked first.
+
+The stub uses the installer's own file layer: `open` (`0x80306ac4`), `read` (`0x80306c84`),
+`close` (`0x80306be4`). `/cdrom` is mounted by the time the menu is called. Its steps:
+
+1. Open `/cdrom/MENU.BIN`.
+2. Read it into `0x80220000` in 64 KB pieces. While the drive works, `read` waits in a loop
+   that calls the watchdog routine `0x80315898`, and the stub kicks it again after each piece.
+3. Check the length, the 32-bit word sum and the data block's `FMN1` magic. The length and sum
+   are written into the stub's parameter block (marker `STB1`) for each disc.
+4. Flush the instruction cache (BIOS `A(0x44)`) and jump to the menu.
+
+If anything fails, the stub runs the original text menu instead, so a missing or damaged
+`MENU.BIN` still leaves a working installer. In MAME the stub loads a 660 KB `MENU.BIN` in
+well under a second, and a disc with a wrong sum falls back to the text menu.
+
+**File names:** discs are written without ISO `;1` version suffixes (`PSX.EXE`, `IN/5G`), as
+on the SuperDisc DVD. MAME's BIOS finds `PSX.EXE;1` too, but a BIOS that compares names
+exactly would not.
 
 The menu does exactly what the text menu does at the end:
 1. call `0x80302010` (it copies title, onboard path and card path) with the chosen 12-byte
@@ -237,7 +261,7 @@ needs no compiler. To change `menu.c`:
 - **Graphical menu on hardware:** it runs only before the install, and the flashing code is
   untouched. Still, it's been seen in MAME only. MAME's MDEC takes data by DMA without real
   timing. On hardware the menu starts the MDEC's input DMA, then reads the output column by
-  column, as PsyQ does, so the FIFOs shouldn't stall (inferred). The EXE is 1 MB bigger, so
-  the boot ROM loads it from 0x80220000; MAME's 573 BIOS accepts that. If a cabinet ever
-  shows a black or frozen menu, make the disc with `--text-menu`.
+  column, as PsyQ does, so the FIFOs shouldn't stall (inferred). PSX.EXE keeps the
+  SuperDisc's size and load address; the menu comes from `MENU.BIN` (see "How it goes onto
+  the disc"). If a cabinet ever shows a black or frozen menu, make the disc with `--text-menu`.
 - **Real drive speed:** untested; each build reads its folders like the stock disc does.
