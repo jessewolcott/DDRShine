@@ -22,6 +22,16 @@ Reference shots, showing where each piece sits and the art around it:
 [Select Difficulty before/after](theme.md#select-difficulty),
 [gallery](theme.md#theme-swap-gallery), [Result fixes](theme.md#theme-swaps-fit).
 
+## Design packs
+
+`python tools/artpack.py` writes one Claude Design pack per theme (`Source/artpack/<theme>/` and
+`artpack-<theme>.zip`): every piece below for that theme, plus the gameplay and Result MARVELOUS,
+FAST, SLOW and green combo sprites. Each pack holds `prompt.md`, `pieces.csv` (each piece's size,
+colour limit, text, texture and rectangle), the stand-in each piece replaces today (`current/`), the
+theme's own textures (`style/`) and screens (`screens/`). Finished PNGs go in
+`Source/artpack/out/<theme>/<id>.png`. Pieces drawn once at EXTREME's size are reused, scaled, on the
+MAX2 and MAX engines (the CHALLENGE card stands in for MAX2's ONI card, as it does today).
+
 ## Select Difficulty, EXTREME engine
 
 Needed once per theme: **MAX2**, **MAX**, **5thMIX**. 5thMIX has no Select Difficulty screen at

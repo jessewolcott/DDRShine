@@ -278,6 +278,30 @@ def map_theme(src, ws, out, log=print):
         else:
             mapped.remove(name)
             cov[screen(name)]["mapped"] -= 1
+    # theme_rects.ART: original pieces for what neither the theme nor the passes above fill, last of
+    # all; a texture they don't encode into goes back to what the passes above made of it
+    for name, pieces in theme_rects.art_pieces(mixprofile.CURRENT.id, sj.get("mix")).items():
+        rec = eng.get(name)
+        if rec is None:
+            continue
+        png = os.path.join(out, rec["file"])
+        before = open(png, "rb").read()
+        theme_rects.paste_art(png, pieces).save(png)
+        try:
+            stock_tim = open(os.path.join(ws, "files", rec["flash"]), "rb").read()
+            try:
+                theme.encode(png, stock_tim)
+            except theme.ThemeError:
+                theme.fit(png, stock_tim)
+                theme.encode(png, stock_tim)
+        except Exception as e:  # noqa: BLE001
+            open(png, "wb").write(before)
+            skipped.append(f"{name}: original art not used ({e})")
+            continue
+        if name not in mapped:
+            mapped.append(name)
+            cov[screen(name)]["mapped"] += 1
+        renamed.append(f"{name}: {len(pieces)} original art piece(s) (art/themes/{sj.get('mix')})")
     report = {"source": src, "mix": sj.get("mix"), "layout": lay, "engine": mixprofile.CURRENT.id,
               "engine_textures": len(eng), "source_textures": len(stex), "mapped": len(mapped),
               "screens": cov, "skipped": skipped, "mapped_names": mapped, "resized": resized,

@@ -27,7 +27,10 @@ NEUTRAL: engine textures with no counterpart in the source mix whose stock colou
 any other theme (EXTREME's white groove-radar panel on the result screen). With a theme mapped
 they are drawn as a dark grey version of themselves (luminance inverted), so the lines and
 captions the engine draws over keep their places but no longer show EXTREME's white and green.
+
+ART: original pieces for what no theme has (art/themes/<theme>/<id>.png), pasted last.
 """
+import os
 
 # --- EXTREME result atlas (gpct/result/rslob_25, 320x240) -------------------------------------
 _X_JUDGE = [(0, 24 * i, 96, 24 * i + 24) for i in range(7)]       # MARVELOUS PERFECT GREAT GOOD BOO MISS OK
@@ -324,6 +327,41 @@ def recolor(png, specs, colours):
                 if key == "text":                     # names on a dark bar: kept bright
                     k = max(k, 1.0)
                 px[x, y] = (min(255, int(tr * k)), min(255, int(tg * k)), min(255, int(tb * k)), a)
+    return im
+
+
+# Original art for the holes no theme fills (docs/art-wanted.md): one PNG per piece in
+# art/themes/<theme>/<id>.png, drawn from tools/artpack.py's design packs. artpack's piece table says
+# where each goes: (engine, texture, rectangle or the whole texture, the themes it is drawn for).
+# Pasted last, over every pass above (KEEP_RECTS' EXTREME sprites included), transparency and all.
+ART = os.environ.get("DDRSHINE_ART") or os.path.join(os.path.dirname(os.path.dirname(
+    os.path.dirname(os.path.abspath(__file__)))), "art")
+
+
+def art_pieces(engine, theme):
+    """{texture: [(rect or None, png path), ...]} for theme's finished pieces on engine's screens."""
+    import artpack
+    out = {}
+    for p in artpack.P:
+        if p["engine"] != engine or theme not in p["themes"] or not p["texture"]:
+            continue
+        png = os.path.join(ART, "themes", theme, p["id"] + ".png")
+        if os.path.isfile(png):
+            out.setdefault(p["texture"], []).append((p["rect"], png))
+    return out
+
+
+def paste_art(png, pieces):
+    """The picture at png with each piece pasted over its rectangle (None: the whole picture)."""
+    from PIL import Image
+    im = Image.open(png).convert("RGBA")
+    for rect, path in pieces:
+        art = Image.open(path).convert("RGBA")
+        x0, y0 = rect[:2] if rect else (0, 0)
+        want = (rect[2] - x0, rect[3] - y0) if rect else im.size
+        if art.size != want:
+            raise ValueError(f"{path}: {art.size[0]}x{art.size[1]}, the cell is {want[0]}x{want[1]}")
+        im.paste(art, (x0, y0))
     return im
 
 

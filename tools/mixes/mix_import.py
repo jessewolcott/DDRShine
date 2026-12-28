@@ -400,6 +400,11 @@ def convert(ws, entry, template="radu"):
         if os.path.isfile(p):
             imgs[k] = Image.open(p).convert("RGB")
     title = meta["title"].replace("\r", " ").replace("\t", " ")
+    own = os.path.join(os.environ.get("DDRSHINE_ART") or os.path.join(HERE, "..", "..", "art"),
+                       "banners", code + ".png")
+    if "ta" not in imgs and os.path.isfile(own):   # original art for a banner the mix's file can't give
+        imgs["ta"] = Image.open(own).convert("RGB")
+        warnings.append(f"art: banner from art/banners/{code}.png")
     if "th" not in imgs:
         imgs["th"] = (smimport.fit_contain(imgs["ta"], (256, 80)) if "ta" in imgs
                       else smimport.text_banner(title, meta.get("artist", "")))
