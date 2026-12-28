@@ -5,6 +5,7 @@
 -- DDRS_CONFIRM=1: press Start a second time (the graphical menu's confirm screen).
 -- DDRS_MIX_PROBE=1: only press menu-right every 2 s with a snapshot after each, then exit.
 local P = manager.machine.ioport.ports
+if os.getenv("DDRS_EXTRA_LUA") then dofile(os.getenv("DDRS_EXTRA_LUA")) end   -- e.g. watchdog.lua
 local sel = P[":IN2"].fields["P1 Button 2"]
 local start = P[":IN2"].fields["1 Player Start"]
 local presses = tonumber(os.getenv("DDRS_MIX_PRESSES") or "1")

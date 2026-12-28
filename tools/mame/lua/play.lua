@@ -7,6 +7,7 @@ local every = tonumber(os.getenv("DDRS_SHOT_EVERY") or "15")
 local stopat = tonumber(os.getenv("DDRS_STOP") or "180")
 local nextshot = every
 local held = false
+if os.getenv("DDRS_EXTRA_LUA") then dofile(os.getenv("DDRS_EXTRA_LUA")) end   -- e.g. watchdog.lua
 emu.register_frame_done(function()
   local t = manager.machine.time:as_double()
   if hold_until > 0 and t < hold_until and not held then test:set_value(1); held = true end
