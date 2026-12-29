@@ -1226,7 +1226,7 @@ def main():
     lb.add_argument("--all", action="store_true", help="list every kept stock song too")
     lb.add_argument("--from-mix", action="extend", nargs="+",
                     help="add-mix: only songs from these mixes (ids from tools/mixes/superdisc.py; repeatable). "
-                         "Default: every mix except the spin-offs dr and dct")
+                         "Default: every mix except dct, tkd and Solo")
     lb.add_argument("--exclude-from-mix", action="extend", nargs="+",
                     help="add-mix: leave these mixes out")
     lb.add_argument("--max-songs", type=int,

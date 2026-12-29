@@ -1,0 +1,296 @@
+{
+ "boot": "SLUS_209.16",
+ "order": "slot",
+ "songs": {
+  "teng": {
+   "svag": 756,
+   "how": "arcade audio 0.903"
+  },
+  "tars": {
+   "svag": 757,
+   "how": "order"
+  },
+  "aaaa": {
+   "svag": 758,
+   "how": "order"
+  },
+  "stup": {
+   "svag": 759,
+   "how": "order"
+  },
+  "abso": {
+   "svag": 761,
+   "how": "arcade audio 0.977"
+  },
+  "bfor": {
+   "svag": 762,
+   "how": "arcade audio 0.967"
+  },
+  "bfor3": {
+   "svag": 763,
+   "how": "arcade audio 0.927"
+  },
+  "brou": {
+   "svag": 764,
+   "how": "order"
+  },
+  "beli": {
+   "svag": 765,
+   "how": "order"
+  },
+  "biza": {
+   "svag": 766,
+   "how": "order"
+  },
+  "lcan": {
+   "svag": 767,
+   "how": "arcade audio 0.951"
+  },
+  "ving": {
+   "svag": 769,
+   "how": "order"
+  },
+  "dome": {
+   "svag": 770,
+   "how": "arcade audio 0.931"
+  },
+  "dont": {
+   "svag": 771,
+   "how": "arcade audio 0.952"
+  },
+  "drop": {
+   "svag": 772,
+   "how": "arcade audio 0.941"
+  },
+  "drop3": {
+   "svag": 773,
+   "how": "arcade audio 0.914"
+  },
+  "theb": {
+   "svag": 774,
+   "how": "order"
+  },
+  "ecst": {
+   "svag": 775,
+   "how": "arcade audio 0.948"
+  },
+  "ecst3": {
+   "svag": 777,
+   "how": "arcade audio 0.925"
+  },
+  "fire": {
+   "svag": 778,
+   "how": "order"
+  },
+  "froz": {
+   "svag": 779,
+   "how": "order"
+  },
+  "funk": {
+   "svag": 780,
+   "how": "order"
+  },
+  "west": {
+   "svag": 781,
+   "how": "order"
+  },
+  "gher": {
+   "svag": 782,
+   "how": "arcade audio 0.946"
+  },
+  "gher3": {
+   "svag": 783,
+   "how": "arcade audio 0.945"
+  },
+  "offu": {
+   "svag": 785,
+   "how": "arcade audio 0.973"
+  },
+  "ifee": {
+   "svag": 786,
+   "how": "arcade audio 0.84"
+  },
+  "imfo": {
+   "svag": 787,
+   "how": "order"
+  },
+  "jane": {
+   "svag": 788,
+   "how": "order"
+  },
+  "jetw": {
+   "svag": 789,
+   "how": "order"
+  },
+  "keep": {
+   "svag": 790,
+   "how": "arcade audio 0.841"
+  },
+  "kick": {
+   "svag": 791,
+   "how": "arcade audio 0.908"
+  },
+  "kids": {
+   "svag": 793,
+   "how": "order"
+  },
+  "lase": {
+   "svag": 794,
+   "how": "arcade audio 0.903"
+  },
+  "ladi": {
+   "svag": 795,
+   "how": "order"
+  },
+  "virg": {
+   "svag": 796,
+   "how": "order"
+  },
+  "suga": {
+   "svag": 797,
+   "how": "order"
+  },
+  "make": {
+   "svag": 798,
+   "how": "arcade audio 0.882"
+  },
+  "mize": {
+   "svag": 799,
+   "how": "order"
+  },
+  "memo": {
+   "svag": 801,
+   "how": "arcade audio 0.943"
+  },
+  "mira": {
+   "svag": 802,
+   "how": "arcade audio 0.984"
+  },
+  "mobo": {
+   "svag": 803,
+   "how": "order"
+  },
+  "move": {
+   "svag": 804,
+   "how": "order"
+  },
+  "msic": {
+   "svag": 805,
+   "how": "order"
+  },
+  "ever": {
+   "svag": 806,
+   "how": "arcade audio 0.942"
+  },
+  "onth": {
+   "svag": 807,
+   "how": "arcade audio 0.9"
+  },
+  "only": {
+   "svag": 809,
+   "how": "arcade audio 0.964"
+  },
+  "peta": {
+   "svag": 810,
+   "how": "arcade audio 0.933"
+  },
+  "para2": {
+   "svag": 811,
+   "how": "arcade audio 0.867"
+  },
+  "peac": {
+   "svag": 812,
+   "how": "order"
+  },
+  "rose": {
+   "svag": 813,
+   "how": "order"
+  },
+  "plan": {
+   "svag": 814,
+   "how": "order"
+  },
+  "scor": {
+   "svag": 815,
+   "how": "order"
+  },
+  "simp": {
+   "svag": 817,
+   "how": "order"
+  },
+  "soin": {
+   "svag": 818,
+   "how": "order"
+  },
+  "lege": {
+   "svag": 819,
+   "how": "order"
+  },
+  "refl": {
+   "svag": 820,
+   "how": "arcade audio 0.852"
+  },
+  "them": {
+   "svag": 821,
+   "how": "order"
+  },
+  "youl": {
+   "svag": 822,
+   "how": "arcade audio 0.845"
+  },
+  "trip": {
+   "svag": 823,
+   "how": "arcade audio 0.956"
+  },
+  "ripm": {
+   "svag": 825,
+   "how": "order"
+  },
+  "tsug": {
+   "svag": 826,
+   "how": "order"
+  },
+  "tsug3": {
+   "svag": 827,
+   "how": "order"
+  },
+  "vvvv": {
+   "svag": 828,
+   "how": "order"
+  },
+  "wait": {
+   "svag": 829,
+   "how": "order"
+  },
+  "wild": {
+   "svag": 830,
+   "how": "arcade audio 0.945"
+  },
+  "wild3": {
+   "svag": 831,
+   "how": "arcade audio 0.937"
+  },
+  "wond": {
+   "svag": 833,
+   "how": "arcade audio 0.879"
+  },
+  "ymca": {
+   "svag": 834,
+   "how": "order"
+  },
+  "shur": {
+   "svag": 835,
+   "how": "order"
+  },
+  "rage": {
+   "svag": 836,
+   "how": "order"
+  }
+ },
+ "spare": [
+  837,
+  838,
+  991
+ ],
+ "problems": []
+}

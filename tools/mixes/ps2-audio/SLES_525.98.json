@@ -1,0 +1,229 @@
+{
+ "boot": "SLES_525.98",
+ "order": "slot",
+ "songs": {
+  "tars": {
+   "svag": 869,
+   "how": "order"
+  },
+  "aaaa": {
+   "svag": 870,
+   "how": "order"
+  },
+  "stup": {
+   "svag": 871,
+   "how": "order"
+  },
+  "acro": {
+   "svag": 873,
+   "how": "order"
+  },
+  "star": {
+   "svag": 874,
+   "how": "arcade audio 0.824"
+  },
+  "belo": {
+   "svag": 875,
+   "how": "order"
+  },
+  "lcan": {
+   "svag": 876,
+   "how": "arcade audio 0.916"
+  },
+  "cand": {
+   "svag": 877,
+   "how": "arcade audio 0.988"
+  },
+  "chih": {
+   "svag": 878,
+   "how": "order"
+  },
+  "colo": {
+   "svag": 879,
+   "how": "order"
+  },
+  "come2": {
+   "svag": 881,
+   "how": "order"
+  },
+  "volt": {
+   "svag": 882,
+   "how": "order"
+  },
+  "stin": {
+   "svag": 883,
+   "how": "order"
+  },
+  "dive": {
+   "svag": 884,
+   "how": "arcade audio 0.969"
+  },
+  "ddyn": {
+   "svag": 885,
+   "how": "order"
+  },
+  "fami": {
+   "svag": 886,
+   "how": "order"
+  },
+  "fire": {
+   "svag": 887,
+   "how": "order"
+  },
+  "frea": {
+   "svag": 889,
+   "how": "order"
+  },
+  "west": {
+   "svag": 890,
+   "how": "order"
+  },
+  "good": {
+   "svag": 891,
+   "how": "order"
+  },
+  "gott": {
+   "svag": 892,
+   "how": "order"
+  },
+  "heal": {
+   "svag": 893,
+   "how": "arcade audio 0.833"
+  },
+  "eart": {
+   "svag": 894,
+   "how": "order"
+  },
+  "call": {
+   "svag": 895,
+   "how": "order"
+  },
+  "itsr": {
+   "svag": 897,
+   "how": "arcade audio 0.961"
+  },
+  "kaku": {
+   "svag": 898,
+   "how": "arcade audio 0.892"
+  },
+  "keep": {
+   "svag": 899,
+   "how": "arcade audio 0.841"
+  },
+  "kids": {
+   "svag": 900,
+   "how": "order"
+  },
+  "lase": {
+   "svag": 901,
+   "how": "arcade audio 0.897"
+  },
+  "virt": {
+   "svag": 902,
+   "how": "arcade audio 0.837"
+  },
+  "make": {
+   "svag": 903,
+   "how": "arcade audio 0.875"
+  },
+  "make2": {
+   "svag": 905,
+   "how": "arcade audio 0.96"
+  },
+  "mick": {
+   "svag": 906,
+   "how": "order"
+  },
+  "move": {
+   "svag": 907,
+   "how": "order"
+  },
+  "okok": {
+   "svag": 908,
+   "how": "order"
+  },
+  "orio": {
+   "svag": 909,
+   "how": "arcade audio 0.924"
+  },
+  "para2": {
+   "svag": 910,
+   "how": "arcade audio 0.87"
+  },
+  "surv": {
+   "svag": 911,
+   "how": "order"
+  },
+  "prom": {
+   "svag": 913,
+   "how": "order"
+  },
+  "rapp": {
+   "svag": 914,
+   "how": "order"
+  },
+  "jama": {
+   "svag": 915,
+   "how": "order"
+  },
+  "lyou": {
+   "svag": 916,
+   "how": "order"
+  },
+  "stil": {
+   "svag": 917,
+   "how": "arcade audio 0.95"
+  },
+  "sunl": {
+   "svag": 918,
+   "how": "order"
+  },
+  "supe": {
+   "svag": 919,
+   "how": "order"
+  },
+  "yncc": {
+   "svag": 921,
+   "how": "order"
+  },
+  "tomo": {
+   "svag": 922,
+   "how": "order"
+  },
+  "trip": {
+   "svag": 923,
+   "how": "arcade audio 0.953"
+  },
+  "luvm": {
+   "svag": 924,
+   "how": "arcade audio 0.834"
+  },
+  "tryl": {
+   "svag": 925,
+   "how": "order"
+  },
+  "deux": {
+   "svag": 926,
+   "how": "order"
+  },
+  "xeno": {
+   "svag": 927,
+   "how": "order"
+  },
+  "shur": {
+   "svag": 929,
+   "how": "order"
+  },
+  "rage": {
+   "svag": 930,
+   "how": "order"
+  }
+ },
+ "spare": [
+  931,
+  932,
+  1166,
+  1170
+ ],
+ "problems": []
+}

@@ -17,6 +17,7 @@ not exercised. Addresses are for the EXTREME PRO + Clarity program unless a page
 | [builder.md](builder.md) | The build model: pick an engine, a song list (any mix's stock list as a starting point) and a theme. `ddrshine.py build`, `library restore --from MIX`, `build --theme`. |
 | [catalogue.md](catalogue.md) | The full song list up to EXTREME (arcade and console, with artists, from RemyWiki), hidden songs found in the mix data, what's missing, and `library select`: build exactly the songs you pick, within the song cap, file table and card. `tools/catalogue.py`, `tools/mixes/picks.py`. |
 | [console-discs.md](console-discs.md) | Every PS1 and PS2 disc (NA, EU, JP) with songs no 573 mix has, how many each adds, which to rip, and how. |
+| [console-ps2.md](console-ps2.md) | How the PS2 discs store songs (file table, song tables, packs, TCB art, SVAG audio) and how `tools/mixes/ps2.py` exports them; the eight discs done. |
 | [../app/README.md](../app/README.md) | The local web app (`node app/server.mjs`): Library, Theme, Build, Play test, Saved builds, Disc. |
 
 ## Discs and formats

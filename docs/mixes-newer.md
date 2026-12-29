@@ -293,8 +293,10 @@ played then. The omnimix with every exported song (444 songs) now boots and play
 ## Fill order, limits and version folders (`library add-mix`)
 
 - **Roots:** give every export root in one call, e.g. `library add-mix <newmix>/export
-  <oldmix>/export <earlymix>/export`. Dedupe and fill order then span all of them. Spin-offs
-  (dr, dct) are included by default; `--exclude-from-mix` leaves mixes out.
+  <oldmix>/export <earlymix>/export`. Dedupe and fill order then span all of them. The console discs
+  are included by default (only the songs on `CONSOLE_KEEP`), and so is `dr`; `dct`, `tkd` and Solo only
+  when named with `--from-mix`;
+  `--exclude-from-mix` leaves mixes out.
 - **Fill order:** mainline newest first (by `mix_order`), then Solo, then spin-offs. Songs are added
   until a limit is reached. Each left-out song is listed with its reason in mix-import-report.txt.
   The limits:

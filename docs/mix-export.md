@@ -116,8 +116,8 @@ importer cuts one.
 `library add-mix <export root or mix folder> ... [--from-mix ID ...] [--exclude-from-mix ID ...]
 [--max-songs N] [--prefer newest|oldest] [--include-stock] [--only CODE|MIX/CODE ...] [--limit N] [--dry-run]`.
 Give every export root in one call. `--from-mix` is repeatable (`--mix` is a different option:
-the workspace's target game). Without it, every mix is imported, spin-offs (`dr`, `dct`, `tkd`) included,
-in fill order: mainline newest first, then Solo, then spin-offs. Songs are added until the song
+the workspace's target game). Without it, every mix is imported except `dct`, `tkd` and Solo (name them with `--from-mix` to add them),
+in fill order: mainline newest first, then Solo, then spin-offs and console discs. Songs are added until the song
 cap, the flash file limit or the PC card space runs out; the left-out songs and their reasons go
 in the report. The limits and version-folder bits are described in docs/mixes-newer.md. The importer:
 

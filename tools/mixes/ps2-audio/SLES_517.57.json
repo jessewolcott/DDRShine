@@ -1,0 +1,130 @@
+{
+ "boot": "SLES_517.57",
+ "order": "slot",
+ "songs": {
+  "ecst": {
+   "svag": 844,
+   "how": "arcade audio 0.948"
+  },
+  "imfo": {
+   "svag": 845,
+   "how": "order"
+  },
+  "rain": {
+   "svag": 846,
+   "how": "arcade audio 0.931"
+  },
+  "bom2": {
+   "svag": 847,
+   "how": "order"
+  },
+  "heal": {
+   "svag": 849,
+   "how": "arcade audio 0.81"
+  },
+  "jamm": {
+   "svag": 850,
+   "how": "order"
+  },
+  "unli": {
+   "svag": 851,
+   "how": "arcade audio 0.978"
+  },
+  "kaku": {
+   "svag": 852,
+   "how": "arcade audio 0.899"
+  },
+  "drte": {
+   "svag": 853,
+   "how": "arcade audio 0.914"
+  },
+  "elec": {
+   "svag": 854,
+   "how": "order"
+  },
+  "puty2": {
+   "svag": 855,
+   "how": "arcade audio 0.927"
+  },
+  "sptr": {
+   "svag": 857,
+   "how": "arcade audio 0.926"
+  },
+  "esti": {
+   "svag": 858,
+   "how": "arcade audio 0.919"
+  },
+  "letb": {
+   "svag": 859,
+   "how": "order"
+  },
+  "loo2": {
+   "svag": 860,
+   "how": "order"
+  },
+  "agai": {
+   "svag": 861,
+   "how": "arcade audio 0.971"
+  },
+  "pevo": {
+   "svag": 862,
+   "how": "arcade audio 0.889"
+  },
+  "midn": {
+   "svag": 863,
+   "how": "arcade audio 0.925"
+  },
+  "peac": {
+   "svag": 865,
+   "how": "order"
+  },
+  "blas": {
+   "svag": 866,
+   "how": "order"
+  },
+  "itr2": {
+   "svag": 867,
+   "how": "order"
+  },
+  "cmon": {
+   "svag": 868,
+   "how": "order"
+  },
+  "teen": {
+   "svag": 869,
+   "how": "order"
+  },
+  "allt": {
+   "svag": 870,
+   "how": "order"
+  },
+  "bain": {
+   "svag": 871,
+   "how": "order"
+  },
+  "foca": {
+   "svag": 873,
+   "how": "order"
+  },
+  "stbe": {
+   "svag": 874,
+   "how": "order"
+  },
+  "vity": {
+   "svag": 875,
+   "how": "order"
+  },
+  "wan2": {
+   "svag": 876,
+   "how": "order"
+  }
+ },
+ "spare": [
+  877,
+  878,
+  879,
+  981,
+  982
+ ],
+ "problems": []
+}

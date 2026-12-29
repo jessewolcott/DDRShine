@@ -1,0 +1,224 @@
+{
+ "boot": "SLPM_662.42",
+ "order": "onset",
+ "songs": {
+  "asth": {
+   "svag": 1055,
+   "how": "onsets 11.3 (next best 1.4)"
+  },
+  "bais": {
+   "svag": 1,
+   "how": "onsets 16.9 (next best 1.7)"
+  },
+  "bloc": {
+   "svag": 332,
+   "how": "onsets 19.4 (next best 1.5)"
+  },
+  "choo": {
+   "svag": 563,
+   "how": "onsets 25.1 (next best 1.5)"
+  },
+  "evrd": {
+   "svag": 513,
+   "how": "onsets 54.2 (next best 5.8)"
+  },
+  "flyt": {
+   "svag": 1179,
+   "how": "onsets 20.7 (next best 1.7)"
+  },
+  "geni": {
+   "svag": 1125,
+   "how": "onsets 20.0 (next best 4.7)"
+  },
+  "hipe": {
+   "svag": 1247,
+   "how": "onsets 21.6 (next best 1.8)"
+  },
+  "iwsu": {
+   "svag": 939,
+   "how": "onsets 21.0 (next best 5.6)"
+  },
+  "insi": {
+   "svag": 223,
+   "how": "onsets 20.2 (next best 1.8)"
+  },
+  "letd": {
+   "svag": 388,
+   "how": "onsets 8.3 (next best 1.7)"
+  },
+  "oran": {
+   "svag": 2529,
+   "how": "onsets 13.1 (next best 13.0)"
+  },
+  "diff": {
+   "svag": 817,
+   "how": "onsets 12.1 (next best 2.4)"
+  },
+  "jamd": {
+   "svag": 626,
+   "how": "onsets 29.9 (next best 5.6)"
+  },
+  "mari": {
+   "svag": 1753,
+   "how": "onsets 18.0 (next best 1.6)"
+  },
+  "opsi": {
+   "svag": 58,
+   "how": "onsets 23.2 (next best 10.6)"
+  },
+  "fnkm": {
+   "svag": 279,
+   "how": "onsets 10.7 (next best 2.1)"
+  },
+  "polo": {
+   "svag": 1500,
+   "how": "onsets 73.7 (next best 1.9)"
+  },
+  "satn": {
+   "svag": 3215,
+   "how": "onsets 14.9 (next best 12.8)"
+  },
+  "voya": {
+   "svag": 1559,
+   "how": "onsets 5.9 (next best 1.4)"
+  },
+  "vjar": {
+   "svag": 1799,
+   "how": "onsets 6.5 (next best 1.9)"
+  },
+  "youg": {
+   "svag": 994,
+   "how": "onsets 22.7 (next best 1.6)"
+  },
+  "yous": {
+   "svag": 161,
+   "how": "onsets 10.2 (next best 1.8)"
+  },
+  "tenr": {
+   "svag": 879,
+   "how": "onsets 10.3 (next best 11.5)"
+  },
+  "nine": {
+   "svag": 686,
+   "how": "onsets 34.2 (next best 1.4)"
+  },
+  "catc": {
+   "svag": 2354,
+   "how": "onsets 19.7 (next best 1.6)"
+  },
+  "doll": {
+   "svag": 1625,
+   "how": "onsets 9.6 (next best 12.8)"
+  },
+  "gyru": {
+   "svag": 2166,
+   "how": "onsets 19.4 (next best 1.8)"
+  },
+  "hitn": {
+   "svag": 113,
+   "how": "onsets 27.3 (next best 1.6)"
+  },
+  "itoy": {
+   "svag": 1358,
+   "how": "onsets 21.5 (next best 1.4)"
+  },
+  "ifut": {
+   "svag": 2223,
+   "how": "onsets 6.3 (next best 3.7)"
+  },
+  "imem": {
+   "svag": 1429,
+   "how": "onsets 15.5 (next best 1.4)"
+  },
+  "inje2": {
+   "svag": 1867,
+   "how": "onsets 14.4 (next best 9.6)"
+  },
+  "istn": {
+   "svag": 2476,
+   "how": "onsets 10.8 (next best 8.7)"
+  },
+  "popn": {
+   "svag": 2583,
+   "how": "onsets 3.2 (next best 12.1)"
+  },
+  "cuca": {
+   "svag": 2111,
+   "how": "onsets 11.0 (next best 3.4)"
+  },
+  "lovd": {
+   "svag": 2405,
+   "how": "onsets 9.9 (next best 1.3)"
+  },
+  "luvu": {
+   "svag": 1924,
+   "how": "onsets 10.7 (next best 31.7)"
+  },
+  "mids": {
+   "svag": 2759,
+   "how": "onsets 6.4 (next best 1.4)"
+  },
+  "monk": {
+   "svag": 2637,
+   "how": "onsets 11.6 (next best 21.6)"
+  },
+  "pass": {
+   "svag": 1695,
+   "how": "onsets 16.1 (next best 7.9)"
+  },
+  "rten": {
+   "svag": 2929,
+   "how": "onsets 6.6 (next best 1.7)"
+  },
+  "redr": {
+   "svag": 449,
+   "how": "onsets 15.5 (next best 3.2)"
+  },
+  "ridl": {
+   "svag": 2697,
+   "how": "onsets 22.4 (next best 10.7)"
+  },
+  "rout": {
+   "svag": 2981,
+   "how": "onsets 13.0 (next best 6.3)"
+  },
+  "sedu": {
+   "svag": 2870,
+   "how": "onsets 27.3 (next best 6.1)"
+  },
+  "mine": {
+   "svag": 2806,
+   "how": "onsets 23.2 (next best 2.3)"
+  },
+  "toej": {
+   "svag": 1983,
+   "how": "onsets 5.7 (next best 1.5)"
+  },
+  "tmrr": {
+   "svag": 1303,
+   "how": "onsets 15.3 (next best 4.8)"
+  },
+  "zero": {
+   "svag": 2053,
+   "how": "onsets 31.7 (next best 11.8)"
+  },
+  "gtwo": {
+   "svag": 2285,
+   "how": "onsets 15.4 (next best 7.9)"
+  },
+  "remx": {
+   "svag": 3036,
+   "how": "onsets 20.0 (next best 2.6)"
+  }
+ },
+ "spare": [
+  757,
+  3211,
+  3212,
+  3213,
+  3214
+ ],
+ "problems": [
+  "weak onset match: tenr, doll, inje2, luvu, ifut, gtwo, istn, oran, popn, monk, satn"
+ ]
+}

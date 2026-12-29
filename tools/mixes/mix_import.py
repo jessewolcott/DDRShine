@@ -6,12 +6,14 @@ whose `library/<code>/built/` folder has exactly what the build reads for a Step
 (all.csq, the four art files, full.mp3, preview.mp3, import.json), so library.plan() needs no
 special case.
 """
+import difflib
 import json
 import os
 import re
 import shutil
 import subprocess
 import sys
+import unicodedata
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "disc"))
@@ -72,9 +74,64 @@ FILE_LIMIT = int(os.environ.get("DDRS_FILE_LIMIT", "3071"))   # override to test
                                     # (the old BOOT CHECK hang was the 12-sector /DAT read: docs/file-table.md)
 
 
+def is_console(mix):
+    """A home version export (tools/mixes/ps2.py: mix ids cs-<mix>-<region>)."""
+    return mix.startswith("cs-")
+
+
 def mix_class(mix):
-    """Fill priority class: 0 mainline, 1 Solo, 2 spin-off."""
-    return 2 if mix in SPINOFFS else 1 if mix in SOLO else 0
+    """Fill priority class: 0 mainline, 1 Solo, 2 spin-off or home version. A song only a home
+    version has goes, like the spin-offs' songs, to the 家庭用 DDR (home DDR) folder."""
+    return 2 if mix in SPINOFFS or is_console(mix) else 1 if mix in SOLO else 0
+
+
+# Home version songs that also had a System 573 arcade chart (RemyWiki's chart tables), on an arcade
+# game we have no export of (2ndMIX CLUB VERSiON 2). They are not console exclusives: never imported.
+ARCADE_ELSEWHERE = {"22dunk", "gambol", "deepinyou", "ruggedash", "paranoiamaxdirtymixclubanotherver"}
+
+
+# The omnimix takes only these console exclusives (norm titles); naming a cs- mix with --from-mix
+# imports all of that disc's exclusives.
+CONSOLE_KEEP = {
+    "darkblackforestshorttrip",   # DARK BLACK FOREST (SHORT TRIP)
+    "iliketomoveit",   # I Like To Move It
+    "logicaldash",   # Logical Dash
+    "sandstorm",   # Sand Storm
+    "takeittothemorninglightextendedvocal",   # TAKE IT TO THE MORNING LIGHT (EXTENDED VOCAL)
+    "busychild",   # Busy Child
+    "daysgoby",   # DAYS GO BY
+    "theshiningpolaris",   # THE SHINING POLARIS
+    "simplybeinglovedsomnambulist",   # Simply Being Loved "Somnambulist"
+    "astupidbarber",   # A Stupid Barber
+    "maximizer",   # MAXIMIZER
+    "moveyourfeet",   # Move Your Feet
+    "jammarmalade",   # Jam & Marmalade
+    "wannabe",   # Wannabe
+    "goodluck",   # Good Luck
+    "insertionmachinegunkellymix",   # INSERTiON (Machine Gun Kelly Mix)
+    "max300supermaxmemix",   # MAX 300 (Super-Max-Me Mix)
+    "midnightspecial",   # Midnight Special
+    "starmine",   # Starmine
+}
+
+
+def console_exclusives(exports, every_export):
+    """Keep a home version song only if it is a console exclusive: no arcade export has it (any
+    arcade mix found, even one left out of this import) and it is not in ARCADE_ELSEWHERE.
+    Returns (kept exports, dropped [(meta, reason)])."""
+    arcade = [m for m, _ in every_export if not is_console(m["mix"])]
+    kept, dropped = [], []
+    for meta, d in exports:
+        if is_console(meta["mix"]):
+            if norm(meta["title"]) in ARCADE_ELSEWHERE:
+                dropped.append((meta, "had a 573 arcade chart (2ndMIX CLUB VERSiON 2)"))
+                continue
+            hit = next((m for m in arcade if same_song(meta["code"], meta["title"], m["code"], m["title"])), None)
+            if hit:
+                dropped.append((meta, f"arcade song ({hit['mix']}/{hit['code']})"))
+                continue
+        kept.append((meta, d))
+    return kept, dropped
 
 
 def origin_bit(versions):
@@ -95,8 +152,10 @@ SYNC_TOLERANCE_MS = 45.0
 
 
 # ------------------------------------------------------------------ reading exports
-# Spin-off mixes (Disney's Rave, Dreams Come True, TRUE KiSS DESTiNATiON) stay out of an import unless named with --mix.
+# Spin-off mixes (Disney's Rave, Dreams Come True, TRUE KiSS DESTiNATiON): they fill after mainline and Solo.
 SPINOFFS = {"dr", "dct", "tkd"}
+# Mixes add-mix leaves out unless named with --from-mix: not wanted in the omnimix (DCT, TKD, Solo).
+NOT_BY_DEFAULT = {"dct", "tkd"} | SOLO
 
 
 def find_exports(root, mixes=None, exclude=None):
@@ -114,7 +173,9 @@ def find_exports(root, mixes=None, exclude=None):
 
 
 def norm(title):
-    return re.sub(r"[^a-z0-9]", "", title.lower())
+    """Letters and digits only, accents folded: 'La Señorita Virtual' -> 'lasenoritavirtual'."""
+    t = "".join(c for c in unicodedata.normalize("NFKD", title) if not unicodedata.combining(c))
+    return re.sub(r"[^a-z0-9]", "", t.lower())
 
 
 def norm_base(title):
@@ -131,20 +192,23 @@ def _related(ta, tb):
     n = 0
     while n < min(len(a), len(b)) and a[n] == b[n]:
         n += 1
-    return n >= 5
+    # or a misspelling on a disc: BIZZARE/BIZARRE LOVE TRIANGLE, TOMMOROW/Tomorrow PERFUME
+    return n >= 5 or difflib.SequenceMatcher(None, a, b).ratio() >= 0.9
 
 
 # Different songs that share a title (checked against RemyWiki's artists, tools/catalogue.py):
 # EuroMIX2 titles N.M.R's 20,NOVEMBER(D.D.R. version) plain "20,NOVEMBER", the title of DJ nagureo's
 # 20,November on EXTREME; LUCYFER's SKY HIGH (4thMIX PLUS, kyhi) is not DJ MIKO's (Solo 2000, skyh).
 DIFFERENT_SONGS = {frozenset(("nove", "twen")), frozenset(("kyhi", "skyh"))}
+# Different songs that share a code (norm titles): DCT's Peace! and DDRMAX's PEACE-OUT are both peac.
+DIFFERENT_TITLES = {frozenset(("peace", "peaceout"))}
 
 
 def same_song(code_a, title_a, code_b, title_b):
     """Konami keeps a song's 4-letter code across mixes; a 5th character marks a variant
     (afro3 = AFRONOVA's challenge-only NONSTOP version), which is a different song."""
     ba, va, bb, vb = code_a[:4], code_a[4:], code_b[:4], code_b[4:]
-    if frozenset((ba, bb)) in DIFFERENT_SONGS:
+    if frozenset((ba, bb)) in DIFFERENT_SONGS or frozenset((norm(title_a), norm(title_b))) in DIFFERENT_TITLES:
         return False
     if ba == bb:
         return va == vb and _related(title_a, title_b)
@@ -170,6 +234,7 @@ def choose(exports, stock, prefer="newest", include_stock=False, existing=()):
     existing = set(existing)
     for g in groups:
         g.sort(key=lambda x: x[0]["mix_order"], reverse=(prefer == "newest"))
+        g.sort(key=lambda x: is_console(x[0]["mix"]))   # an arcade version wins over a home one
         meta, d = g[0]
         others = [f"{m['mix']}/{m['code']}" for m, _ in g[1:]]
         dec = dict(title=meta["title"], pick=f"{meta['mix']}/{meta['code']}", others=others,
@@ -602,7 +667,15 @@ def add_mix(ws, root, mixes=None, prefer="newest", include_stock=False, dry_run=
     m = library.stock_mdb(ws)
     stock = [(r.code, r.title) for r in m.songs() if r.code not in lib["remove"]]
     roots = [root] if isinstance(root, str) else list(root)
+    if not mixes:     # dct and tkd only when named with --from-mix
+        exclude = set(exclude or ()) | NOT_BY_DEFAULT
     exports = [x for r in roots for x in find_exports(r, mixes, exclude)]
+    # home versions bring only console exclusives, never a stand-in for an arcade song
+    exports, not_exclusive = console_exclusives(exports, [x for r in roots for x in find_exports(r)])
+    if not mixes:     # the omnimix: only the console songs on CONSOLE_KEEP
+        not_exclusive += [(m, "not on the omnimix's console list (CONSOLE_KEEP)") for m, _ in exports
+                          if is_console(m["mix"]) and norm(m["title"]) not in CONSOLE_KEEP]
+        exports = [(m, d) for m, d in exports if not is_console(m["mix"]) or norm(m["title"]) in CONSOLE_KEEP]
     if codes:
         exports = [(mt, d) for mt, d in exports if mt["code"] in codes or f"{mt['mix']}/{mt['code']}" in codes]
     existing = [(a.get("mix"), a.get("mix_code")) for a in lib["add"] if a.get("kind") == "mix"]
@@ -622,7 +695,9 @@ def add_mix(ws, root, mixes=None, prefer="newest", include_stock=False, dry_run=
     left = limits(ws, lib, max_songs)
     report = dict(root=[os.path.abspath(r) for r in roots], prefer=prefer, limits_before=dict(left), include_stock=include_stock,
                   mixes=sorted({mt["mix"] for mt, _ in exports}), exports=len(exports),
-                  songs=len(decisions), added=[], left_out=[], decisions=decisions)
+                  songs=len(decisions), added=[], left_out=[], decisions=decisions,
+                  not_exclusive=[dict(song=f"{m['mix']}/{m['code']}", title=m["title"], reason=why)
+                                 for m, why in not_exclusive])
     # the limits, checked in fill order; the card estimate for a song not yet built is the export's size
     full = None
     for i, (meta, d) in enumerate(chosen):
@@ -696,6 +771,10 @@ def add_mix(ws, root, mixes=None, prefer="newest", include_stock=False, dry_run=
             f.write(f"\nLeft out ({len(report['left_out'])}; fill order: mainline newest first, Solo, spin-offs):\n")
             for x in report["left_out"]:
                 f.write(f"  {x['song']:18} {x['title'][:40]:40} {x['reason']}\n")
+        if report["not_exclusive"]:
+            f.write(f"\nHome version songs not imported, not console exclusives ({len(report['not_exclusive'])}):\n")
+            for x in report["not_exclusive"]:
+                f.write(f"  {x['song']:22} {x['title'][:40]:40} {x['reason']}\n")
         if report["added"]:
             f.write("\nImported songs and their warnings (sync, art, charts, audio, notes from the export):\n")
             for a in report["added"]:

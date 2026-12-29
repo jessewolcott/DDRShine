@@ -1,0 +1,283 @@
+{
+ "boot": "SLPM_657.75",
+ "order": "slot",
+ "songs": {
+  "teng": {
+   "svag": 1021,
+   "how": "arcade audio 0.903"
+  },
+  "five": {
+   "svag": 1022,
+   "how": "arcade audio 0.918"
+  },
+  "abs2": {
+   "svag": 1023,
+   "how": "order"
+  },
+  "abys": {
+   "svag": 1025,
+   "how": "arcade audio 0.983"
+  },
+  "anly": {
+   "svag": 1026,
+   "how": "order"
+  },
+  "babx": {
+   "svag": 1027,
+   "how": "order"
+  },
+  "bail": {
+   "svag": 1028,
+   "how": "order"
+  },
+  "bald": {
+   "svag": 1029,
+   "how": "order"
+  },
+  "batt": {
+   "svag": 1030,
+   "how": "order"
+  },
+  "beli": {
+   "svag": 1090,
+   "how": "arcade audio 0.897"
+  },
+  "biza": {
+   "svag": 1031,
+   "how": "arcade audio 0.845"
+  },
+  "brok": {
+   "svag": 1033,
+   "how": "arcade audio 0.991"
+  },
+  "andy": {
+   "svag": 1034,
+   "how": "arcade audio 0.941"
+  },
+  "hone": {
+   "svag": 1035,
+   "how": "order"
+  },
+  "drte": {
+   "svag": 1036,
+   "how": "arcade audio 0.914"
+  },
+  "diam": {
+   "svag": 1037,
+   "how": "order"
+  },
+  "dive": {
+   "svag": 1038,
+   "how": "arcade audio 0.969"
+  },
+  "onts": {
+   "svag": 1039,
+   "how": "arcade audio 0.947"
+  },
+  "elec": {
+   "svag": 1041,
+   "how": "order"
+  },
+  "eran": {
+   "svag": 1042,
+   "how": "arcade audio 0.989"
+  },
+  "fdub": {
+   "svag": 1043,
+   "how": "order"
+  },
+  "fire": {
+   "svag": 1044,
+   "how": "order"
+  },
+  "funk": {
+   "svag": 1045,
+   "how": "arcade audio 0.908"
+  },
+  "gaku": {
+   "svag": 1046,
+   "how": "order"
+  },
+  "geti": {
+   "svag": 1047,
+   "how": "order"
+  },
+  "gorg": {
+   "svag": 1049,
+   "how": "order"
+  },
+  "dgra": {
+   "svag": 1050,
+   "how": "arcade audio 0.876"
+  },
+  "olic": {
+   "svag": 1051,
+   "how": "arcade audio 0.933"
+  },
+  "hyst": {
+   "svag": 1052,
+   "how": "order"
+  },
+  "ine3": {
+   "svag": 1053,
+   "how": "order"
+  },
+  "iwas": {
+   "svag": 1054,
+   "how": "arcade audio 0.982"
+  },
+  "eyes": {
+   "svag": 1055,
+   "how": "order"
+  },
+  "infi": {
+   "svag": 1057,
+   "how": "order"
+  },
+  "inff": {
+   "svag": 1058,
+   "how": "order"
+  },
+  "inse": {
+   "svag": 1059,
+   "how": "arcade audio 0.984"
+  },
+  "ins2": {
+   "svag": 1060,
+   "how": "onsets 12.8 (next best 1.5)"
+  },
+  "kee2": {
+   "svag": 1061,
+   "how": "onsets 17.3 (next best 11.9), in order"
+  },
+  "kybm": {
+   "svag": 1062,
+   "how": "onsets 27.7 (next best 1.8)"
+  },
+  "kise": {
+   "svag": 1095,
+   "how": "onsets 7.2 (next best 1.5)"
+  },
+  "kids": {
+   "svag": 1091,
+   "how": "arcade audio 0.962"
+  },
+  "ladi": {
+   "svag": 1092,
+   "how": "arcade audio 0.903"
+  },
+  "virg": {
+   "svag": 1093,
+   "how": "arcade audio 0.885"
+  },
+  "agai": {
+   "svag": 1063,
+   "how": "arcade audio 0.971"
+  },
+  "madb": {
+   "svag": 1065,
+   "how": "order"
+  },
+  "make2": {
+   "svag": 1066,
+   "how": "arcade audio 0.96"
+  },
+  "matj": {
+   "svag": 1068,
+   "how": "onsets 5.1 (next best 3.9)"
+  },
+  "mize": {
+   "svag": 1067,
+   "how": "arcade audio 0.887"
+  },
+  "mean": {
+   "svag": 1069,
+   "how": "onsets 14.3 (next best 1.4)"
+  },
+  "mgs2": {
+   "svag": 1070,
+   "how": "onsets 11.3 (next best 8.6), in order"
+  },
+  "mind": {
+   "svag": 1071,
+   "how": "onsets 40.2 (next best 1.4)"
+  },
+  "nems": {
+   "svag": 1073,
+   "how": "onsets 9.6 (next best 1.2)"
+  },
+  "odor": {
+   "svag": 1074,
+   "how": "onsets 9.0 (next best 3.0)"
+  },
+  "oute": {
+   "svag": 1075,
+   "how": "onsets 2.1 (next best 1.2), in order"
+  },
+  "put3": {
+   "svag": 1076,
+   "how": "onsets 17.3 (next best 3.6)"
+  },
+  "quic": {
+   "svag": 1077,
+   "how": "onsets 7.6 (next best 6.2), in order"
+  },
+  "saku": {
+   "svag": 1078,
+   "how": "onsets 15.9 (next best 4.8)"
+  },
+  "sana": {
+   "svag": 1079,
+   "how": "arcade audio 0.954"
+  },
+  "san2": {
+   "svag": 1081,
+   "how": "onsets 3.6 (next best 1.9), in order"
+  },
+  "swon": {
+   "svag": 1082,
+   "how": "onsets 5.1 (next best 1.3)"
+  },
+  "supe": {
+   "svag": 1094,
+   "how": "onsets 10.9 (next best 3.8)"
+  },
+  "bt4u": {
+   "svag": 1083,
+   "how": "onsets 5.8 (next best 1.7)"
+  },
+  "deux": {
+   "svag": 1084,
+   "how": "arcade audio 0.917"
+  },
+  "wait": {
+   "svag": 1085,
+   "how": "arcade audio 0.86"
+  },
+  "whas": {
+   "svag": 1086,
+   "how": "order"
+  },
+  "shur": {
+   "svag": 1087,
+   "how": "arcade audio 0.873"
+  },
+  "rage": {
+   "svag": 1089,
+   "how": "arcade audio 0.952"
+  }
+ },
+ "spare": [
+  1097,
+  1098,
+  1099,
+  1101,
+  1102,
+  1244,
+  1251
+ ],
+ "problems": [
+  "placed by onsets (out of order): ins2, kee2, kybm, kise, matj, mean, mgs2, mind, nems, odor, oute, put3, quic, saku, san2, swon, supe, bt4u",
+  "weak onset match: matj"
+ ]
+}

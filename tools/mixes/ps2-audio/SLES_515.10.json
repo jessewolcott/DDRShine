@@ -1,0 +1,124 @@
+{
+ "boot": "SLES_515.10",
+ "order": "slot",
+ "songs": {
+  "sigh": {
+   "svag": 569,
+   "how": "order"
+  },
+  "lcat": {
+   "svag": 570,
+   "how": "order"
+  },
+  "urbo": {
+   "svag": 571,
+   "how": "order"
+  },
+  "oste": {
+   "svag": 572,
+   "how": "order"
+  },
+  "whey": {
+   "svag": 573,
+   "how": "order"
+  },
+  "alit": {
+   "svag": 574,
+   "how": "order"
+  },
+  "stea": {
+   "svag": 575,
+   "how": "order"
+  },
+  "bom2": {
+   "svag": 577,
+   "how": "order"
+  },
+  "bril2": {
+   "svag": 578,
+   "how": "arcade audio 0.921"
+  },
+  "brok": {
+   "svag": 579,
+   "how": "arcade audio 0.991"
+  },
+  "clea": {
+   "svag": 580,
+   "how": "arcade audio 0.919"
+  },
+  "clim": {
+   "svag": 581,
+   "how": "arcade audio 0.984"
+  },
+  "cras": {
+   "svag": 582,
+   "how": "arcade audio 0.878"
+  },
+  "iwas": {
+   "svag": 583,
+   "how": "arcade audio 0.982"
+  },
+  "kind": {
+   "svag": 585,
+   "how": "order"
+  },
+  "leth": {
+   "svag": 586,
+   "how": "order"
+  },
+  "maxx": {
+   "svag": 587,
+   "how": "arcade audio 0.982"
+  },
+  "memo": {
+   "svag": 588,
+   "how": "arcade audio 0.943"
+  },
+  "reme": {
+   "svag": 589,
+   "how": "arcade audio 0.974"
+  },
+  "roov": {
+   "svag": 590,
+   "how": "arcade audio 0.919"
+  },
+  "secr": {
+   "svag": 591,
+   "how": "arcade audio 0.887"
+  },
+  "shar": {
+   "svag": 593,
+   "how": "arcade audio 0.972"
+  },
+  "soin": {
+   "svag": 594,
+   "how": "order"
+  },
+  "spin": {
+   "svag": 595,
+   "how": "arcade audio 0.925"
+  },
+  "summ": {
+   "svag": 596,
+   "how": "arcade audio 0.968"
+  },
+  "swee": {
+   "svag": 597,
+   "how": "arcade audio 0.917"
+  },
+  "tsug": {
+   "svag": 598,
+   "how": "arcade audio 0.965"
+  },
+  "vani": {
+   "svag": 599,
+   "how": "arcade audio 0.898"
+  }
+ },
+ "spare": [
+  601,
+  602,
+  603
+ ],
+ "problems": []
+}
