@@ -92,7 +92,7 @@ By source, for the releases up to EXTREME:
 | ULTRAMIX (Xbox) | 28 |
 | European consoles: MegaMiX, Fever, Fusion, PARTY EDiTiON | 34 |
 
-Every one needs that game's data and, for the console games, a new extractor.
+Every one needs that game's data and, for the console games, a new extractor. [console-discs.md](console-discs.md) lists the PS1 and PS2 discs for all three regions and what each adds.
 
 Dancing Stage featuring TRUE KiSS DESTiNATiON's 9 songs came off its arcade CD in December 2026
 (`tools/mixes/tkd.py`, [mixes-early.md](mixes-early.md)) and are exported as mix `tkd`. That disc

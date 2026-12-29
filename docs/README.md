@@ -16,6 +16,7 @@ not exercised. Addresses are for the EXTREME PRO + Clarity program unless a page
 | [mame-keys.md](mame-keys.md) | Keyboard map for playing in MAME: pad, menu buttons, coin, TEST, the installer, the `disc_play.lua` launcher (J/K), MAME's own keys. |
 | [builder.md](builder.md) | The build model: pick an engine, a song list (any mix's stock list as a starting point) and a theme. `ddrshine.py build`, `library restore --from MIX`, `build --theme`. |
 | [catalogue.md](catalogue.md) | The full song list up to EXTREME (arcade and console, with artists, from RemyWiki), hidden songs found in the mix data, what's missing, and `library select`: build exactly the songs you pick, within the song cap, file table and card. `tools/catalogue.py`, `tools/mixes/picks.py`. |
+| [console-discs.md](console-discs.md) | Every PS1 and PS2 disc (NA, EU, JP) with songs no 573 mix has, how many each adds, which to rip, and how. |
 | [../app/README.md](../app/README.md) | The local web app (`node app/server.mjs`): Library, Theme, Build, Play test, Saved builds, Disc. |
 
 ## Discs and formats
