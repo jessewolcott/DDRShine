@@ -17,7 +17,9 @@ strip in one theme's style, made with Claude Design, and `build --title-strips` 
    ```
    python tools/wheelart.py design --workspace Source/agents/sdtest/ws-omni
    ```
-   This writes one pack per theme (EXTREME, MAX2, MAX, 5th) under `Source/wheelart/design/<theme>/`:
+   This writes one pack per theme (EXTREME, MAX2, MAX, 5th) under `Source/wheelart/design/<theme>/`.
+   It empties each folder first, so it is for a first run only; once the generator pages are saved
+   there, keep them (see [Strips to redo](#strips-to-redo)).
 
    | File | What it is |
    |---|---|
@@ -56,8 +58,17 @@ in `songs.csv` and `redo.csv`. It holds titles that need symbols or scripts the 
 - the Japanese titles of the 3rd-era, Solo and Dreams Come True songs, in kana and kanji rather than romaji;
 - the Korean songs, in Hangul.
 
-Rerun `wheelart.py design` after editing it. Each theme then has a `redo.md` naming the files to upload
-and where to save the results. New PNGs overwrite the old ones in the same `title_strip/` folder.
+After editing it, redraw the changed strips with `tools/strips.py` (below), which reads the same file:
+
+```
+python tools/strips.py --force --only CODE...
+```
+
+The new PNGs overwrite the old ones in the same `title_strip/` folder.
+
+Do not rerun `wheelart.py design` for this. It deletes and rewrites each `Source/wheelart/design/<theme>/`
+folder, and with it the `title-strips.html` generator pages that `strips.py` runs. Those pages came out of
+Claude Design and cannot be made again by the tool.
 
 ## Checking a set
 
