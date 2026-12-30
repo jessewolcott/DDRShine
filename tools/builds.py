@@ -335,6 +335,19 @@ def set_banner(name, image):
     return banner_path(name)
 
 
+# a mix's version as the installer menu's info panel shows it (11 characters fit)
+VERSION_NAMES = {"extreme": "EXTREME", "extreme0": "EXTREME", "extremeplus": "EXTREME PLS",
+                 "megamix": "MEGAMIX", "max2": "MAX2", "max": "MAX", "5th": "5THMIX",
+                 "4thplus": "4TH PLUS", "3rdplus": "3RD PLUS", "3rdkorea": "3RD KOREA",
+                 "euromix1": "EUROMIX", "euromix2": "EUROMIX 2", "solo2000": "SOLO 2000",
+                 "dr": "DISNEY RAVE", "dct": "DCT"}
+
+
+def version_name(mix):
+    """The info panel's version for a mix id (VERSION_NAMES), or the id itself."""
+    return VERSION_NAMES.get(mix, str(mix).upper())
+
+
 def menu_entries(items, menu):
     """The graphical menu's entries for a plan: title, banner picture, info lines."""
     import fancymenu
@@ -347,7 +360,8 @@ def menu_entries(items, menu):
         try:
             if kind == "stock":
                 reader = superdisc.Mix(key) if key in superdisc.MIXES else None
-                info = [("from", "SuperDisc"), ("game", superdisc.MIXES.get(key, {}).get("name", title))]
+                info = [("from", "SuperDisc"), ("game", superdisc.MIXES.get(key, {}).get("name", title)),
+                        ("theme", version_name(key))]
             else:
                 r = load(key)
                 bdir = _path(key)
@@ -356,8 +370,10 @@ def menu_entries(items, menu):
                 reader.onboard = open(os.path.join(bdir, r["onboard"]), "rb").read()
                 reader.card = open(os.path.join(bdir, r["card"]), "rb").read()
                 reader.fs = superdisc.ddrfs.FlashFS(reader.onboard, reader.card)
-                theme = (r.get("options") or {}).get("theme") or "own"
-                info = [("engine", r.get("engine_name", r["engine"])), ("theme", os.path.basename(str(theme)))]
+                # the theme's version; a build without one looks like its engine's own mix
+                theme = (r.get("options") or {}).get("theme") or r["engine"]
+                theme = version_name(theme) if theme in superdisc.MIXES else os.path.basename(str(theme))
+                info = [("engine", version_name(r["engine"])), ("theme", theme)]
                 if os.path.exists(banner_path(key)):
                     own = Image.open(banner_path(key))
             if reader is not None and reader.info.get("record"):

@@ -63,7 +63,7 @@ disc with the stock mixes (docs/superdisc.md).
 **The installer menu** is graphical by default:
 - **Background:** a looping video;
 - **Banners:** each entry's banner, from its title screen, so a reskinned build shows its theme;
-- **Info panel:** engine, theme, song count;
+- **Info panel:** engine and theme as mix versions (EXTREME, MAX2...; a build without a theme shows its engine's), song count;
 - **Confirm:** a confirm screen before installing.
 
 On the **Disc tab**, pick the menu style and the background video (the default arrows, none,
