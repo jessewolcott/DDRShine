@@ -427,9 +427,9 @@ def make_disc(items, out_iso, chd=True, mame_dir=None, progress=None, menu_style
         ents = menu_entries(items, menu)
         table = fancymenu.table_address(exe)
         test = {"fpga": _fpga_bitstream(files)}
-        room = fancymenu.DATA_MAX - len(fancymenu.data_block(table, ents, None, test)) - 4096
+        room = fancymenu.DATA_MAX - len(fancymenu.data_block(table, ents, None, test, boot=True)) - 4096
         vid = menu_video(video, min(room, 600 * 1024))
-        exe, menu_file = fancymenu.install(bytes(exe), fancymenu.data_block(table, ents, vid, test))
+        exe, menu_file = fancymenu.install(bytes(exe), fancymenu.data_block(table, ents, vid, test, boot=True))
         # PSX.EXE keeps the SuperDisc's size and load address; its stub reads the menu file
         files[fancymenu.MENU_FILE] = ("bytes", menu_file)
         notes.append("graphical menu, " + (f"background video {len(vid) // 1024} KB" if vid else "no video"))
@@ -454,7 +454,8 @@ def make_disc(items, out_iso, chd=True, mame_dir=None, progress=None, menu_style
     os.replace(tmp, out_iso)
     result = {"iso": os.path.abspath(out_iso), "sectors": sectors, "bytes": sectors * 2048,
               "menu": [{"title": t, "onboard": g, "card": c} for t, g, c in menu], "notes": notes,
-              "items": items, "menu_style": menu_style, "made": time.strftime("%Y-%m-%d %H:%M:%S")}
+              "items": items, "menu_style": menu_style,
+              **({"menu_first": 1, "menu_extra": 2} if menu_style == "graphical" else {}), "made": time.strftime("%Y-%m-%d %H:%M:%S")}
     if chd:
         mame_dir = mame_dir or os.environ.get("DDRSHINE_MAME", r"H:\Github\mame")
         out_chd = os.path.splitext(out_iso)[0] + ".chd"

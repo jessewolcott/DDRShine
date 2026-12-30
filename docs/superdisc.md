@@ -138,9 +138,16 @@ Discs get a graphical installer menu unless `disc --text-menu` is given:
 
 The controls are the stock menu's: P1 button 2 steps back, P1 button 3 forward, Start.
 
-The last entry is **TEST MODE**, a sound, input and lamp check for the cabinet. DIP switch 1
-on starts the menu in it. See k573tools' README, "Test mode"; `tools/mame/lua/testmode.lua`
-runs it in MAME.
+Two entries aren't installs:
+- **BOOT INSTALLED**, first, where the cursor starts: 1P Start boots the game already in the
+  onboard flash, as the BIOS does with DIP switch 4 on flash. So a cabinet can keep DIP switch 4
+  on the CD and the disc in the drive: power on, press Start, play.
+  `tools/mame/lua/bootinstalled.lua` runs it in MAME.
+- **TEST MODE**, last: a sound, input and lamp check for the cabinet. DIP switch 1 on starts
+  the menu in it. `tools/mame/lua/testmode.lua` runs it in MAME.
+
+See k573tools' README, "Boot installed" and "Test mode". Discs record these entries in their
+`.json` (`menu_first`, `menu_extra`), so `test --entry N` still counts N from the first mix.
 Evidence: `Source/agents/fancymenu/menu_sheet.png` and `t-entry1/proof_sheet.png`.
 
 **INST.STR isn't the installer's video.** PSX.EXE has no reference to it, and its menu is

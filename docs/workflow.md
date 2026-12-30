@@ -110,8 +110,13 @@ that use one, and the security cassette the engine expects.
 5. **Leave the disc in the drive.** The game reads its songs, movies and (with art-from-CD)
    backgrounds from its folders on the disc.
 
-To switch mixes, set DIP 4 OFF again and install another entry from the same disc. The disc
-is the library; the flash holds one installed mix at a time.
+Or leave **DIP switch 4 OFF** for good. The menu's first entry, **BOOT INSTALLED**, is selected
+when it appears, so one press of **1P START** boots the installed mix with no install. After a
+new install, hold TEST while pressing START on it, in place of step 4's held boot (the game
+checks TEST as it starts; untested on a cabinet).
+
+To switch mixes, install another entry from the same disc (with DIP 4 OFF). The disc is the
+library; the flash holds one installed mix at a time.
 
 What's verified: steps 2-4 in MAME (docs/superdisc.md, MAME evidence). On a real cabinet
 it's unverified: drive speed, burned-media compatibility, LBAs past the SuperDisc DVD's

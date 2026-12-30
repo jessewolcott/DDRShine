@@ -1015,7 +1015,7 @@ def cmd_test(args):
             raise SystemExit(f"--entry needs {meta} (written by the disc command)")
         import installer
         disc_meta = json.load(open(meta))
-        presses = installer.presses_for(args.entry, len(disc_meta["menu"]))
+        presses = installer.disc_presses(disc_meta, args.entry)
         if disc_meta.get("menu_style", "text") == "graphical":
             env["DDRS_CONFIRM"] = "1"
     env.update(DDRS_STOP="900", DDRS_MIX_PRESSES=str(presses))

@@ -51,5 +51,8 @@ emu.register_frame_done(function()
     local a = table.remove(A, 1)
     if a.snap then manager.machine.video:snapshot() else f[a.k]:set_value(a.v) end
   end
-  if now >= stop then manager.machine:exit() end
+  if now >= stop then
+    if sw1 then IN1.fields["Unused 1"].user_value = 1 end   -- MAME saves DIP settings in its cfg
+    manager.machine:exit()
+  end
 end, "ddrshine_testmode")
