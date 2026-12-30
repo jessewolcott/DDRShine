@@ -394,6 +394,28 @@ def menu_video(spec, budget):
     return mdecvid.encode_frames(mdecvid.frames_from(spec), budget)
 
 
+def _fpga_bitstream(files):
+    """The digital I/O board's FPGA bitstream for the menu's test mode, from the first onboard
+    image going on the disc that has it (fancymenu.fpga_bitstream), or None."""
+    import fancymenu
+
+    def images():
+        for path, src in files.items():
+            if not (path.startswith("IN/") and path.endswith("G")):
+                continue
+            if src[0] == "patch":
+                yield src[1]
+            elif src[0] == "iso":
+                with open(src[1], "rb") as f:
+                    f.seek(src[2] * 2048)
+                    yield f.read(src[3])
+            elif src[0] == "file":
+                yield src[1]
+            elif src[0] == "bytes":
+                yield src[1]
+    return fancymenu.fpga_bitstream(images())
+
+
 def make_disc(items, out_iso, chd=True, mame_dir=None, progress=None, menu_style="graphical", video=None):
     menu, files, notes = plan(items)
     from iso9660 import Iso
@@ -404,9 +426,10 @@ def make_disc(items, out_iso, chd=True, mame_dir=None, progress=None, menu_style
         import fancymenu
         ents = menu_entries(items, menu)
         table = fancymenu.table_address(exe)
-        room = fancymenu.DATA_MAX - len(fancymenu.data_block(table, ents)) - 4096
+        test = {"fpga": _fpga_bitstream(files)}
+        room = fancymenu.DATA_MAX - len(fancymenu.data_block(table, ents, None, test)) - 4096
         vid = menu_video(video, min(room, 600 * 1024))
-        exe, menu_file = fancymenu.install(bytes(exe), fancymenu.data_block(table, ents, vid))
+        exe, menu_file = fancymenu.install(bytes(exe), fancymenu.data_block(table, ents, vid, test))
         # PSX.EXE keeps the SuperDisc's size and load address; its stub reads the menu file
         files[fancymenu.MENU_FILE] = ("bytes", menu_file)
         notes.append("graphical menu, " + (f"background video {len(vid) // 1024} KB" if vid else "no video"))

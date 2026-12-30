@@ -137,6 +137,10 @@ Discs get a graphical installer menu unless `disc --text-menu` is given:
 - **Confirm screen:** "INSTALL THIS MIX?", START = yes, LEFT/RIGHT = back.
 
 The controls are the stock menu's: P1 button 2 steps back, P1 button 3 forward, Start.
+
+The last entry is **TEST MODE**, a sound, input and lamp check for the cabinet. DIP switch 1
+on starts the menu in it. See k573tools' README, "Test mode"; `tools/mame/lua/testmode.lua`
+runs it in MAME.
 Evidence: `Source/agents/fancymenu/menu_sheet.png` and `t-entry1/proof_sheet.png`.
 
 **INST.STR isn't the installer's video.** PSX.EXE has no reference to it, and its menu is
@@ -158,7 +162,7 @@ prepended the menu) did not boot on one. So the menu is its own file in the disc
 
 | Address | What |
 |---|---|
-| `0x80220000` | `menu.bin`, the menu program (`lib/k573tools/k573/fancymenu/menu.c`, about 4 KB plus a 20 KB buffer) |
+| `0x80220000` | `menu.bin`, the menu program (`lib/k573tools/k573/fancymenu/menu.c` and `test.c`, about 21 KB plus a 20 KB buffer) |
 | `0x80230000` | the data block, 832 KB at most: pictures, the background video, the MDEC tables |
 
 `fancymenu.install` changes two things inside PSX.EXE's own bytes:
