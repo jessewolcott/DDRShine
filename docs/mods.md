@@ -297,6 +297,22 @@ RANDOM and ROULETTE are added to the wheel only in the new sort (mode 1). ROULET
 
 Test harness: `DDRS_FAST_NAV=1` makes `navigate.lua` press right every 0.25 s instead of 1.5 s. It still stops on the frame the target id is highlighted, so `test --song` reaches songs deep inside version folders before the timer ends.
 
+## Operator menu: LAMP CHECK and DIP SWITCH CHECK (`tools/patch/testmenu.py`)
+
+In stock EXTREME PRO, LAMP CHECK and DIP SWITCH CHECK crash the machine. Clarity put its own code at
+`0x8003b268..0x8003ba04`, where the original EXTREME program (8G) keeps the DIP switch screen, both
+menu handlers and LAMP CHECK's helper. The menu's jump table still calls `0x8003b69c` and `0x8003b6cc`.
+LAMP CHECK then runs a Clarity scene set-up with `a0` pointing at the menu's own case code, and
+clears 52 bytes of it. The menu returns into those bytes and the BIOS halts (`0x9fc20190`). The
+watchdog then resets a cabinet. DIP SWITCH CHECK halts the same way.
+
+Every EXTREME (Clarity) build copies 8G's routines (`0x8003b268..0x8003bc4c`, 2532 bytes, read from
+`IN/8G` on the source disc) into an unused text-drawing routine at `0x8005c880` and points the two
+menu cases there. Before it writes, it checks that every function and string the routines use is
+byte-identical in 8G and 8GP. Checked in MAME: both screens draw, LAMP CHECK lights the chosen lamp,
+EXIT and Start return to the menu, and the watchdog keeps being kicked. A stock EXTREME PRO entry on
+a disc (`stock:extreme`) is not patched and still crashes there.
+
 ## Memory cards
 
 Builds that add or remove songs force PlayStation memory cards and the edit-data flash card off on every engine (`build --memcard auto|off|stock`). See [memcard.md](memcard.md).

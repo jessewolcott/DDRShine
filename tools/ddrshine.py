@@ -642,6 +642,14 @@ def cmd_build(args):
     if p.patch_suns:
         library.patch_program(imgs[0])
         report["changed"].append("program: Clarity's record-141 write disabled")
+    if P.clarity:
+        # stock EXTREME PRO crashes on LAMP CHECK / DIP SWITCH CHECK; put 8G's routines back
+        sys.path.insert(0, os.path.join(REPO, "tools", "patch"))
+        import testmenu
+        n = testmenu.apply(imgs[0], Iso(manifest["iso"]).read_file("IN/8G"))
+        if n:
+            report["changed"].append(f"program: LAMP CHECK and DIP SWITCH CHECK restored from the 8G program "
+                                     f"(testmenu {n} words)")
     if p.demo_codes:
         library.patch_demo(imgs[0], p.demo_codes, p.demo_table, p.demo_count)
         report["changed"].append("program: attract demo songs " + ", ".join(f"{a} -> {b}" for a, b in p.demo_codes.items()))
@@ -1018,6 +1026,7 @@ def cmd_test(args):
     script = os.path.abspath(args.script) if args.script else os.path.join(lua, "play.lua")
     env.setdefault("DDRS_OUT", os.path.join(out, "script_out.txt"))   # log for themeshots/roulette/versionwheel
     extra = ["-wavwrite", os.path.join(out, "play.wav")] if args.wav else []
+    extra += os.environ.get("DDRS_MAME_ARGS", "").split()   # e.g. "-debug -debugger none" for Lua watchpoints
     if args.song or getattr(args, "song_id", None):
         import mdb as mdbmod
         from ddrfs import FlashFS

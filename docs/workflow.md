@@ -83,6 +83,11 @@ installs menu entry N (0 = first) on a fresh MAME machine, power-cycles it and b
 game. On a graphical-menu disc it also presses Start on the confirm screen. `--entry` reads the menu from `mine.json`. Snapshots of the menu and the install land
 in `run1/snap/inst_*`, the boot in `run1/boot_sheet.png`.
 
+`DDRS_MAME_ARGS` adds MAME options to the play boot of `test`. For example, `-debug -debugger none -log`
+lets a Lua script (via `DDRS_EXTRA_LUA`) set breakpoints and watchpoints with `cpu.debug:bpset` /
+`wpset`. Their `logerror` output goes to `error.log` in the MAME folder. Lua write taps miss writes
+to main RAM there; watchpoints catch them.
+
 To play a disc yourself, start MAME with `tools/mame/lua/disc_play.lua`. It opens the installer;
 press J after an install to boot the installed mix. The keys are in [mame-keys.md](mame-keys.md).
 

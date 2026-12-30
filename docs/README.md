@@ -51,7 +51,7 @@ not exercised. Addresses are for the EXTREME PRO + Clarity program unless a page
 |---|---|
 | [song-cap.md](song-cap.md) | What limits EXTREME's song count, and the patch that raises it from 248 to 505. `tools/patch/idcap.py`, `build --songcap`. |
 | [art-from-cd.md](art-from-cd.md) | Loading song backgrounds from the CD so all 203 extra songs fit. `tools/patch/artcd.py`, `--art-cd auto`. |
-| [mods.md](mods.md) | Modifiers and judgments in EXTREME and MAX2, the hidden course-only mods, x0.25 speed (`--speed-menu`), Select Music's default sort (`--default-sort`), how the Random Nonstop courses pick songs, and MARVELOUS on MAX2/MAX/5th (`--marvelous`, `tools/patch/marvelous.py`). |
+| [mods.md](mods.md) | Modifiers and judgments in EXTREME and MAX2, the hidden course-only mods, x0.25 speed (`--speed-menu`), Select Music's default sort (`--default-sort`), how the Random Nonstop courses pick songs, MARVELOUS on MAX2/MAX/5th (`--marvelous`, `tools/patch/marvelous.py`), and the restored LAMP CHECK / DIP SWITCH CHECK (`tools/patch/testmenu.py`). |
 | [memcard.md](memcard.md) | The MEMORY CARD OPTIONS setting on every engine, what reads it, and forcing memory cards and the edit flash card off when the song list changes. `tools/patch/nocard.py`, `build --memcard`. |
 | [courses.md](courses.md) | Nonstop and Oni courses: the course file, EXTREME's limits (31 per mode), and porting MAX2 and EuroMIX2 courses (`--courses`). |
 | [unlocks.md](unlocks.md) | EXTREME's unlock system under Clarity. |
