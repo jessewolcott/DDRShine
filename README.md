@@ -4,6 +4,8 @@
 
 ## Disclaimer: Yes, I used AI, with loads of other stuff, to make this happen. I acknowledge it openly. If you don't like that, that's ok!
 
+> This has been tested on a real machine, and we found no issues. For any bugs or graphical inconsistencies, or feature requests, please use Github's Issues Tracker
+
 ---
 
 # DDRShine
