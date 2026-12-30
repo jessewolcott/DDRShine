@@ -395,11 +395,12 @@ def menu_entries(items, menu):
 
 
 def menu_video(spec, budget):
-    """spec: None/"default" (the generated OMNI background), "none", or a video file / PNG folder."""
+    """spec: None/"default"/"none" (no video: the menu draws the DDR SHINE sunburst itself),
+    "chevrons" (the older generated arrow background), or a video file / PNG folder."""
     import mdecvid
-    if spec == "none":
+    if spec in (None, "default", "none"):
         return None
-    if spec in (None, "default"):
+    if spec == "chevrons":
         cache = os.path.join(SOURCE, "cache", f"menu-video-default-{budget}.bin")
         if os.path.exists(cache):
             return open(cache, "rb").read()

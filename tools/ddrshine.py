@@ -1225,7 +1225,7 @@ def main():
     dc.add_argument("--no-chd", action="store_true")
     dc.add_argument("--text-menu", action="store_true", help="the installer's plain text menu instead of the graphical one")
     dc.add_argument("--video", help="the graphical menu's background: a video file (ffmpeg) or a folder of PNGs, "
-                                    "'none', or 'default' (the generated one)")
+                                    "'chevrons' (the older generated one), or 'none'/'default' (the DDR SHINE sunburst)")
     lb = sub.add_parser("library", help="list / add / remove / keep (undo a stock removal) / refresh / restore / select songs")
     lb.add_argument("action", choices=["list", "add", "add-mix", "remove", "keep", "refresh", "restore", "select"])
     lb.add_argument("items", nargs="*", help="StepMania song folders (add) or song codes")

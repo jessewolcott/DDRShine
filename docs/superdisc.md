@@ -208,7 +208,7 @@ Everything after that is Konami's unchanged code: the install screen, flashing, 
 The table is still the one `installer.write_menu` writes, so the paths and the 16-entry limit
 are the same.
 
-The menu also borrows the installer's VSync(0) (`0x80319254`) and pad reader (`0x80323210`).
+The menu also borrows the installer's VBlank count (`0x8034efec`, bumped by its interrupt handler) and pad reader (`0x80323210`).
 It uses only VRAM x 320-639 for its pictures; the installer draws in x 0-319, y 0-479. It
 draws with GPU commands, and with DMA 2 for uploads and DMA 0/1 for the MDEC. The installer's
 own frame routine sets both display buffers again on the install screen.
