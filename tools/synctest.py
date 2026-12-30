@@ -96,10 +96,13 @@ def chart_notes(data, style, diff):
     return out
 
 
+DISC = []   # --chd/--entry: install from a disc's menu instead of the build's own CHD
+
+
 def run_test(build, song, env_extra, seconds):
     env = dict(os.environ, **env_extra)
     cmd = [sys.executable, os.path.join(HERE, "ddrshine.py"), "test", "--out", build, "--song", song,
-           "--wav", "--seconds", str(seconds)]
+           "--wav", "--seconds", str(seconds)] + DISC
     subprocess.run(cmd, env=env, check=True, capture_output=True)
     log = open(os.path.join(build, "mame_play.log")).read()
     m = re.search(r"song \d+ highlighted at ([\d.]+) s", log)
@@ -124,13 +127,19 @@ def main():
     ap.add_argument("--latency-ms", type=float, default=50.0,
                     help="press this much later than the recorded audio says (MAME audio/input latency; "
                          "50 ms gives AAA on the stock song ichi, 0 and 25 ms give C)")
+    ap.add_argument("--chd", help="install from this disc (made by `disc`) instead of <build>/ddrshine.chd")
+    ap.add_argument("--entry", type=int, help="with --chd: the disc menu entry to install")
+    ap.add_argument("--mix", help="with --chd: the engine (as `test --mix`), when the build has no build-report.json")
     a = ap.parse_args()
     build = os.path.abspath(a.build)
+    if a.chd:
+        DISC.extend(["--chd", os.path.abspath(a.chd)] + (["--entry", str(a.entry)] if a.entry is not None else [])
+                    + (["--mix", a.mix] if a.mix else []))
     style, diff = a.chart.split("/")
     sys.path.insert(0, os.path.join(HERE, "mixes"))
     import mixprofile
     rp = os.path.join(build, "build-report.json")
-    P = mixprofile.activate(mixprofile.get(json.load(open(rp)).get("mix") if os.path.exists(rp) else None))
+    P = mixprofile.activate(mixprofile.get(json.load(open(rp)).get("mix") if os.path.exists(rp) else a.mix))
     fs = FlashFS(os.path.join(build, P.onboard), os.path.join(build, P.card))
     notes = chart_notes(fs.read(f"data/mdb/{a.song}/all.csq"), style, diff)
     track = track_path(a.workspace, a.song)
@@ -159,7 +168,7 @@ def main():
     report["play"] = {"highlighted": found, "audio_start": start,
                       "residual_ms": None if start is None else round((found + a.delay - start) * 1000, 2),
                       "latency_ms": a.latency_ms}
-    shots = sorted(f for f in os.listdir(os.path.join(build, "snap")) if f.startswith("play_"))
+    shots = sorted(f for f in os.listdir(os.path.join(build, "snap")) if f.startswith("play_") and f.endswith(".png"))
     report["snapshots"] = os.path.join(build, "snap")
     json.dump(report, open(os.path.join(build, f"synctest_{a.song}.json"), "w"), indent=1)
     print(json.dumps(report, indent=1))

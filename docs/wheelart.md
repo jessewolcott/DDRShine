@@ -81,3 +81,36 @@ same as the PNG.
 
 Tested in MAME on a 454-song omnimix with all four themes: each build replaced 446 strips, booted,
 showed the new strips on Select Music, and played a song.
+
+## Every song, not only the picked ones: `tools/strips.py`
+
+The generator pages draw only the songs they were made for. `python tools/strips.py` runs each theme's
+page headless in Chrome with every song in `Source/catalogue.csv`, so any song list in any of the four
+themes has a strip in the same style. The page's own entries are kept as they are. Every other song gets
+its catalogue title, its artist (or RemyWiki's), and any override in `strip-titles.tsv`. It writes only
+missing strips; `--force` rewrites them all. `--check` redraws the page's own songs and compares them
+with the strips on disk. Codes follow the omnimix build (`Source/workspace/library.json`). If a second
+song shares a code, its strip is written as `<mix>_<code>.png`.
+
+## Banners: `tools/banners.py` and `build --banners DIR|generated`
+
+`python tools/banners.py [--sheet]` writes a banner (256x80) and a small banner (128x40) for every
+non-stock catalogue song to `Source/wheelart/generated/banners/{banner,banner_small}/<code>.png`. It
+uses the best art any of the song's mixes has:
+
+| Method | Source | What it does |
+|---|---|---|
+| copy | MAX, MAX2, EuroMIX 2, 4thMIX PLUS, console discs | Takes the real banner as it is. |
+| logo | 3rdMIX PLUS, 3rdMIX Korea, EuroMIX, Solo 2000 | Scales the title logo up to fill the banner, over the song's dimmed background. The import places the logo at its own size, so it looks small. |
+| jacket | 5thMIX | 5thMIX's own banners are tight crops. This finds the lettering in the full jacket and frames it. |
+| text | No art at all (Disney's RAVE, Dreams Come True, TRUE KiSS DESTiNATiON) | Draws a DDR SHINE style banner from the title and artist. |
+
+`sources.csv` records the method and the source mix for each banner. `--sheet` writes contact sheets of
+the logo, jacket and text banners.
+
+A song that is not in the build and shares a stock code is written as `<mix>_<code>`, so it can't
+replace a stock banner.
+
+`build --banners generated` (or a folder with the same layout) replaces the banner and small banner of
+every song in the build that has a PNG, stock and imported alike. It reduces each image to 256 colours
+without dithering. The build prints `banners: N songs from DIR`.

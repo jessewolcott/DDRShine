@@ -21,9 +21,9 @@ speakers, pads and lamps.
 
 | | |
 |---|---|
-| ![Select Music opening in the version sort on an omnimix build](docs/images/game-select-version-sort.png) | ![The DDR SHINE installer menu, BOOT INSTALLED selected](docs/images/installer-shine-menu.png) |
+| ![Select Music opening in the version sort on an omnimix build](docs/images/game-select-version-sort.gif) | ![The DDR SHINE installer menu, BOOT INSTALLED selected](docs/images/installer-shine-menu.gif) |
 | *An omnimix build: Select Music opens in the version sort, and every mix has its folder.* | *The installer menu: boot the installed game, install a mix, or test the cabinet.* |
-| ![DDRMAX 6thMIX's engine wearing EXTREME's title screen](docs/images/theme-max-extreme-title.png) | ![The test mode's input page: both pads with their sensors](docs/images/testmode-input.png) |
+| ![DDRMAX 6thMIX's engine wearing EXTREME's title screen](docs/images/theme-max-extreme-title.gif) | ![The test mode's input page: both pads with their sensors](docs/images/testmode-input.gif) |
 | *DDRMAX's engine wearing EXTREME's theme.* | *The test mode: every sensor on both pads, live.* |
 
 ## Features
@@ -83,7 +83,7 @@ speakers, pads and lamps.
   play notes.
 - **Tested in MAME:** install any menu entry and boot it headless ([SuperDisc](docs/superdisc.md)).
 
-<img src="docs/images/installer-shine-confirm.png" width="32%"> <img src="docs/images/testmode-sound.png" width="32%"> <img src="docs/images/testmode-lights.png" width="32%">
+<img src="docs/images/installer-shine-confirm.gif" width="32%"> <img src="docs/images/testmode-sound.gif" width="32%"> <img src="docs/images/testmode-lights.gif" width="32%">
 
 *Installing a mix, the test mode's sound page playing the left speakers, and its ALL ON lamp test.*
 
@@ -99,29 +99,30 @@ speakers, pads and lamps.
 All of these screenshots are from MAME runs of real builds.
 
 **A 444-song EXTREME omnimix**, every song from the SuperDisc mixes. The last one,
-Zip-A-Dee-Doo-Dah, sits at song id 476. New scores are saved under OMNI.
+Zip-A-Dee-Doo-Dah, sits at song id 476. New scores are saved under OMNI. Below, SANDSTORM, one
+of the console songs, autoplayed to AAA.
 
-<img src="docs/images/battery-extreme-omni-zipa-result.png" width="32%"> <img src="docs/images/battery-extreme-omni-omni-ranking.png" width="32%"> <img src="docs/images/battery-extreme-max2-list-version-folders.png" width="32%">
+<img src="docs/images/omni-sandstorm-aaa.gif" width="32%"> <img src="docs/images/omni-ranking-sand.gif" width="32%"> <img src="docs/images/battery-extreme-max2-list-version-folders.png" width="32%">
 
 **Swap themes between engines.** EXTREME wearing MAX2's, MAX's and 5th's theme; MAX2 and MAX
 wearing EXTREME's. Every screen of every swap: [the theme gallery](docs/theme.md#theme-swap-gallery).
 
-<img src="docs/images/theme-extreme-max2-select.png" width="32%"> <img src="docs/images/theme-extreme-max-select.png" width="32%"> <img src="docs/images/theme-extreme-5th-select.png" width="32%">
-<img src="docs/images/theme-max2-extreme-select.png" width="32%"> <img src="docs/images/theme-max-extreme-select.png" width="32%"> <img src="docs/images/theme-extreme-megamix-select.png" width="32%">
+<img src="docs/images/theme-extreme-max2-select.gif" width="32%"> <img src="docs/images/theme-extreme-max-select.gif" width="32%"> <img src="docs/images/theme-extreme-5th-select.gif" width="32%">
+<img src="docs/images/theme-max2-extreme-select.gif" width="32%"> <img src="docs/images/theme-max-extreme-select.gif" width="32%"> <img src="docs/images/theme-extreme-megamix-select.gif" width="32%">
 
 **Put new songs on old engines.** EuroMIX2 songs on MAX2, 5thMIX's La Señorita on MAX, and
 MAX 300 on 5thMIX.
 
-<img src="docs/images/battery-max2-omni-select.png" width="32%"> <img src="docs/images/battery-max-119-select-b.png" width="32%"> <img src="docs/images/battery-5th-swap-max300-play.png" width="32%">
+<img src="docs/images/battery-max2-omni-select.png" width="32%"> <img src="docs/images/battery-max-119-select-b.gif" width="32%"> <img src="docs/images/battery-5th-swap-max300-play.gif" width="32%">
 
 **MARVELOUS timing on MAX2, MAX and 5thMIX.**
 
-<img src="docs/images/marvelous-max2-1.png" width="32%"> <img src="docs/images/marvelous-max-1.png" width="32%"> <img src="docs/images/marvelous-5th-1.png" width="32%">
+<img src="docs/images/marvelous-max2-demo.gif" width="32%"> <img src="docs/images/marvelous-max-demo.gif" width="32%"> <img src="docs/images/marvelous-5th-demo.gif" width="32%">
 
 **Install it like a real SuperDisc.** An EXTREME omnimix in MAX2's theme, stock EXTREME PRO and
 DDRMAX300 (DDRMAX with only MAX 300), installed from the disc and played.
 
-<img src="docs/images/superdisc-installing.png" width="32%"> <img src="docs/images/superdisc-complete.png" width="32%"> <img src="docs/images/superdisc-max300-play.png" width="32%">
+<img src="docs/images/superdisc-installing.gif" width="32%"> <img src="docs/images/superdisc-complete.gif" width="32%"> <img src="docs/images/superdisc-max300-play.png" width="32%">
 
 ## Quick start
 

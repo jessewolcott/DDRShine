@@ -46,7 +46,7 @@ RECIPE_OPTS = {"theme": "--theme", "remaster": "--remaster", "unlocks": "--unloc
                "songcap": "--songcap", "allow_streamed_previews": "--allow-streamed-previews",
                "loading_name": "--loading-name", "memcard": "--memcard", "marvelous": "--marvelous",
                "courses": "--courses", "menu_music": "--menu-music", "announcer": "--announcer",
-               "title_strips": "--title-strips"}
+               "title_strips": "--title-strips", "banners": "--banners"}
 
 # The SuperDisc DVD's mixes: id -> (menu title, onboard image, card image, CD folders, root files)
 _DCT_ROOT = tuple([f"D{n:04d}.DAT" for n in range(32)] + [f"DATA{n:02d}JC.BIN" for n in range(33)])

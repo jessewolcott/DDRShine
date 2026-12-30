@@ -354,6 +354,52 @@ def _title_strips(args, P, ws, files, add_files, report):
           + (f"; {len(unused)} PNGs match no song in this build" if unused else ""))
 
 
+def _banners(args, P, ws, files, add_files, report):
+    """--banners DIR|generated: every song in the build with DIR/banner/<code>.png gets that banner
+    (256x80, _th.tim) and DIR/banner_small/<code>.png (128x40, _ta.tim; else the banner scaled).
+    'generated' is Source/wheelart/generated/banners, written by tools/banners.py."""
+    import remaster
+    d = args.banners
+    if d == "generated":
+        d = os.path.join(SOURCE, "wheelart", "generated", "banners")
+    if P.id != "extreme":
+        raise SystemExit(f"--banners: only EXTREME's banners (TIM) are supported, not {P.name}")
+    if not os.path.isdir(os.path.join(d, "banner")):
+        raise SystemExit(f"--banners: no folder {os.path.join(d, 'banner')}")
+    big = {os.path.splitext(f)[0] for f in os.listdir(os.path.join(d, "banner")) if f.lower().endswith(".png")}
+    stock = {}
+    for h, f in files.items():
+        parts = (f.get("path") or f.get("name") or "").split("/")
+        if len(parts) == 4 and parts[:2] == ["data", "mdb"] and parts[3] in (parts[2] + "_th.tim", parts[2] + "_ta.tim"):
+            stock[parts[3]] = h
+    added = {n.split("/")[3]: n for n in add_files if n.startswith("data/mdb/") and n.endswith(("_th.tim", "_ta.tim"))}
+    done = set()
+    for fname in sorted(set(stock) | set(added)):
+        code, suf = fname[:-7], fname[-7:]
+        if code not in big:
+            continue
+        src = os.path.join(d, "banner", code + ".png")
+        size = (256, 80)
+        if suf == "_ta.tim":
+            size = (128, 40)
+            small = os.path.join(d, "banner_small", code + ".png")
+            src = small if os.path.isfile(small) else src
+        if fname in added:
+            name = added[fname]
+            data, flags, dev = add_files[name]
+            add_files[name] = (remaster.art_tim(src, data, size, 256, False), flags, dev)
+        else:
+            f = files[stock[fname]]
+            name = f.get("path") or f["name"]
+            if f["stored"] is not None:
+                raise SystemExit(f"{name}: changed in the workspace, theme or remaster and by --banners; keep one")
+            template = open(os.path.join(ws, "files", name), "rb").read()
+            f["stored"] = _store(remaster.art_tim(src, template, size, 256, False), f["flags"])
+            report["changed"].append(name)
+        done.add(code)
+    print(f"banners: {len(done)} songs from {d}")
+
+
 def _store(data: bytes, flags: int) -> bytes:
     if flags & 0xFF == 1:
         data = compress(data)
@@ -526,6 +572,8 @@ def cmd_build(args):
             report["changed"].append(cname)
     if getattr(args, "title_strips", None):           # Claude Design strips etc. (docs/builder.md)
         _title_strips(args, P, ws, files, p.add_files, report)
+    if getattr(args, "banners", None):                # tools/banners.py (docs/builder.md)
+        _banners(args, P, ws, files, p.add_files, report)
     for name, (data, flags, dev) in p.add_files.items():
         h = khash(name)
         if h in files:
@@ -1020,8 +1068,17 @@ def cmd_test(args):
         if disc_meta.get("menu_style", "text") == "graphical":
             env["DDRS_CONFIRM"] = "1"
     env.update(DDRS_STOP="900", DDRS_MIX_PRESSES=str(presses))
-    subprocess.run(common + ["-snapname", "inst_%i", "-autoboot_script", os.path.join(lua, "install.lua")],
+    import footage   # DDRS_RECORD=install,play records those passes (tools/footage.py)
+    inst = os.path.join(lua, "install.lua")
+    if footage.wants("install"):
+        inst = footage.record_env(env, inst, snaps, "install")
+    subprocess.run(common + (footage.MAME_ARGS if footage.wants("install") else [])
+                   + ["-snapname", "inst_%i", "-autoboot_script", inst],
                    cwd=MAME_DIR, env=env, check=True, capture_output=True, timeout=MAME_TIMEOUT)
+    if footage.wants("install"):
+        footage.encode(snaps, "install", os.path.join(out, "footage"))
+    for k in ("DDRS_RECORD_SCRIPT", "DDRS_RECORD_NAME", "DDRS_RECORD_LOG"):
+        env.pop(k, None)
     print("power cycling (DIP 4 on, test held)...")
     env.update(DDRS_TEST_HOLD="8", DDRS_STOP=str(args.seconds), DDRS_SHOT_EVERY=os.environ.get("DDRS_SHOT_EVERY", "15"))
     script = os.path.abspath(args.script) if args.script else os.path.join(lua, "play.lua")
@@ -1042,11 +1099,16 @@ def cmd_test(args):
         script = os.path.join(lua, "navigate.lua") if not args.script else script
         for k, v in P.nav.items():
             env.setdefault(k, v)
+    if footage.wants("play"):
+        script = footage.record_env(env, script, snaps, "play")
+        extra += footage.MAME_ARGS
     r = subprocess.run(common + extra + ["-snapname", "play_%i", "-autoboot_script", script],
                        cwd=MAME_DIR, env=env, check=True, capture_output=True, timeout=MAME_TIMEOUT, text=True)
     open(os.path.join(out, "mame_play.log"), "w").write(r.stdout + r.stderr)
+    if footage.wants("play"):
+        print("footage:", footage.encode(snaps, "play", os.path.join(out, "footage")))
     from PIL import Image
-    shots = sorted(f for f in os.listdir(snaps) if f.startswith("play_"))
+    shots = sorted(f for f in os.listdir(snaps) if f.startswith("play_") and f.endswith(".png"))
     ims = [Image.open(os.path.join(snaps, f)).convert("RGB") for f in shots]
     w, h = ims[0].size
     cols = 4
@@ -1153,6 +1215,9 @@ def main():
     b.add_argument("--title-strips", metavar="DIR|theme",
                    help="title strips (192x32 PNG per song code, any colours; reduced to 16) for every song "
                         "that has one, stock or imported. 'theme': Source/wheelart/generated/<--theme>/title_strip")
+    b.add_argument("--banners", metavar="DIR|generated",
+                   help="song banners (DIR/banner/<code>.png 256x80, DIR/banner_small/<code>.png 128x40) for every "
+                        "song that has one. 'generated': Source/wheelart/generated/banners (tools/banners.py)")
     b.add_argument("--menu-music", metavar="MIX",
                    help="menu music (title, Select Music, results, name entry, ...) from another mix: extreme, max2, "
                         "max, 5th, 4thplus, or 'theme' for the --theme mix's; MIX:sele,staf,... swaps only those tracks. Fits the I/O board's preload cache; "
