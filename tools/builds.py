@@ -248,12 +248,48 @@ def _reseal(onboard: bytearray, card: bytes, seal: dict):
     assert not checksum.verify(onboard, card, bytes(onboard[off:off + size]))
 
 
+# a Fix repo disc's game ids (its .json "games"[].game) -> SuperDisc mix ids, for the menu's info
+# and title-screen banner, and for a nicer folder name when the disc's own one is taken
+FIX_GAMES = {"5th": "5th", "k2": "3rdkorea", "plus": "3rdplus", "usa": "3rdkorea"}
+
+
+def parse_disc_item(key):
+    """'PATH.iso' or 'PATH.iso#N' -> (absolute iso path, N): game N (from 0) of a disc built by a
+    Fix repo's makedisc (k573tools discbuild), whose .json sits next to the iso."""
+    path, _, n = key.rpartition("#") if "#" in key else (key, "", "0")
+    path = os.path.abspath(path)
+    if not os.path.exists(path) or not os.path.exists(os.path.splitext(path)[0] + ".json"):
+        raise SystemExit(f"disc: no iso with a .json report at {path}")
+    return path, int(n)
+
+
+def _disc_game(key):
+    path, n = parse_disc_item(key)
+    meta = json.load(open(os.path.splitext(path)[0] + ".json"))
+    if not 0 <= n < len(meta["menu"]):
+        raise SystemExit(f"disc: {path} has {len(meta['menu'])} games, not a #{n}")
+    return path, meta["menu"][n], meta["games"][n]
+
+
+def _claimed_folders(items):
+    """The CD folders the stock and build items of a disc use (a disc item yields to them)."""
+    out = {"IN"}
+    for item in items:
+        kind, _, key = item.partition(":")
+        if kind == "stock" and key in STOCK:
+            out.update(STOCK[key][3])
+    return out
+
+
 def plan(items):
-    """items: ["build:NAME" | "stock:ID", ...] in menu order -> the disc plan (no writing)."""
+    """items: ["build:NAME" | "stock:ID" | "disc:PATH.iso#N", ...] in menu order -> the disc plan
+    (no writing). disc: takes game N of a Fix repo's installer disc (its images and CD folders);
+    a folder another item uses is renamed in that game's program, and checksum.dat resealed."""
     import mixprofile
     if not items:
         raise SystemExit("disc: give at least one build or stock mix")
     menu, files, notes = [], {}, []
+    claimed = _claimed_folders(items)
     dvd = isowrite.tree(DVD)
     for f in COMMON:
         files[f] = ("iso", DVD) + dvd[f]
@@ -308,8 +344,52 @@ def plan(items):
             menu.append((title, "/cdrom/IN/" + g, "/cdrom/IN/" + c))
             notes.append(f"{title}: saved build {key} ({P.name}), folders " +
                          ", ".join(f"{a}->{b}" for a, b in mapping.items()))
+        elif kind == "disc":
+            import cdpaths
+            from iso9660 import Iso
+            path, m, g = _disc_game(key)
+            tree = isowrite.tree(path)
+            img_g, img_c = m["onboard"].replace("/cdrom/", ""), (m["card"] or "").replace("/cdrom/", "") or None
+            for img in (img_g, img_c):
+                if img and img in files:
+                    raise SystemExit(f"disc: {img} of {path} is already on the disc (from an earlier item)")
+            iso = Iso(path)
+            try:
+                G = bytearray(iso.read_file(img_g))
+            finally:
+                iso.close()
+            renames = []
+            for top in g["folders"]:
+                new = top
+                taken = lambda f: f in claimed or any(p.startswith(f + "/") for p in files)
+                if taken(top):
+                    nice = STOCK.get(FIX_GAMES.get(g.get("game"), ""), (None,) * 4)[3]
+                    cands = [f for f in nice if len(f) == len(top)] + [f"R{i:02d}" for i in range(1, 100)]
+                    new = next(f for f in cands if not taken(f))
+                    if cdpaths.rename_folder(G, top, new) == 0:
+                        raise SystemExit(f"disc: no '/{top}/' in {path}'s {img_g}")
+                    renames.append(f"{top}->{new}")
+                claimed.add(new)
+                for p, (lba, size) in tree.items():
+                    if p.startswith(top + "/"):
+                        files[new + p[len(top):]] = ("iso", path, lba, size)
+            if renames and cdpaths.has_checksum(G) and not cdpaths.onboard_sealed(G):
+                cdpaths.reseal_onboard(G)
+            missing = sorted(p for p in cdpaths.literal_paths(bytes(G))
+                             if p.split("/")[0] in claimed and p not in files and p.split("/")[0] != "IN")
+            mine = {f for f in (r.split("->")[-1] for r in renames)} | {t for t in g["folders"]}
+            missing = [p for p in missing if p.split("/")[0] in mine]
+            if missing:
+                raise SystemExit(f"disc: {path} game {m['title']} reads files not on the disc: {missing[:8]}")
+            files[img_g] = ("bytes", bytes(G))
+            if img_c:
+                files[img_c] = ("iso", path) + tuple(tree[img_c])
+            title = m["title"]
+            menu.append((title, "/cdrom/" + img_g, "/cdrom/" + img_c if img_c else None))
+            notes.append(f"{title}: from {os.path.basename(path)}, folders " +
+                         ", ".join(renames or g["folders"]) + (" (checksum resealed)" if renames else ""))
         else:
-            raise SystemExit(f"disc: entries are build:NAME or stock:ID, not {item!r}")
+            raise SystemExit(f"disc: entries are build:NAME, stock:ID or disc:PATH.iso#N, not {item!r}")
         if menu[-1][0] in used_titles:
             raise SystemExit(f"disc: two menu entries are titled {menu[-1][0]!r}; retitle one")
         used_titles.add(menu[-1][0])
@@ -362,6 +442,22 @@ def menu_entries(items, menu):
                 reader = superdisc.Mix(key) if key in superdisc.MIXES else None
                 info = [("from", "SuperDisc"), ("game", superdisc.MIXES.get(key, {}).get("name", title)),
                         ("theme", version_name(key))]
+            elif kind == "disc":
+                from iso9660 import Iso
+                path, m, g = _disc_game(key)
+                mix = FIX_GAMES.get(g.get("game"))
+                info = [("from", os.path.splitext(os.path.basename(path))[0]),
+                        ("theme", version_name(mix) if mix else str(g.get("game", "")).upper())]
+                if mix in superdisc.MIXES:
+                    iso = Iso(path)
+                    try:
+                        reader = superdisc.Mix.__new__(superdisc.Mix)
+                        reader.id, reader.info = mix, superdisc.MIXES[mix]
+                        reader.onboard = iso.read_file(m["onboard"].replace("/cdrom/", ""))
+                        reader.card = iso.read_file(m["card"].replace("/cdrom/", "")) if m["card"] else b""
+                        reader.fs = superdisc.ddrfs.FlashFS(reader.onboard, reader.card)
+                    finally:
+                        iso.close()
             else:
                 r = load(key)
                 bdir = _path(key)

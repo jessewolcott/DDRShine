@@ -971,6 +971,7 @@ def cmd_disc(args):
         items = args.order
     else:
         items += [f"stock:{s}" for s in (args.stock or [])]
+        items += [f"disc:{d}" for d in (args.disc or [])]
     last = [0]
 
     def progress(done, total):
@@ -1221,9 +1222,11 @@ def main():
         ["3rdkorea", "3rdplus", "4thplus", "5th", "max", "max2", "extreme0", "extreme", "euromix1", "euromix2",
          "dr", "dct", "solo2000"]) + " (repeatable; after the builds)")
     dc.add_argument("--order", nargs="+", metavar="ITEM",
-                    help="the whole menu in order instead: build:NAME and stock:ID items")
+                    help="the whole menu in order instead: build:NAME, stock:ID and disc:PATH.iso#N items")
     dc.add_argument("--no-chd", action="store_true")
     dc.add_argument("--text-menu", action="store_true", help="the installer's plain text menu instead of the graphical one")
+    dc.add_argument("--disc", action="append", help="a game from a Fix repo's installer disc: PATH.iso or "
+                                                   "PATH.iso#N (game N from 0; repeatable; after the stock mixes)")
     dc.add_argument("--video", help="the graphical menu's background: a video file (ffmpeg) or a folder of PNGs, "
                                     "'chevrons' (the older generated one), or 'none'/'default' (the DDR SHINE sunburst)")
     lb = sub.add_parser("library", help="list / add / remove / keep (undo a stock removal) / refresh / restore / select songs")
