@@ -410,6 +410,49 @@ def _store(data: bytes, flags: int) -> bytes:
     return data
 
 
+def _custom_folders(args, ws, p, files, themed, prog, report):
+    """build --folders FILE: every song's Select Music folder (record +0x1a) and the custom folders'
+    labels in gpct/select/msla2_16. Returns the tools/folders.py plan; the program patch
+    (tools/patch/folderwheel.py) is applied with the other EXTREME patches."""
+    if P.id != "extreme":
+        raise SystemExit(f"--folders patches EXTREME's Select Music; not available for {P.name}")
+    import library
+    import folders
+    import folderwheel
+    import theme
+    from ddrfs import khash
+    try:
+        spec = folders.load(args.folders)
+        if p.mdb is not None:
+            m = library.mdbmod.parse(p.mdb)
+        else:                                       # stock song list: rank it as library.plan would
+            import wheelsort
+            m = library.stock_mdb(ws)
+            wheelsort.set_ranks(m)
+        added = {a["code"]: a for a in library.load(ws)["add"]}
+        plan = folders.plan(list(m.songs()), added, folderwheel.stock_entries(prog), spec)
+    except (folders.FolderError, OSError, ValueError) as e:
+        raise SystemExit(f"--folders: {e}")
+    folders.set_records(m, plan)
+    p.mdb = m.build()
+    tx = next(t for t in theme.textures(ws) if t["name"] == folders.LABEL_TEX)
+    path = tx["entry"]["path"]
+    f = files[int(tx["entry"]["hash"], 16)]
+    if f["stored"] is not None and path not in themed:
+        raise SystemExit(f"--folders draws {folders.LABEL_TEX} ({path}); undo the workspace edit")
+    base = themed.get(path) or open(os.path.join(ws, "files", path), "rb").read()
+    if plan.labels:
+        new = folders.draw_labels(base, plan.labels)
+        f["stored"] = _store(new, f["flags"])
+        if path not in report["changed"]:
+            report["changed"].append(path)
+        folders.label_png(new, os.path.join(args.out, "folder-labels.png"))
+    for line in plan.report:
+        print(line)
+    report["folders"] = [{"name": n, "kind": k, "songs": c} for n, k, c in plan.folders]
+    return plan
+
+
 def _sound_mix(args, opt):
     """--menu-music / --announcer value with 'theme' resolved to the --theme mix (None: the engine's own)."""
     val = getattr(args, opt, None)
@@ -442,6 +485,7 @@ def cmd_build(args):
     if not P.clarity:
         for opt, val in (("--songcap", args.songcap is not None and P.id != "max2"),
                          ("--unlocks stock", args.unlocks == "stock"), ("--speed-menu", args.speed_menu),
+                         ("--speeds", getattr(args, "speeds", None) is not None),
                          ("--filetable", args.filetable),
                          ("--loading-name", getattr(args, "loading_name", None) is not None)):
             if val:
@@ -531,6 +575,9 @@ def cmd_build(args):
     p = library.plan(ws, base_fs.read("data/mp3/mp3_tab.bin"))
     if p.problems:
         raise SystemExit("library problems:\n  " + "\n  ".join(p.problems))
+    fold = None
+    if getattr(args, "folders", None):   # custom Select Music folders (tools/folders.py, docs/builder.md)
+        fold = _custom_folders(args, ws, p, files, themed, imgs[0], report)
     # Older mixes' own movie clips for their imported songs (tools/mixes/mixmovies.py, docs/movies.md):
     # original clip names back in the charts, the files into MOV/, the names into the program
     mixmov = None
@@ -608,6 +655,9 @@ def cmd_build(args):
         raise SystemExit(f"{len(files)} flash files; {P.name}'s file table holds 2047 "
                          "(the file-table patch exists only for EXTREME)")
     limit = filetable.MAX_FILES if big_table else 0x7FF
+    if P.id == "max2":   # MAX2's loader reads 1,024 entries; --songcap (max2_idcap) raises it to 2,048
+        import max2_idcap
+        limit = max2_idcap.FTAB_MAX if args.songcap is not None else max2_idcap.FTAB_OLD_MAX
     if len(files) > limit:
         raise SystemExit(f"{len(files)} flash files; the file table holds {limit}"
                          + (" even with the file-table patch (docs/file-table.md)" if big_table else ""))
@@ -730,13 +780,23 @@ def cmd_build(args):
         import speed
         speed.apply(imgs[0])
         report["changed"].append("program: Select Option speed x0.25 (TRICK course's code 0; tools/patch/speed.py)")
+    if getattr(args, "speeds", None) is not None:
+        if args.speed_menu:
+            raise SystemExit("--speeds and --speed-menu both rewrite the speed row; use --speeds x0.25,... instead")
+        sys.path.insert(0, os.path.join(REPO, "tools", "patch"))
+        import speedset
+        try:
+            names = speedset.apply(imgs[0], args.speeds)
+        except ValueError as e:
+            raise SystemExit(str(e))
+        report["changed"].append(f"program: Select Option speeds {' '.join(names)} (tools/patch/speedset.py)")
     if marv_width is not None:
         mix = marvelous.apply(imgs[0], marv_width)
         report["changed"].append(f"program: MARVELOUS judgment display ({mix}; tools/patch/marvelous.py)")
     sort = args.default_sort
     if sort == "auto":
         lib0 = library.load(ws)
-        sort = "version" if P.clarity and (lib0["add"] or lib0["remove"]) else "new"
+        sort = "version" if P.clarity and (lib0["add"] or lib0["remove"] or fold) else "new"
     if sort != "new":
         if not P.clarity:
             raise SystemExit(f"--default-sort patches the EXTREME (Clarity) program; not available for {P.name}")
@@ -779,6 +839,11 @@ def cmd_build(args):
         if wheelsort.apply(imgs[0]):
             report["changed"].append("program: ABC and version sorts in title order (record +0x1a rank; "
                                      "tools/patch/wheelsort.py)")
+        if fold:
+            import folderwheel
+            folderwheel.apply(imgs[0], fold.entries)
+            report["changed"].append(f"program: {len(fold.entries)} Select Music folders from --folders "
+                                     "(tools/patch/folderwheel.py)")
         lname = args.loading_name
         if lname is None:
             lib_ln = library.load(ws)
@@ -1233,6 +1298,9 @@ def main():
                    default="auto",
                    help="the sort Select Music opens in (EXTREME). auto: version when the library adds or "
                         "removes songs, else the stock 'new songs first' (tools/patch/sortdefault.py)")
+    b.add_argument("--folders", metavar="FILE",
+                   help="EXTREME: custom Select Music folders next to the version folders, from a JSON or "
+                        "TSV list (folder name -> song codes or rules; tools/folders.py, docs/builder.md)")
     b.add_argument("--default-name", metavar="NAME",
                    help="score name given to players who enter none (1-4 characters; EXTREME, MAX, MAX2). "
                         "'stock' keeps DDR. Default: OMNI when the library differs from stock, otherwise the game's DDR")
@@ -1253,6 +1321,10 @@ def main():
                         "{\"add\": [...]}). docs/courses.md")
     b.add_argument("--speed-menu", action="store_true",
                    help="add x0.25 (the TRICK course's speed) to Select Option's speed row (tools/patch/speed.py)")
+    b.add_argument("--speeds", nargs="?", const="plus", metavar="plus|wide|LIST",
+                   help="EXTREME: Select Option speed row with up to 10 speeds, quarter steps included "
+                        "(plus = x0.5 x1 x1.25 x1.5 x1.75 x2 x2.5 x3 x8; wide = x0.25 ... x4 x6 x8; or a "
+                        "comma list; tools/patch/speedset.py)")
     b.add_argument("--library", metavar="FILE",
                    help="build from this library file instead of <workspace>/library.json (read only)")
     b.add_argument("--mix-movies", choices=["on", "off"], default="on",

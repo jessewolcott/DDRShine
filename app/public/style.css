@@ -234,3 +234,27 @@ table.matrix .apall { display: block; white-space: nowrap; margin-top: 3px; font
   background: var(--panel2); color: var(--muted); cursor: pointer; font-family: inherit; }
 table.matrix .apall:hover { border-color: var(--lime); color: var(--text); }
 table.matrix .apall.ok { background: var(--lime); color: #111; border-color: transparent; }
+
+/* all songs tab: the song pool and its wheel art */
+details.plg { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); margin-bottom: 10px; }
+details.plg > summary { cursor: pointer; padding: 10px 14px; display: flex; gap: 12px; align-items: center; }
+details.plg > summary .hint { margin: 0; flex: 1; }
+b.warn { color: var(--amber); font-weight: 600; }
+table.pool { border-collapse: collapse; width: 100%; max-width: 1200px; font-size: 13px; }
+table.pool td.tt { width: 100%; }
+table.pool td { padding: 4px 8px; border-top: 1px solid var(--line); vertical-align: middle; }
+table.pool tr:hover td { background: var(--panel2); }
+table.pool td.ban { width: 144px; } table.pool td.ban img, table.pool td.ban .noimg { width: 128px; aspect-ratio: 256/80; display: block; image-rendering: pixelated; cursor: zoom-in; }
+table.pool td.ban.miss img { outline: 2px dashed var(--amber); outline-offset: 1px; opacity: .6; }
+table.pool td.strip { width: 208px; } table.pool td.strip img, table.pool td.strip .noimg { width: 192px; height: 32px; display: block; image-rendering: pixelated; cursor: zoom-in; background: #000; }
+table.pool td.strip .noimg { aspect-ratio: auto; color: var(--amber); }
+table.pool .tt .t { font-weight: 600; } table.pool .tt .a { color: var(--muted); font-size: 12px; }
+table.pool .cps { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 2px; align-items: center; }
+table.pool .cps code { font-family: var(--mono); font-size: 11px; color: var(--muted); margin-right: 4px; }
+.chip { font-size: 10.5px; padding: 0 6px; border-radius: 8px; background: var(--panel2); border: 1px solid var(--line); color: var(--muted); cursor: help; }
+.pill { font-size: 11px; padding: 1px 8px; border-radius: 9px; background: var(--panel2); color: var(--muted); white-space: nowrap; }
+.pill.in { background: var(--lime); color: #111; } .pill.no { background: none; border: 1px dashed var(--line); }
+table.pool td.th { white-space: nowrap; } table.pool td.th i { font-style: normal; font-family: var(--mono); font-size: 10px; padding: 1px 4px; margin-right: 2px; border-radius: 4px; cursor: help; }
+table.pool td.th i.ok { background: #b8f23a33; color: var(--lime); } table.pool td.th i.no { background: #ffb02e33; color: var(--amber); }
+table.pool td.th i.na { color: var(--line); }
+table.pool td.act { white-space: nowrap; text-align: right; }

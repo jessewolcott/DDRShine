@@ -158,7 +158,8 @@ the song's audio really starts in the recording. Then it reads the judgments on 
   So an imported song is judged within about 6 ms of a stock song against the music: inside the
   Marvelous window. The bitrate doesn't matter (112 and 160 kbps measured the same).
 - **Harness latency.** Pressing exactly at the recorded audio grades the stock song C (all GREAT +
-  FAST). `synctest.py` therefore presses 50 ms later by default (`--latency-ms`).
+  FAST). `synctest.py` therefore presses 50 ms later on EXTREME (`--latency-ms`; the older engines
+  have their own, docs/mods.md "Autoplay timing").
 - **Import check.** `library add` measures where the music's beats fall against the notes. The
   imports median is −14 ms (12 of 13 songs within −26..+9 ms). It warns beyond ±45 ms: Butterfly's
   `.sm` has no `#OFFSET` and its beats land +188 ms from the notes, so it's off in StepMania too.

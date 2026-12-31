@@ -28,6 +28,8 @@ const SAVED = path.join(SOURCE, "builds");        // saved builds (tools/builds.
 const DISCS = path.join(SOURCE, "discs");         // bundled SuperDiscs: discs/<name>/<name>.iso + .chd + .json
 const STOCK_MIXES = ["3rdkorea", "3rdplus", "4thplus", "5th", "max", "max2", "extreme0", "extreme", "euromix1",
   "euromix2", "dr", "dct", "solo2000"];
+const WHEELART = path.join(SOURCE, "wheelart", "generated");   // tools/strips.py and tools/banners.py output
+const ART_THEMES = ["extreme", "max2", "max", "5th"];          // themes with title-strip generator pages
 const themeDir = () => path.join(SOURCE, "theme" + sfx());
 const SONGS_DIR = process.env.DDRSHINE_SONGS || path.resolve(REPO, "..", "TreadmillGenerator", "Source");
 const PUBLIC = path.join(APP, "public");
@@ -186,6 +188,20 @@ function jobFromRequest(b) {
         const n = b.loadingName.trim().toUpperCase().slice(0, 11);
         args.push("--loading-name", n || "stock");
       }
+      if (typeof b.titleStrips === "string" && b.titleStrips) {   // theme, or one theme's generated strips (tools/strips.py)
+        if (b.titleStrips === "theme") {
+          if (!b.theme || !ART_THEMES.includes(b.theme)) throw new Error("title strips 'follow the theme' needs a theme with strips: " + ART_THEMES.join(", "));
+          args.push("--title-strips", "theme");
+        } else if (ART_THEMES.includes(b.titleStrips)) {
+          const d = path.join(WHEELART, b.titleStrips, "title_strip");
+          if (!fs.existsSync(d)) throw new Error(`no title strips for ${b.titleStrips} yet: generate them in All songs`);
+          args.push("--title-strips", d);
+        } else throw new Error(`bad title strips ${b.titleStrips}`);
+      }
+      if (b.banners === "generated") {                            // tools/banners.py output
+        if (!fs.existsSync(path.join(WHEELART, "banners", "banner"))) throw new Error("no generated banners yet: generate them in All songs");
+        args.push("--banners", "generated");
+      }
       if (b.noChd) args.push("--no-chd");
       if (b.allowStreamedPreviews) args.push("--allow-streamed-previews");
       if (b.save) args.push("--save", safeName(b.save, "build"));
@@ -232,6 +248,24 @@ function jobFromRequest(b) {
       // read by navigate.lua through the tool's environment
       return startJob("test", `MAME ${b.song ? "play " + b.song : "boot"} on ${path.basename(out)}`, args,
         { out: path.basename(out) }, env);
+    }
+    case "art": {           // wheel art for the All songs tab: tools/strips.py / tools/banners.py
+      const names = (b.names || []).map(String);
+      if (names.length > 2000 || !names.every(n => /^[A-Za-z0-9_-]{1,40}$/.test(n))) throw new Error("bad song names");
+      if (b.what === "strips") {
+        const themes = (b.themes || []).filter(t => ART_THEMES.includes(t));
+        const args = [path.join(TOOLS, "strips.py")];
+        if (themes.length) args.push("--theme", ...themes);
+        if (names.length) args.push("--only", ...names);
+        return startJob("art", `title strips ${names.length ? names.length + " song(s)" : "every missing"}` +
+          `${themes.length ? " (" + themes.join(", ") + ")" : ""}`, args);
+      }
+      if (b.what === "banners") {
+        const args = [path.join(TOOLS, "banners.py")];
+        if (names.length) args.push("--only", ...names);
+        return startJob("art", `banners ${names.length ? names.length + " song(s)" : "every missing"}`, args);
+      }
+      throw new Error("art: strips or banners");
     }
     case "extract":
       return startJob("library", `extract ${ENGINE}`, ddr("extract", "--mix", ENGINE, "--workspace", ws()));
@@ -312,6 +346,7 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, { engine: ENGINE });
     }
     if (url.pathname === "/api/songs") return send(res, 200, await pyJson(["songs", "--workspace", ws()]));
+    if (url.pathname === "/api/pool") return send(res, 200, await pyJson(["--workspace", ws()], "songpool.py"));
     if (url.pathname === "/api/song") return send(res, 200, await pyJson(["song", safeName(q.get("code"), ""), "--workspace", ws()]));
     if (url.pathname === "/api/room") {     // room left in the next build (tools/appdata.py room)
       const args = ["room", "--workspace", ws(), "--songcap", String(Number(q.get("songcap")) || 0),

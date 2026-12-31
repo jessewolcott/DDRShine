@@ -108,6 +108,22 @@ before the first move.
 - Not run: choosing x0.5 (now index 7) or other speeds through the menu after the patch; x0.5's
   code 1 comes from the unchanged Turn-map word, so it's correct by construction.
 
+## More speeds, quarter steps included (`build --speeds`)
+
+`tools/patch/speedset.py` gives Select Option's speed row up to 10 speeds that fit the screen
+(presets `plus` = x0.5 x1 x1.25 x1.5 x1.75 x2 x2.5 x3 x8, the default; `wide` = x0.25 x0.5 x1 x1.5
+x2 x3 x4 x5 x6 x8; or a comma list that includes x1). The scroll factor is computed in only two
+places, the note drawer (`0x8004d77c`) and `FUN_80052cd8` (used by the step judge); both become a
+lookup in a 32-entry table. Codes 0-16 keep their stock factors, and the unused codes 17-21 are
+x1.25, x1.75, x0.75, x2.25 and x2.75. The menu's choice-to-code map moves into the two speed-step
+helpers for Select Music pad codes (`FUN_80097394`, `FUN_800973dc`). No pad code reaches them (actions
+-3/-4), and each keeps a body that returns the code unchanged. New speeds show no label under the
+score and no stage icon. `--speeds` can't be combined with `--speed-menu`.
+
+Verified in MAME (STAY, LIGHT): the row lists the set, and the menu writes code 17 for x1.25. Arrow
+spacing at the same song time scales 1 : 1.24 : 1.74 for x1, x1.25 and x1.75. The autoplay sync test
+judges all three the same (AAA, 99 MARVELOUS, 12 PERFECT, max combo 121).
+
 ## Courses
 
 | | EXTREME `data/course/onimode.bin` | MAX2 `data/course/onimode.ssq` |
@@ -268,6 +284,44 @@ Not done:
 * **Results screen and score:** all three engines count MARVELOUS steps as PERFECT. A MARVELOUS results row
   needs a new counter (the per-player struct has no room), a row in `rslob_25`/`orsob_25` and the
   row code: the full port in "What a Marvelous port to MAX2 would take" above.
+
+### Autoplay timing (`tools/synctest.py`)
+
+The MAME autoplay (`synctest.py`) first scored no MARVELOUS on these engines: MAX2 and 5th got only
+GREAT and PERFECT, and MAX missed nearly every step. The patch was fine (the attract demo shows
+MARVELOUS!!, and its judgments come from a separate random path). Two faults in the test caused it:
+
+* **The press latency is per engine.** synctest pressed every note 50 ms after the recorded audio,
+  calibrated on EXTREME. `synctest.py --judgments` puts a debugger breakpoint on the judge hook above
+  and logs every step's hit minus note time (1/150 s ticks, the song clock). At 50 ms the hits came
+  4.6 to 5.3 ticks (31 to 35 ms) late: MAX2 3..7 ticks (41 PERFECT, 101 GREAT), 5th 3..6, MAX 5..6.
+  MARVELOUS is -2..+2 ticks (±13 ms), so none qualified. The game clock's zero sits 45 ms after the
+  MP3's first sample on MAX2, as on EXTREME, so the extra lag is in the older engines' input path.
+  synctest now uses `LATENCY_MS`: EXTREME 50, MAX2 15, MAX 15, 5th 19 ms.
+* **MAX plays STANDARD.** MAX's Select Music opens on STANDARD (the `difficult` chart). synctest
+  pressed the basic chart's 59 steps against STANDARD's 217, so it missed nearly every step and the stage
+  failed after 15 s. With a failed stage the audio never played long enough to be found, so the
+  residual was `None`. synctest's default chart is now per engine (`DEFAULT_CHART`: MAX
+  `single/difficult`). A song that isn't on the wheel stops the test with a message; MAX's CANDY
+  and 5th's ABSOLUTE aren't on the stock wheels.
+
+The presses land on 60 Hz frames (2.5 ticks apart) and the game rounds note and hit ticks, so the
+hits spread over about 4 ticks. A centred latency fits that spread inside MARVELOUS's 5 ticks, and
+the runs are deterministic (same highlight frame, same audio start, residual 0).
+
+Observed in MAME (`--marvelous` builds of the stock workspaces, judgments from the breakpoint,
+MARVELOUS!! on screen; `Source/agents/verify-misc/b-<mix>/judgments.txt`, `synctest_<song>.json`):
+
+| Engine | Song, chart | Latency | Hit − note (ticks) | Judgments |
+|---|---|---|---|---|
+| MAX2 | ABSOLUTE, single/basic (142 steps) | 50 ms | 3..7 | 0 MARVELOUS, 41 PERFECT, 101 GREAT |
+| MAX2 | same | 15 ms | -2..+1 | 142 MARVELOUS |
+| MAX | BYE BYE BABY BALLOON, basic chart pressed, STANDARD played | 50 ms | 5, 6 | 2 GREAT, the rest missed; FAILED |
+| MAX | same, single/difficult (217 steps) | 15 ms | -2..+1 | 217 MARVELOUS |
+| 5th | BABY BABY GIMME YOUR LOVE, single/basic (62 steps) | 50 ms | 3..6 | 0 MARVELOUS, 28 PERFECT, 34 GREAT |
+| 5th | same | 19 ms | -1..+1 | 62 MARVELOUS |
+
+4thMIX PLUS isn't measured; it keeps 50 ms.
 
 ## Select Music sorts (`build --default-sort`)
 

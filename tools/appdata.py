@@ -144,7 +144,7 @@ def room(ws, songcap=0, art_cd="auto", library_file=""):
     stock_cap = mdbmod.MAX_SONG_ID
     cap = songcap or stock_cap
     left = mix_import.limits(ws, lib, cap)
-    files_total = min(mix_import.FILE_LIMIT, mix_import.FILE_TABLE_MAX - 1)
+    files_total = min(mix_import.FILE_LIMIT, mix_import.table_files())
     out = {
         "art_cd": mix_import.ART_CD, "songcap": cap, "stock_cap": stock_cap,
         "max_songcap": mix_import.MAX_SONGS if mixprofile.CURRENT.id == "extreme" else stock_cap,

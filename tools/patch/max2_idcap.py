@@ -12,7 +12,13 @@ table and two course checks treat id >= 0x78 as "course-only". This patch, for N
   * moves the song-select object (0x2604 bytes at 0x80110aa0) to W = 0x802d0000 and gives its
     per-id arrays NID-sized room past its old end (only immediate offsets change),
   * moves the song list's count from +0x1f0 to past NID + 1 pointers,
-  * raises the mp3 table's copy limit from 320 to MP3_CAP entries.
+  * raises the mp3 table's copy limit from 320 to MP3_CAP entries,
+  * moves the RAM copy of the flash file table (16 KB at 0x801393d0, 1,024 entries) to FTAB
+    and reads 2,048 entries. Each added song adds 5 flash files to the stock 829, so the stock
+    table is full at 155 songs; past that the files whose hashes sort last (Select Music's
+    gpct/select/mslta_25.cmt among them) are not found, the loader reads garbage with "encrypted"
+    flags and overwrites RAM from 0x801213d0 up, and the game crashes into the BIOS on the
+    "Go for it!" screen.
 
 The library renumbers the Nonstop/Oni-only records to ids NID..NID+18 (still >= NID, so they
 stay out of the wheel and keep their course-only meaning); NID + 19 <= 199 (ROULETTE) is why
@@ -62,6 +68,12 @@ MP3 = 0x802D8800              # mp3 table (stock 0x801b76f8, 320 entries)
 MP3_OLD, MP3_OLD_CAP, MP3_CAP = 0x801B76F8, 0x140, 640
 IDTAB_OLD = 0x801AA758
 SL_OLD_SIZE, SL_OLD_COUNT = 0x1F4, 0x1F0
+# flash file table (FUN_8002ab3c loads 8 sectors from onboard sector 0x1fc8 and counts up to 0x400
+# entries; FUN_8002a660 binary-searches it). 2,048 entries end at onboard 0xFEC000, below the
+# checksum spare bytes (0xFEF000) and the boot loader's own table (0xFF0000).
+FTAB = 0x802E0000             # 0x8000 bytes (stock 0x801393d0, 0x4000)
+FTAB_OLD = 0x801393D0
+FTAB_OLD_MAX, FTAB_MAX = 0x400, 0x800   # entries the loader reads and counts (the build's limits)
 
 # arrays inside the song-select object: stock offset, bytes per element
 ARRAYS = {"l16": (0x16, 2), "l106": (0x106, 2), "f49e": (0x49E, 2), "b810": (0x810, 1),
@@ -115,7 +127,8 @@ class Layout:
         problems = []
         if self.w_size > 0x7FF8 or W + self.w_size > IDTAB:
             problems.append(f"song-select object ends at W+{self.w_size:#x}")
-        if IDTAB + 4 * 0x100 > STATUS or STATUS + 0x100 > MP3 or MP3 + 24 * MP3_CAP > FREE[1]:
+        if IDTAB + 4 * 0x100 > STATUS or STATUS + 0x100 > MP3 or MP3 + 24 * MP3_CAP > FTAB \
+                or FTAB + 16 * FTAB_MAX > FREE[1]:
             problems.append("tables overflow their slots")
         if problems:
             raise ValueError(f"NID {nid} does not fit: " + "; ".join(problems))
@@ -137,6 +150,7 @@ class Layout:
                 ("id -> record table", f"{IDTAB:#010x} ({4 * self.nid} bytes)"),
                 ("status bytes", f"{STATUS:#010x} (256 bytes)"),
                 ("mp3 table", f"{MP3:#010x} ({MP3_CAP} entries)"),
+                ("flash file table", f"{FTAB:#010x} ({FTAB_MAX} entries; stock {FTAB_OLD:#010x}, {FTAB_OLD_MAX})"),
                 ("song-select object W", f"{W:#010x}..{W + self.w_size:#010x}"),
                 ("song list count", f"+{self.sl_count:#x} (stock +0x1f0)")]
         for name, (o, s) in ARRAYS.items():
@@ -199,6 +213,20 @@ def _rule(rule, w, L, a):
     if rule == "mp3_cap":
         assert op == OP_SLTI and imm == MP3_OLD_CAP
         return _imm(w, MP3_CAP)
+    if rule in ("ft_hi", "ft_lo"):                # flash file table base, FTAB & 0xffff == 0
+        ohi, olo = _hi_lo(FTAB_OLD)
+        nhi, nlo = _hi_lo(FTAB)
+        if rule == "ft_hi":
+            assert op == OP_LUI and imm & 0xFFFF == ohi, rule
+            return _imm(w, nhi)
+        assert (op == OP_ADDIU or op in MEM_OPS) and imm == olo, rule
+        return _imm(w, nlo)
+    if rule == "ft_secs":                        # addiu a1, zero, 8: sectors read (128 entries each)
+        assert op == OP_ADDIU and imm == FTAB_OLD_MAX * 16 // 0x800
+        return _imm(w, FTAB_MAX * 16 // 0x800)
+    if rule == "ft_max":                         # sltiu v0, a1, 0x400: entries counted
+        assert op == OP_SLTIU and imm == FTAB_OLD_MAX
+        return _imm(w, FTAB_MAX)
     raise KeyError(rule)
 
 
@@ -451,6 +479,15 @@ SITES = [
     (0x800A78D8, 0x244276F8, 'mp3_lo'    ),  # addiu $v0, $v0, 0x76f8
     (0x800A791C, 0x244276FD, 'mp3_lo'    ),  # addiu $v0, $v0, 0x76fd
     (0x800A64C0, 0x2A420140, 'mp3_cap'   ),  # slti $v0, $s2, 0x140
+    # flash file table: every static reference to 0x801393d0..0x8013d3d0 (lui/addiu pairs and data
+    # words, whole-program scan) plus the loader's sector count and entry limit
+    (0x8002A6D4, 0x3C0E8014, 'ft_hi'     ),  # lui $t6, 0x8014  [FUN_8002a660 lookup]
+    (0x8002A6EC, 0x25CA93D0, 'ft_lo'     ),  # addiu $t2, $t6, -0x6c30
+    (0x8002AB50, 0x3C108014, 'ft_hi'     ),  # lui $s0, 0x8014  [FUN_8002ab3c loader]
+    (0x8002AB58, 0x261293D0, 'ft_lo'     ),  # addiu $s2, $s0, -0x6c30
+    (0x8002AB78, 0x8E0393D0, 'ft_lo'     ),  # lw $v1, -0x6c30($s0)
+    (0x8002AB5C, 0x24050008, 'ft_secs'   ),  # addiu $a1, $zero, 8
+    (0x8002ABA4, 0x2CA20400, 'ft_max'    ),  # sltiu $v0, $a1, 0x400
 ]
 
 

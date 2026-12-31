@@ -115,6 +115,10 @@ when it appears, so one press of **1P START** boots the installed mix with no in
 new install, hold TEST while pressing START on it, in place of step 4's held boot (the game
 checks TEST as it starts; untested on a cabinet).
 
+To check what's in the flash, pick **VERIFY INSTALLED** (just above TEST MODE): it reads the
+onboard flash and the PC card and shows MATCH with the mix's name, MISMATCH with the bad blocks
+and chips, or EMPTY. It writes nothing.
+
 To switch mixes, install another entry from the same disc (with DIP 4 OFF). The disc is the
 library; the flash holds one installed mix at a time.
 

@@ -69,6 +69,8 @@ CASES = [
     case("theme-max+max2", "max", "MAX engine, MAX2 theme", build=["--theme", "max2"], song="fire"),
     case("theme-4thplus+extreme", "4thplus", "4thMIX PLUS engine, EXTREME theme", build=["--theme", "extreme"],
          song="afro"),
+    case("theme-5th+max2", "5th", "5thMIX engine, MAX2 theme", build=["--theme", "max2"], song="bril"),
+    case("theme-4thplus+max2", "4thplus", "4thMIX PLUS engine, MAX2 theme", build=["--theme", "max2"], song="afro"),
     # ---- song lists
     case("omni-extreme", "extreme", "EXTREME omnimix: stock + every exported song, songcap 505",
          lib=[["add-mix", EXPORTS, "--art-cd", "auto"]], build=["--songcap", "505", "--open-on", "zipa",
@@ -76,8 +78,8 @@ CASES = [
          song="zipa", env=BIG, seconds=700),
     case("omni-max2", "max2", "MAX2 omnimix: filled to the 179-song cap",
          lib=[["add-mix", EXPORTS, "--max-songs", "179"]], build=["--songcap", "179"], song="abso", seconds=600),
-    # MAX2 hangs on the way into Select Music with 160 songs; 155 works (docs/testing.md)
-    case("omni-max2-155", "max2", "MAX2 omnimix: 155 songs (the most verified)",
+    # MAX2 hung on the way into Select Music past 155 songs (flash file table, fixed in max2_idcap; docs/testing.md)
+    case("omni-max2-155", "max2", "MAX2 omnimix: 155 songs",
          lib=[["add-mix", EXPORTS, "--max-songs", "179"], ["trim", "39"]], build=["--songcap", "179"], song="abso",
          seconds=600),
     case("omni-max", "max", "MAX filled to 119 songs",

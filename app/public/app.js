@@ -36,6 +36,7 @@ $$("nav button").forEach(b => b.onclick = () => {
   $$("nav button").forEach(x => x.classList.toggle("active", x === b));
   $$(".tab").forEach(t => t.classList.toggle("active", t.id === "tab-" + b.dataset.tab));
   if (b.dataset.tab === "theme") loadTheme();
+  if (b.dataset.tab === "pool") loadPool();
   if (b.dataset.tab === "build" || b.dataset.tab === "play") loadBuilds();
   if (b.dataset.tab === "build") { loadRoom(); loadPackOptions(); }
   if (b.dataset.tab === "voice") loadVoice();
@@ -72,7 +73,8 @@ $("#b-courses").onchange = (e) => { $("#b-courses-file-l").hidden = e.target.val
 // which engines each option patches (tools/ddrshine.py build --help)
 const ENGINE_OPTS = { "#b-speed": ["extreme"], "#b-loadname": ["extreme"], "#b-sort": ["extreme"],
   "#b-defname": ["extreme", "max2"], "#b-artcd": ["extreme"], "#b-courses": ["extreme"], "#b-courses-file": ["extreme"],
-  "#b-marvelous": ["max2", "5th"], "#b-filetable": ["extreme"], "#b-openon": ["extreme"] };
+  "#b-marvelous": ["max2", "5th"], "#b-filetable": ["extreme"], "#b-openon": ["extreme"],
+  "#b-strips": ["extreme"], "#b-banners": ["extreme"] };
 const on = (id) => !$(id).disabled;
 function visible() {
   const q = S.q.toLowerCase();
@@ -316,6 +318,7 @@ $("#btn-build").onclick = () => runJob({ kind: "build", name: $("#b-name").value
   memcard: $("#b-memcard").value, artCd: on("#b-artcd") ? $("#b-artcd").value : undefined,
   courses: !on("#b-courses") ? undefined : $("#b-courses").value === "file" ? $("#b-courses-file").value.trim() : $("#b-courses").value,
   menuMusic: $("#b-menumusic").value,
+  titleStrips: on("#b-strips") ? $("#b-strips").value : "", banners: on("#b-banners") ? $("#b-banners").value : "",
   announcer: $("#b-announcer").value,
   marvelous: on("#b-marvelous") && $("#b-marvelous").checked, filetable: on("#b-filetable") && $("#b-filetable").checked,
   library: $("#b-library").value.trim(), remaster: $("#b-remaster").value.trim(),
@@ -479,9 +482,141 @@ es.onmessage = (ev) => {
       if (["build", "saved"].includes(m.job.kind)) loadSaved();
       if (m.job.kind === "disc") loadDiscs();
       if (m.job.kind === "theme") { refreshStatus(); loadTheme(); }
+      if (m.job.kind === "art" || m.job.kind === "library") { P.data = null; if ($("#tab-pool").classList.contains("active")) loadPool(); }
     }
   }
 };
+
+// ------------------------------------------------------------------ all songs and their wheel art (tools/songpool.py)
+const P = { data: null, filter: "have", q: "", mix: "", theme: "extreme", ticked: new Set(), loading: null };
+const THEME_NAMES = { extreme: "EXTREME", max2: "MAX2", max: "MAX", "5th": "5thMIX" };
+const mixName = (m) => m === "stock" ? `${ENGINE_NAMES[P.data?.engine] || "Engine"} stock` : m === "none" ? "Not ingested (no export)"
+  : (P.data?.mix_names[m] || NAMES[m] || m);
+const missStrips = (s) => P.data.themes.filter(t => s.strips[t]?.name && !s.strips[t].png);
+const missBanner = (s) => !!(s.banner && !s.banner.png);
+const hasExport = (s) => s.status === "stock" || s.copies.length > 0;
+async function loadPool() {
+  if (P.loading) return P.loading;
+  P.loading = (async () => {
+    if (!P.data) $("#pl-summary").textContent = "Reading the catalogue, exports and wheel art…";
+    try { P.data = await api("/api/pool"); }
+    catch (e) { $("#pl-summary").textContent = "Couldn't read the song pool: " + e.message; return; }
+    finally { P.loading = null; }
+    const d = P.data;
+    if (d.error) { $("#pl-summary").textContent = d.error; $("#pl-groups").innerHTML = ""; return; }
+    if (!d.themes.includes(P.theme)) P.theme = d.themes[0] || "";
+    $("#pl-theme").innerHTML = d.themes.map(t => `<option value="${t}" ${t === P.theme ? "selected" : ""}>${THEME_NAMES[t] || t}</option>`).join("")
+      || `<option value="">(no generator pages)</option>`;
+    const mixes = [...new Set(d.songs.flatMap(s => s.copies.map(c => c.mix)))].sort((a, b) => mixName(a).localeCompare(mixName(b)));
+    $("#pl-mix").innerHTML = `<option value="">Any</option>` + mixes.map(m => `<option value="${m}" ${m === P.mix ? "selected" : ""}>`
+      + `${esc(mixName(m))} (${d.songs.filter(s => s.copies.some(c => c.mix === m)).length})</option>`).join("");
+    const have = d.songs.filter(hasExport);
+    const nS = have.filter(s => missStrips(s).length).length, nB = have.filter(missBanner).length;
+    $("#pl-summary").innerHTML = `${have.length} songs from your discs (${d.songs.filter(s => s.in_build).length} in the
+      ${ENGINE_NAMES[d.engine] || d.engine} build) · ${d.songs.length - have.length} more in the catalogue with no export ·
+      ${nS ? `<b class="warn">${nS} missing a title strip</b>` : "every song has its title strips"} ·
+      ${nB ? `<b class="warn">${nB} missing a banner</b>` : "every non-stock song has a banner"}.
+      Build with them: Build tab, Title strips / Banners.`;
+    renderPool();
+  })();
+  return P.loading;
+}
+function poolVisible() {
+  const q = P.q.toLowerCase();
+  return P.data.songs.filter(s => {
+    if (P.filter === "none" ? hasExport(s) : !hasExport(s)) return false;
+    if (P.filter === "build" && !s.in_build) return false;
+    if (P.filter === "out" && s.in_build) return false;
+    if (P.filter === "noart" && !missStrips(s).length && !missBanner(s)) return false;
+    if (P.mix && !s.copies.some(c => c.mix === P.mix)) return false;
+    return !q || s.title.toLowerCase().includes(q) || (s.artist || "").toLowerCase().includes(q) || s.code.includes(q)
+      || (s.build_code || "").includes(q);
+  });
+}
+function poolRow(s) {
+  const st = s.strips[P.theme], ms = missStrips(s), mb = missBanner(s);
+  // generated, else a copy's own, else the workspace's (stock songs with no export)
+  const ban = s.banner?.png || s.copies.find(c => c.banner)?.banner || S.songs.find(x => x.code === s.build_code)?.banner;
+  const banTitle = s.banner ? (s.banner.png ? `generated banner ${s.banner.name} (${s.banner.method})`
+    : `no generated banner yet (would use: ${s.banner.method}); showing ${ban ? "the export's own" : "nothing"}`)
+    : s.status === "stock" ? "stock song: keeps its own banner" : "no banner name (not in the catalogue's art list)";
+  const name = s.banner?.name || st?.name || s.code;
+  return `<tr class="${s.in_build ? "inb" : ""}" data-key="${esc(s.key)}">
+    <td><input type="checkbox" class="pl-tick" ${P.ticked.has(s.key) ? "checked" : ""} ${hasExport(s) ? "" : "disabled"}></td>
+    <td class="ban ${s.banner && !s.banner.png ? "miss" : ""}" title="${esc(banTitle)}">${ban ? `<img loading="lazy" src="${file(ban)}" alt="">` : `<div class="noimg">${s.status === "stock" ? "stock" : "none"}</div>`}</td>
+    <td class="tt"><div class="t">${esc(s.title)}</div><div class="a">${esc(s.artist || "")}</div>
+      <div class="cps"><code>${esc(s.build_code || name)}</code>${s.copies.map(c => `<span class="chip" title="${esc(mixName(c.mix))}: exports/${c.mix}/${c.code}">${esc(SHORT[c.mix] || c.mix)}</span>`).join("")}</div></td>
+    <td class="inb-cell">${s.in_build ? `<span class="pill in">in build</span>` : hasExport(s) ? `<span class="pill">not in build</span>` : `<span class="pill no">no export</span>`}</td>
+    <td class="strip" title="${st?.name ? `${THEME_NAMES[P.theme]} strip ${st.name}.png` : "no strip name"}">${st?.png ? `<img loading="lazy" src="${file(st.png)}" alt="">` : `<div class="noimg">${st?.name ? "missing" : "—"}</div>`}</td>
+    <td class="th">${P.data.themes.map(t => `<i class="${!s.strips[t]?.name ? "na" : s.strips[t].png ? "ok" : "no"}" title="${THEME_NAMES[t]}: ${!s.strips[t]?.name ? "no strip name" : s.strips[t].png ? "has a strip" : "missing"}">${(THEME_NAMES[t] || t).slice(0, 3)}</i>`).join("")}
+      <i class="${!s.banner ? "na" : s.banner.png ? "ok" : "no"}" title="banner: ${!s.banner ? (s.status === "stock" ? "stock keeps its own" : "none") : s.banner.png ? "generated" : "missing"}">BAN</i></td>
+    <td class="act">${hasExport(s) && (ms.length || mb) ? `${ms.length ? `<button class="ghost small pl-mk" data-what="strips">Make strip${ms.length > 1 ? "s" : ""}</button>` : ""}
+      ${mb ? `<button class="ghost small pl-mk" data-what="banners">Make banner</button>` : ""}` : ""}</td></tr>`;
+}
+function renderPool() {
+  if (!P.data || P.data.error) return;
+  const list = poolVisible(), groups = new Map();
+  for (const s of list) { if (!groups.has(s.group)) groups.set(s.group, []); groups.get(s.group).push(s); }
+  const order = [...groups.keys()].sort((a, b) => (a === "stock" ? -1 : b === "stock" ? 1 : a === "none" ? 1 : b === "none" ? -1
+    : mixName(a).localeCompare(mixName(b))));
+  $("#pl-count").textContent = `${list.length} shown`;
+  $("#pl-groups").innerHTML = order.map(g => {
+    const ss = groups.get(g), inb = ss.filter(s => s.in_build).length;
+    const art = ss.filter(s => missStrips(s).length || missBanner(s)).length;
+    return `<details class="plg" open data-group="${esc(g)}"><summary><b>${esc(mixName(g))}</b>
+      <span class="hint">${ss.length} songs · ${inb} in the build${art ? ` · <b class="warn">${art} missing art</b>` : ""}</span>
+      <button class="ghost small pl-tickall" type="button">Tick all</button></summary>
+      <table class="pool"><tbody>${ss.map(poolRow).join("")}</tbody></table></details>`;
+  }).join("") || `<p class="hint">No songs match.</p>`;
+  tickedButtons();
+}
+const songByKey = (k) => P.data.songs.find(s => s.key === k);
+function tickedButtons() {
+  const n = P.ticked.size;
+  $("#pl-sel-strips").disabled = $("#pl-sel-banners").disabled = !n;
+  $("#pl-sel-strips").textContent = `Strips for ticked${n ? ` (${n})` : ""}`;
+  $("#pl-sel-banners").textContent = `Banners for ticked${n ? ` (${n})` : ""}`;
+}
+function makeArt(what, songs, onlyMissing) {
+  if (what === "strips") {
+    const pick = songs.filter(s => onlyMissing ? missStrips(s).length : P.data.themes.some(t => s.strips[t]?.name));
+    const names = [...new Set(pick.flatMap(s => P.data.themes.map(t => s.strips[t]?.name).filter(Boolean)))];
+    const themes = onlyMissing ? [...new Set(pick.flatMap(missStrips))] : [];
+    if (!names.length) return toast("Nothing to draw: those songs have no strip names", true);
+    runJob({ kind: "art", what, names, themes });
+  } else {
+    const names = songs.filter(s => s.banner && (!onlyMissing || !s.banner.png)).map(s => s.banner.name);
+    if (!names.length) return toast("No banner to make: stock songs keep their own banner", true);
+    runJob({ kind: "art", what, names });
+  }
+}
+$("#pl-groups").addEventListener("click", (e) => {
+  const t = e.target;
+  if (t.classList.contains("pl-tickall")) {
+    e.preventDefault();
+    const rows = $$("tr[data-key]", t.closest("details")).filter(r => !$(".pl-tick", r).disabled);
+    const all = rows.every(r => P.ticked.has(r.dataset.key));
+    rows.forEach(r => { all ? P.ticked.delete(r.dataset.key) : P.ticked.add(r.dataset.key); $(".pl-tick", r).checked = !all; });
+    return tickedButtons();
+  }
+  const row = t.closest("tr[data-key]");
+  if (!row) return;
+  if (t.classList.contains("pl-tick")) { t.checked ? P.ticked.add(row.dataset.key) : P.ticked.delete(row.dataset.key); return tickedButtons(); }
+  if (t.classList.contains("pl-mk")) return makeArt(t.dataset.what, [songByKey(row.dataset.key)], true);
+  const img = t.closest("td.ban, td.strip")?.querySelector("img");
+  if (img) lightbox(img.src);
+});
+$("#pl-q").oninput = (e) => { P.q = e.target.value; renderPool(); };
+$("#pl-mix").onchange = (e) => { P.mix = e.target.value; renderPool(); };
+$("#pl-theme").onchange = (e) => { P.theme = e.target.value; renderPool(); };
+$$("#pl-filter button").forEach(b => b.onclick = () => {
+  $$("#pl-filter button").forEach(x => x.classList.toggle("on", x === b)); P.filter = b.dataset.f; renderPool();
+});
+// ticked songs: draw their art again (missing or not), so a fixed title or a better source shows up
+$("#pl-sel-strips").onclick = () => makeArt("strips", [...P.ticked].map(songByKey).filter(Boolean), false);
+$("#pl-sel-banners").onclick = () => makeArt("banners", [...P.ticked].map(songByKey).filter(Boolean), false);
+$("#pl-all-strips").onclick = () => runJob({ kind: "art", what: "strips", names: [] });
+$("#pl-all-banners").onclick = () => runJob({ kind: "art", what: "banners", names: [] });
 
 // ------------------------------------------------------------------ misc
 function lightbox(src) { const lb = $("#lightbox"); $("img", lb).src = src; lb.hidden = false; }

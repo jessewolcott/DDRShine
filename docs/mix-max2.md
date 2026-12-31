@@ -90,9 +90,9 @@ python tools/patch/max2_idcap.py check IN/7G          # stock / ('patched', NID)
 Nonstop/Oni-only records move to ids N+1..N+19, which must stay below ROULETTE's 199. The mdb
 buffer is not moved; at stock's average record size (134 B) its 27,648 bytes hold about 205
 records, which is 179 + 19 + 4 system records, so the two limits meet. `mdb.validate` still
-checks the real file size.
+checks the real file size. The 179-song omnimix below has 205 records in a 26,942-byte mdb.bin.
 
-**What the patch changes** (185 words, each asserted against its stock value; decompile
+**What the patch changes** (192 words, each asserted against its stock value; decompile
 `Source/agents/max2plus/game_7g.c`, scratch scripts in `Source/agents/max2cap/`):
 
 | What | Stock | Patched | Sites |
@@ -104,6 +104,26 @@ checks the real file size.
 | its per-id arrays | `+0x16` / `+0x106` (wheel lists, s16), `+0x49e` (s16), `+0x810` (u8), `+0x888` (12 B), `+0xe28` (48 B), `+0x2534` (u8), all 120 entries | past the old end, NID entries (the two lists NID+32: group headers 200+k and ROULETTE share them) | 62 immediates, the list copy's `−0xf0` distance and FUN_8007b254's 0xff fill (`+0x1f4`, 0x77) |
 | song list (scene 0x17, FUN_80067854) | 120 pointers at `+0x10`, count at `+0x1f0`, memset 500 | count at `+0x10+4·(NID+1)` | 8 |
 | mp3 table | `0x801b76f8`, 320 entries | `0x802d8800`, 640 entries | 19 lui + 22 addiu + the copy limit |
+| flash file table (RAM copy) | `0x801393d0`, 16 KB: FUN_8002ab3c reads 8 sectors from onboard sector `0x1fc8` and counts up to `0x400` entries | `0x802e0000`, 32 KB: 16 sectors, up to `0x800` entries | 2 lui + 3 addiu/lw (the loader and the lookup FUN_8002a660), the sector count, the entry limit |
+
+**The file table was the 155-song wall.** Each added song adds 5 flash files (`all.csq`, `_th`,
+`_ta`, `_nm`, `_bk`) to stock's 829, so 155 songs make exactly 1,024 entries, all the stock
+loader keeps. At 160 (1,049 entries) the 25 files whose hashes sort last are missing from the
+RAM copy. One of them is `data/gpct/select/mslta_25.cmt`, which Select Music loads on its way in.
+The lookup misses and returns flags `0xffffffff` with an uninitialised sector and size; the
+reader (FUN_8002a8d4) takes them as an encrypted file, decrypts flash into its staging buffer at
+`0x801213d0` and runs on through RAM. It overwrote everything up to past `0x801c7c68`, the sound
+driver's handler pointer, and the next sound tick took a data bus error at `0x800ac470`; the CPU
+then sat in the BIOS exception loop (`pc 0x9fc20190`) behind the "Go for it!" screen. Found with
+MAME: a RAM dump (high-entropy data from `0x80121400` to `0x801cac00`, the BIOS's saved
+registers), a debugger write watchpoint (writer `0x8002ea74` in the decrypt FUN_8002e980, called
+from FUN_8002a8d4) and breakpoints on the loader (the last name looked up before the crash).
+Scratch Lua: `Source/agents/max2cap/{pcprobe,wpprobe,bpprobe}.lua`.
+
+The build now refuses a MAX2 library with more than 1,024 flash files without `--songcap`, and
+more than 2,048 with it (2,048 entries end at onboard `0xFEC000`, below the checksum spare bytes
+at `0xFEF000`). 179 songs use 1,144. `max2_idcap.py check` reports builds patched before this fix (185 words) as
+`unknown`; rebuild them.
 
 Not changed on purpose: the card's save-slot loops (FUN_800338d0, FUN_8003fb34: slots < 0x78),
 the card score save's id check (FUN_800a4508: ids 1..119), coordinates (`0x80080088`,
@@ -128,6 +148,10 @@ saved to the card. The mp3 check uses 640 entries.
 
 | Build | Result | Evidence (`Source/agents/max2cap/`) |
 |---|---|---|
+| omnimix, **179 songs** (116 stock + 63 `add-mix` songs from EuroMIX 2, 5thMIX and MAX; 1,144 flash files), `--songcap 179`, 2026-12-30 | `test --song-id 179`: Select Music opens at 128.8 s, IF YOU WERE HERE (**id 179**, the last song; the wheel wraps to ABSOLUTE after it) is highlighted at 139.5 s (`snap/play_0002.png`), plays to its stage end and the Result screen, then stage 2's Select Music, and plays again | `b179/mame_play.log`, `b179/snap/` |
+| omnimix, 160 songs (the build that hung), `--songcap 179`, with the file-table fix | THE CUBE (**id 160**) highlighted at 139.5 s, played to the Result screen, stage 2 played | `b160f/mame_play.log`, `b160f/snap/` |
+| omnimix, 160 songs, before the fix | reproduced the hang: scene 0xc at 128.4 s, highlighted id stays 0xffff, from 129 s the CPU is in the BIOS exception loop | `b160/probe.txt`, `b160/ram200.bin` |
+| stock MAX2 rebuilt after the fix (no `--songcap`) | 7G differs in 3,625 bytes, 7C identical | `bstock/`, `buildstock.log` |
 | 116 stock + 12 3rdMIX Korea songs (`add-mix`, 128 songs), `--songcap 160` | Song select opens; the wheel scrolls past the old cap through ids 117..128 (`play_0013.png`). GRADIUSIC CYBER (AMD G5 MIX), **id 128**, plays and reaches the Result screen at stage 1 (`play_0011.png`), stage 2 plays it again; the attract Oni rankings show afterwards | `b-cap128/snap/`, `b-cap128/mame_play.log` |
 | stock songs only (116), `--songcap 160` | Song select opens at 128.8 s and YOZORA NO MUKO (id 116) is highlighted at 185.9 s, as in the unpatched build; it plays and the game returns to song select for stage 2 (`play_0014.png`) | `b-cap116/snap/`, `b-cap116/mame_play.log` |
 | stock MAX2 rebuilt (no `--songcap`) | 7G differs in 3,625 bytes (checksum and padding), 7C identical | `b-stock2/` |
@@ -236,8 +260,9 @@ What is not mapped yet:
 ## Known gaps
 
 - **Chart timing:** imported charts are timed at 150 ticks/s and rounded to MAX2's 75, an error
-  of up to ±6.7 ms per tempo point. Sync wasn't measured with `synctest.py` on MAX2: its
-  Beginner-based autoplay needs a chart MAX2 doesn't have.
+  of up to ±6.7 ms per tempo point. `synctest.py` on MAX2 presses `single/basic` 15 ms after
+  the audio (stock ABSOLUTE: all 142 steps MARVELOUS with `--marvelous`, docs/mods.md
+  "Autoplay timing"); imported charts aren't measured yet.
 - **Imported videos:** a song's own video needs free clip names in `7TH/`. Which MAX2 clips are
   unused (`songmovie.UNUSED_CLIPS` lists EXTREME's) hasn't been worked out.
 - **Remaster:** `remaster.py` is EXTREME-only.

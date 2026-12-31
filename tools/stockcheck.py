@@ -22,7 +22,7 @@ sys.path.insert(0, os.path.join(ROOT, "lib", "k573tools", "k573"))   # the share
 
 # engine: (onboard, card, onboard bytes a stock build changes: the checksum block)
 ENGINES = {
-    "extreme": ("8GP", "8C", 4154),
+    "extreme": ("8GP", "8C", 6491),   # checksum block plus the always-on testmenu, fastlookup and wheelsort patches
     "max2": ("7G", "7C", 3625),
     "max": ("6G", "6C", 3888),
     "5th": ("5G", "5C", 3890),

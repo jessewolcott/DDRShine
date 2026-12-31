@@ -91,7 +91,7 @@ def pick(vers):
 
 # ---------------------------------------------------------------- the methods
 def from_logo(d):
-    """The title logo, scaled to fill the banner, over the background's dimmed middle band."""
+    """The title logo, scaled up left of the version badge, over the background's dimmed middle band."""
     from PIL import Image, ImageEnhance, ImageFilter
     bg = Image.open(os.path.join(d, "bg.png")).convert("RGB")
     s = W / bg.width
@@ -108,12 +108,15 @@ def from_logo(d):
     box = lg.getchannel("A").point(lambda a: 255 if a > 24 else 0).getbbox()
     if box:
         lg = lg.crop(box)                         # the lettering, without the logo's empty margins
-    r = min((W - 12) / lg.width, (H - 8) / lg.height)
+    # the game draws the song's version badge over the top right (about x 185-255, y 0-45): the
+    # logo keeps to the left of it, as the text banners' title does (x 6..182)
+    TW, TX = 176, 6
+    r = min(TW / lg.width, (H - 8) / lg.height)
     lg = lg.resize((max(1, round(lg.width * r)), max(1, round(lg.height * r))), Image.LANCZOS)
     shadow = Image.new("RGBA", lg.size, (0, 0, 0, 0))
     shadow.putalpha(lg.getchannel("A").point(lambda a: a * 3 // 4))
     shadow = shadow.filter(ImageFilter.GaussianBlur(2))
-    x, y = (W - lg.width) // 2, (H - lg.height) // 2
+    x, y = TX + (TW - lg.width) // 2, (H - lg.height) // 2
     b.alpha_composite(shadow, (x + 1, y + 2))
     b.alpha_composite(lg, (x, y))
     return b.convert("RGB")

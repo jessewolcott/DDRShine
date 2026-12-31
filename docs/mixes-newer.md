@@ -378,7 +378,7 @@ played then. The omnimix with every exported song (444 songs) now boots and play
 - ~~**Version folders**~~: checked in MAME. Every imported song is in its mix's folder after the
   1st/2ndMIX and spin-off fixes (see "Fill order, limits and version folders"). Open: spin-offs
   share 家庭用 DDR with EXTREME's home-version songs, because there is no dedicated label. A folder of
-  their own would need a new label texture and a 21st table entry.
+  their own: `build --folders` with a `mix:dr`-style rule ([builder.md](builder.md#custom-folders---folders)).
 - **Movies:** MAX, MAX2 and EuroMIX 2 songs play their own clips on EXTREME builds (program
   patch `movienames.py`); 4th PLUS and 5th songs still get popular stock clips.
 - **MAX ratings** are estimated from the radar values (51% exact, 95% within 1 foot).

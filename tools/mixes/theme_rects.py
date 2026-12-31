@@ -86,7 +86,7 @@ _TX_X = [(0, 28 * i + 2, 120, 28 * i + 26) for i in range(5)]
 _TX_M2 = [(0, 24 * i, 120, 24 * i + 24) for i in range(5)]
 _TX_INFO = (0, 166, 120, 240)
 
-STRETCH, PAD = "stretch", "pad"
+STRETCH, PAD, FIT, KEY = "stretch", "pad", "fit", "key"
 
 # --- Select Difficulty (gpct/select/dslob_25, lang/japa/dstxt_25, the dsl??_25 cards) ------------
 # Each mix lays its difficulty atlas out its own way. Mapped by meaning: LIGHT, STANDARD, HEAVY in all
@@ -206,11 +206,10 @@ RECTS = {
 # atlas and captions are mapped sprite by sprite: DIFFSEL above.)
 _DMX_PAIRS = ("gpct/select/sslob_25", "gpct/select/sslop_16",
               "gpct/demo/scrob_25", "gpct/select/albm0_25")
-KEEP_OWN = {
-    ("5th", "extreme"): {"gpct/select/mslob_25", "gpct/select/sslob_25", "gpct/select/albm0_25",
-                         "gpct/demo/scrob_25", "gpct/dance/gmob_25"},
-    ("4thplus", "extreme"): {"gpct/select/albm0_25"},
-}
+KEEP_OWN = {}
+for _s in ("extreme", "max2", "max"):           # 5th's mslob_25, sslob_25 and gmob_25: OLDER_RECTS below
+    KEEP_OWN[("5th", _s)] = {"gpct/select/albm0_25", "gpct/demo/scrob_25"}
+    KEEP_OWN[("4thplus", _s)] = {"gpct/select/albm0_25"}
 for _e in ("extreme", "max2", "max"):
     for _s in ("extreme", "max2", "max"):
         if _e != _s:
@@ -379,7 +378,13 @@ def keep_own(engine, name, source, layout=None):
 
 
 def lookup(engine, name, source):
-    return RECTS.get((engine, name), {}).get(source, DIFFSEL.get((engine, name, source)))
+    """Sprite pairs for engine texture `name` from source's layout. "*" in a RECTS entry stands for
+    any theme from another mix (pairs that name a texture the theme lacks are skipped by compose)."""
+    per = RECTS.get((engine, name), {})
+    pairs = per.get(source, DIFFSEL.get((engine, name, source)))
+    if pairs is None and source != engine:
+        pairs = per.get("*")
+    return pairs
 
 
 def compose(base_png, src_dir, name, pairs):
@@ -391,13 +396,33 @@ def compose(base_png, src_dir, name, pairs):
     for dst, src, *mode in pairs:
         mode = mode[0] if mode else None
         dw, dh = dst[2] - dst[0], dst[3] - dst[1]
+        tex, rect = (None, None) if src is None else src if isinstance(src[0], str) else (name, src)
+        if tex and tex not in cache:
+            p = os.path.join(src_dir, tex + ".png")
+            cache[tex] = Image.open(p).convert("RGBA") if os.path.isfile(p) else None
+        if tex and cache[tex] is None:               # the theme has no such texture: keep the engine's
+            continue
         out.paste((0, 0, 0, 0), dst)
         if src is None:
             continue
-        tex, rect = (src if isinstance(src[0], str) else (name, src))
-        if tex not in cache:
-            cache[tex] = Image.open(os.path.join(src_dir, tex + ".png")).convert("RGBA")
         piece = cache[tex].crop(rect)
+        if mode == KEY:                              # the piece's background colour keyed out, then FIT
+            piece = key_out(piece)
+            mode = FIT
+        if mode == FIT:                              # trimmed to its drawn pixels, scaled to fit, centred
+            box = piece.getchannel("A").getbbox()
+            if not box:
+                continue
+            piece = piece.crop(box)
+            sw, sh = piece.size
+            k = min(dw / sw, dh / sh, 1.0)
+            sw, sh = max(1, round(sw * k)), max(1, round(sh * k))
+            if k < 1.0:
+                rgb = piece.convert("RGB").resize((sw, sh), Image.LANCZOS)
+                a = piece.getchannel("A").resize((sw, sh), Image.NEAREST)
+                piece = Image.merge("RGBA", (*rgb.split(), a))
+            out.paste(piece, (dst[0] + (dw - sw) // 2, dst[1] + (dh - sh) // 2))
+            continue
         sw, sh = piece.size
         if mode == STRETCH:                          # scaled to the whole cell
             if (sw, sh) != (dw, dh):
@@ -424,3 +449,206 @@ def neutral(png):
     g = g.point(lambda v: 24 + v * 200 // 255)
     out = Image.merge("RGBA", (g, g, g, im.getchannel("A")))
     return out
+
+
+def key_out(piece, tol=40):
+    """The piece with its most common colour (a title plate's background) and colours near it made
+    transparent: EXTREME's green "Select Music" on its pale yellow plate becomes the bare title."""
+    from collections import Counter
+    piece = piece.copy()
+    bg = Counter(c for c in piece.getdata() if c[3]).most_common(1)
+    if not bg:
+        return piece
+    bg = bg[0][0]
+    px = piece.load()
+    for y in range(piece.height):
+        for x in range(piece.width):
+            c = px[x, y]
+            if c[3] and sum(abs(c[k] - bg[k]) for k in range(3)) < tol:
+                px[x, y] = (0, 0, 0, 0)
+    return piece
+
+
+# --- Older engines: 5thMIX and 4thMIX PLUS -------------------------------------------------------
+# Their screens are drawn from textures EXTREME, MAX2 and MAX don't have (5th's cyan frames, 4th
+# PLUS's red and orange bars), so a theme from those mixes reaches them in three ways:
+#   OLDER_RECTS  sprites that exist in both under other names or places: the stage labels, judgment
+#                words, Select Style's SINGLE/VERSUS/DOUBLE, the screen titles (the theme's title
+#                plates from selob_25, plate and all: keyed out, EXTREME's green title was lost on a
+#                green header), the title logo and WARNING screen of
+#                5th's 512x320 attract cards.
+#   TINT         frames and backgrounds with no counterpart: recoloured to the theme's own colours
+#                (theme_tones: its main panel and accent colour) by brightness, so the engine's
+#                layout stays and only its colours change. None tints the whole texture (only when
+#                the theme didn't provide it); a list tints those rectangles, over whatever the
+#                passes before made of the texture.
+_SEL_ROW = {"style": 0, "difficulty": 1, "music": 2, "result": 3, "course": 5}
+
+
+def _title(mix, what):
+    """A screen title in the theme's selob_25 (32 px rows; title from x 64, MAX's from x 48)."""
+    x0 = 48 if mix == "max" else 64
+    r = _SEL_ROW[what]
+    return ("gpct/select/selob_25", (x0, 32 * r, 320, 32 * r + 32))
+
+
+# Stage labels: EXTREME/MAX2/MAX keep 1st 2nd 3rd / 4th Final Extra in 96x24 cells.
+_STAGE_SRC = [(0, 0, 96, 24), (96, 0, 192, 24), (192, 0, 288, 24), (0, 24, 96, 48), (96, 24, 192, 48)]
+# Judgment words PERFECT..MISS and "combo" in gmob_25: each mix spaces them its own way (5th 18 px
+# apart, EXTREME 15, MAX2/MAX 16; "combo" after MISS in 5th, after O.K./N.G./FreeZe in the others).
+# Rectangles are each sprite's drawn area (rows split at transparent lines); a word is scaled down
+# into 5th's area for it, so the engine's UVs cover it whole. 5th's stage tags, BASIC/TRICK/MANIAC
+# badges and option names (x >= 104) stay its own.
+_GM = {"5th": [(0, 0, 86, 16), (0, 18, 62, 34), (0, 36, 45, 52), (0, 54, 37, 71), (0, 72, 56, 88), (0, 90, 45, 103)],
+       "extreme": [(0, 1, 96, 14), (0, 16, 68, 29), (0, 31, 49, 44), (0, 46, 38, 59), (0, 61, 53, 74), (0, 121, 70, 133)],
+       "max2": [(0, 0, 81, 14), (0, 16, 60, 30), (0, 32, 42, 46), (0, 48, 36, 62), (0, 64, 49, 78), (0, 128, 41, 138)]}
+_GM["max"] = _GM["max2"]
+
+
+def _gm_5th(mix):
+    return [(d, r, FIT) for d, r in zip(_GM["5th"], _GM[mix])]
+
+
+_SS_5TH = [(0, 134, 166, 166), (0, 166, 166, 199), (0, 199, 166, 232)]        # SINGLE VERSUS DOUBLE
+_SS_SRC = {"extreme": [(0, 104, 176, 128), (0, 128, 176, 152), (0, 152, 176, 176)],
+           "max2": [(0, 100, 186, 130), (0, 130, 186, 158), (0, 158, 186, 187)]}
+# 4th PLUS screen titles: (texture, rectangle of its title, selob_25 row)
+_TITLES_4P = [("gpct/select/mslit_25", (0, 0, 247, 28), "music"),
+              ("gpct/select/sssit_25", (2, 0, 286, 26), "difficulty"),
+              ("gpct/select/sslts_25", (3, 0, 244, 28), "style"),
+              ("gpct/result/rslit_25", (60, 0, 232, 26), "result"),
+              ("gpct/select/lslit_25", (0, 24, 290, 50), "course")]
+
+# 4th PLUS keeps its gameplay words in one atlas, gamen_25: READY, HereWeGo, the CLEARED and FAILED
+# plates, and the judgment column at x 228 (Boo's SAVED and the colour bars stay its own). The others
+# keep READY..FAILED in gread_25 (CLEARED/FAILED share one black plate) and judgments in gmob_25.
+_GA_4P = {"ready": (0, 0, 176, 34), "go": (0, 36, 240, 74), "cleared": (0, 76, 228, 140),
+          "failed": (0, 177, 188, 251)}
+_GA_SRC = {"extreme": {"ready": (0, 0, 256, 38), "go": (0, 38, 256, 74), "cleared": (0, 80, 256, 140),
+                       "failed": (0, 140, 256, 198)},
+           "max2": {"ready": (0, 0, 256, 36), "go": (0, 38, 256, 72), "cleared": (0, 76, 256, 138),
+                    "failed": (0, 140, 256, 200)}}
+_GA_SRC["max"] = _GA_SRC["max2"]
+_GJ_4P = [(228, 76, 318, 93), (228, 94, 296, 111), (228, 112, 277, 129), (228, 130, 271, 147), (232, 149, 287, 164),
+          (231, 166, 283, 178)]
+
+
+def _gamen_4p(mix):
+    g = _GA_SRC[mix]
+    pairs = [(_GA_4P[k], ("gpct/dance/gread_25", g[k]), FIT if k in ("ready", "go") else PAD) for k in _GA_4P]
+    return pairs + [(d, ("gpct/dance/gmob_25", r), FIT) for d, r in zip(_GJ_4P, _GM[mix])]
+
+
+# gover_25: 5th and 4th PLUS (and MAX2/MAX) hold GAME OVER, DANGER, DANGER in its top 120 rows;
+# EXTREME's is its "Try Extra Stage!!" texture, so copied by name the GAME OVER and DANGER words went
+# black. From EXTREME: GAME OVER from its full-screen hgove_25, the DANGER words stay the engine's.
+_GOVER_EXTREME = [((0, 0, 256, 40), ("gpct/dance/hgove_25", (56, 189, 576, 279)), PAD)]
+
+OLDER_RECTS = {}
+for _s in ("extreme", "max2", "max", "*"):
+    _m = "extreme" if _s == "*" else _s
+    OLDER_RECTS[("5th", "gpct/select/mslob_25", _s)] = [((64 * k, 0, 64 * k + 64, 16), _STAGE_SRC[k], FIT)
+                                                         for k in range(5)]
+    OLDER_RECTS[("5th", "gpct/dance/gmob_25", _s)] = _gm_5th(_m)
+    if _m in _SS_SRC:                           # EXTREME's words come off their white plate; MAX2's keep theirs
+        OLDER_RECTS[("5th", "gpct/select/sslob_25", _s)] = [(d, r, KEY if _m == "extreme" else FIT)
+                                                             for d, r in zip(_SS_5TH, _SS_SRC[_m])]
+    if _s in ("max2", "max"):                   # same gameplay-frame and rank-letter layout as EXTREME
+        for _t in ("gpct/dance/mfrm_25", "gpct/result/rsldl_25"):
+            OLDER_RECTS[("5th", _t, _s)] = RECTS[("5th", _t)]["extreme"]
+    # 5th's attract cards are 512x320: the theme's 640x480 title cropped to 640x400 and scaled; its
+    # WARNING screen fitted inside on its corner colour
+    OLDER_RECTS[("5th", "lang/japa/otitl_25", _s)] = [((0, 0, 512, 320), ("lang/japa/title_25", (0, 40, 640, 440)),
+                                                       STRETCH)]
+    OLDER_RECTS[("5th", "lang/japa/owarn_16", _s)] = [((0, 0, 512, 320), ("lang/japa/warn_16", (0, 0, 640, 480)),
+                                                       PAD)]
+    OLDER_RECTS[("4thplus", "gpct/dance/gamen_25", _s)] = _gamen_4p(_m)
+    if _s == "extreme":                         # bootlegs map with layout "extreme"; MAX2/MAX copy whole
+        for _e in ("5th", "4thplus"):
+            OLDER_RECTS[(_e, "gpct/dance/gover_25", _s)] = _GOVER_EXTREME
+    for _t, _r, _w in _TITLES_4P:
+        OLDER_RECTS[("4thplus", _t, _s)] = [(_r, _title(_m, _w), FIT)]
+    # 4th PLUS's Select Style for 4-panel play: its title, then SINGLE / VERSUS / DOUBLE
+    OLDER_RECTS[("4thplus", "gpct/select/sslty_25", _s)] = [((3, 0, 244, 25), _title(_m, "style"), FIT)] + (
+        [(d, ("gpct/select/sslob_25", r), KEY if _m == "extreme" else FIT)
+         for d, r in zip([(58, 25, 240, 50), (58, 51, 240, 76), (58, 77, 240, 102)], _SS_SRC[_m])]
+        if _m in _SS_SRC else [])
+for (_e, _t, _s), _pairs in OLDER_RECTS.items():
+    RECTS.setdefault((_e, _t), {})[_s] = _pairs
+
+TINT = {
+    "5th": {"gpct/select/mslbk_16": None, "gpct/select/sslbk_16": None, "gpct/select/cslbk_16": None,
+            "gpct/select/selup_16": None, "gpct/select/seldw_16": None, "gpct/select/seltr_16": None,
+            "gpct/select/selcm_16": None, "gpct/result/rslbk_16": None, "gpct/demo/obk_16": None,
+            "gpct/demo/oobj_25": None, "gpct/select/msltt_16": None, "gpct/select/cslob_25": None,
+            "gpct/select/msbpm_16": None,
+            "gpct/select/mslob_25": [(0, 200, 320, 240)]},      # the wheel's shading strips
+    "4thplus": {"gpct/select/gslbk_16": None, "gpct/select/lslbk_16": None, "gpct/select/lnkbk_16": None,
+                "gpct/select/mslbk_16": None, "gpct/select/lslmd_16": None, "gpct/select/lsltp_16": None,
+                "gpct/result/rslup_16": None, "gpct/select/gslit_25": None, "gpct/select/lslty_25": None,
+                "gpct/select/gsltt_25": None, "gpct/select/selbk_16": None,
+                "gpct/select/mslit_25": [(0, 28, 320, 160)]},
+}
+
+# The textures theme_tones reads a theme's colours from (whichever the theme has).
+_TONE_KEYS = ("gpct/select/selbk_16", "gpct/select/selob_25", "gpct/select/mslob_25", "gpct/select/sslwi_25",
+              "gpct/select/mslb1_16", "gpct/select/seltu_25")
+
+
+def theme_tones(src_dir):
+    """(panel, accent) of a theme: accent its most used strong colour (saturation > 0.45, value
+    > 0.55), panel its most used dark colour (value 0.08-0.45) near the accent's hue, else the
+    accent darkened. EXTREME: dark olive and lime; MAX2: grey and orange."""
+    import colorsys
+    from collections import Counter
+    from PIL import Image
+    cnt = Counter()
+    for k in _TONE_KEYS:
+        p = os.path.join(src_dir, k + ".png")
+        if os.path.isfile(p):
+            for (r, g, b, a), c in Counter(Image.open(p).convert("RGBA").getdata()).items():
+                if a:
+                    cnt[(r >> 3 << 3, g >> 3 << 3, b >> 3 << 3)] += c
+    hsv = {c: colorsys.rgb_to_hsv(*(v / 255 for v in c)) for c in cnt}
+    strong = [c for c in cnt if hsv[c][1] > 0.45 and hsv[c][2] > 0.55]
+    if not strong:
+        return None
+    acc = max(strong, key=lambda c: cnt[c])
+    ah = hsv[acc][0]
+
+    def near(h):
+        d = abs(h - ah)
+        return min(d, 1 - d) < 40 / 360
+    dark = [c for c in cnt if 0.08 < hsv[c][2] < 0.45 and (hsv[c][1] < 0.15 or near(hsv[c][0]))]
+    pan = max(dark, key=lambda c: cnt[c]) if dark else tuple(v * 2 // 5 for v in acc)
+    return pan, acc
+
+
+def tint(png, tones, rects=None):
+    """The picture recoloured by brightness onto the theme's ramp black - panel - accent - pale
+    accent - white. Greys (white text, black outlines) are kept."""
+    import colorsys
+    from PIL import Image
+    pan, acc = tones
+    pale = tuple(min(255, int(v * 0.4 + 255 * 0.6)) for v in acc)
+    stops = [(0.0, (0, 0, 0)), (0.3, pan), (0.62, acc), (0.9, pale), (1.0, (255, 255, 255))]
+    def one(c):
+        r, g, b, a = c
+        if not a or colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)[1] < 0.15:
+            return c
+        v = (0.299 * r + 0.587 * g + 0.114 * b) / 255
+        for (l0, c0), (l1, c1) in zip(stops, stops[1:]):
+            if v <= l1:
+                f = (v - l0) / (l1 - l0)
+                return tuple(int(c0[q] + (c1[q] - c0[q]) * f) for q in range(3)) + (a,)
+        return c
+    im = Image.open(png).convert("RGBA")
+    px, done = im.load(), {}
+    for x0, y0, x1, y1 in rects or [(0, 0, im.width, im.height)]:
+        for y in range(y0, min(y1, im.height)):
+            for x in range(x0, min(x1, im.width)):
+                c = px[x, y]
+                if c not in done:
+                    done[c] = one(c)
+                px[x, y] = done[c]
+    return im

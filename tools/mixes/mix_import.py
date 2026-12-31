@@ -640,18 +640,27 @@ def card_free(ws, lib):
     return free + freed
 
 
+def table_files():
+    """Flash files the current engine's table can hold: EXTREME 3,071 (with tools/patch/filetable.py);
+    MAX2 2,048 (its program reads 1,024 entries, tools/patch/max2_idcap.py with --songcap 2,048)."""
+    return 0x800 if mixprofile.CURRENT.id == "max2" else FILE_TABLE_MAX - 1
+
+
 def limits(ws, lib, max_songs=MAX_SONGS):
     """What is left of each limit before the songs already in the library: dict of counts/bytes."""
     import library
     man = json.load(open(os.path.join(ws, "manifest.json"), encoding="utf-8"))
-    n_songs = sum(1 for r in library.stock_mdb(ws).songs() if r.code not in lib["remove"]) + len(lib["add"])
+    P = mixprofile.CURRENT
+    # wheel songs only: MAX2's Nonstop/Oni-only records (P.extra_ids) don't count toward --songcap
+    n_songs = sum(1 for r in library.stock_mdb(ws).songs()
+                  if r.code not in lib["remove"] and r.id not in P.extra_ids) + len(lib["add"])
     used = 0
     for a in lib["add"]:
         b = os.path.join(ws, "library", a["code"], "built")
         used += song_flash_bytes(b, a["code"]) if os.path.isdir(b) else est_song_bytes()
     n_removed_files = (files_per_song() if ART_CD == "all" else FILES_PER_SONG) * sum(1 for c in lib["remove"] if library.stock_mdb(ws).find(c))   # build drops them
     return dict(songs=max_songs - n_songs,
-                files=min(FILE_LIMIT, FILE_TABLE_MAX - 1) - len(man["files"]) + n_removed_files
+                files=min(FILE_LIMIT, table_files()) - len(man["files"]) + n_removed_files
                 - files_per_song() * len(lib["add"])
                 + (sum(1 for e in man["files"] if (e.get("path") or "").endswith("_bk.cmt")) if ART_CD == "all" else 0),
                 card=card_free(ws, lib) - used)
