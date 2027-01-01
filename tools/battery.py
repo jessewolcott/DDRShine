@@ -125,6 +125,11 @@ def sh(args, log, cwd=ROOT, timeout=7200):
 def workspace(root, mix):
     # shared by every --root unless BATTERY_WS names another folder (runs in parallel must not share one)
     ws = os.path.join(os.environ.get("BATTERY_WS") or os.path.join(SOURCE, "agents", "battery"), f"ws-{mix}")
+    if os.path.isdir(ws) and not os.path.isdir(os.path.join(ws, "base")):
+        # an incomplete copy (no flash images): only this battery's own copy, never Source/refs
+        assert os.path.abspath(ws) != os.path.abspath(os.path.join(SOURCE, "refs", f"ws-{mix}"))
+        print(f"  {ws} has no base/: copying it again from Source/refs")
+        shutil.rmtree(ws)
     if not os.path.isdir(ws):
         ref = os.path.join(SOURCE, "refs", f"ws-{mix}")
         if not os.path.isdir(ref):

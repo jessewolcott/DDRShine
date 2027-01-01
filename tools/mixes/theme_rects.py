@@ -86,7 +86,7 @@ _TX_X = [(0, 28 * i + 2, 120, 28 * i + 26) for i in range(5)]
 _TX_M2 = [(0, 24 * i, 120, 24 * i + 24) for i in range(5)]
 _TX_INFO = (0, 166, 120, 240)
 
-STRETCH, PAD, FIT, KEY = "stretch", "pad", "fit", "key"
+STRETCH, PAD, FIT, KEY, BOTTOM_LEFT = "stretch", "pad", "fit", "key", "bottom-left"
 
 # --- Select Difficulty (gpct/select/dslob_25, lang/japa/dstxt_25, the dsl??_25 cards) ------------
 # Each mix lays its difficulty atlas out its own way. Mapped by meaning: LIGHT, STANDARD, HEAVY in all
@@ -233,9 +233,142 @@ BLANK_RECTS = {("extreme", "gpct/select/mslic_25"): [(288, 24, 320, 48)]}
 # judgment atlas (docs/mods.md "Marvelous on older engines"; rows 144-156, 96 wide), then FAST
 # (159-170), SLOW (187-198) and the green "combo" sprite under each (173-183, 201-211), all within
 # 57 pixels. The sprites don't sit on 16-pixel rows, so the block is taken whole.
-KEEP_RECTS = {("extreme", "gpct/dance/gmob_25"): [(0, 143, 96, 158), (0, 158, 64, 213)]}
+# EXTREME's Select Music foot-rating panel ("/1 PLAYER  2 PLAYER/" bar over a black box, mslob_25
+# rows 208-236) is the only thing drawn under the feet and the rating digit, and the screen doesn't
+# clear that area each frame: the opaque panel is what wipes the last song's feet. MAX2's atlas is
+# transparent there, so under the MAX2 theme the feet piled up (the most feet of any song passed)
+# until a folder change redrew the screen (GitHub issue #4). MAX's atlas has its STAGE/SPEED bar
+# there and 5th's a gradient, so the panel is EXTREME's own for every theme.
+KEEP_RECTS = {("extreme", "gpct/dance/gmob_25"): [(0, 143, 96, 158), (0, 158, 64, 213)],
+              ("extreme", "gpct/select/mslob_25"): [(32, 208, 272, 237)]}
 
 NEUTRAL = {("extreme", "gpct/result/rslw1_16")}
+
+# --- Gameplay judgment atlas (gpct/dance/gmob_25, 128x240) among EXTREME, MAX2, MAX ------------
+# Same name and size, other row pitch, so copied whole every sprite was sampled a few rows off: on
+# EXTREME + MAX2 the MISS showed BOO's last rows over its own cut-off top (GitHub issue #1) and
+# "combo" came out as FreeZe!'s bottom over half the word (#3). From each program's drawers:
+#   judgment  EXTREME V = 15 * (type - 2), 14 rows, width from 0x80013d8c (PERFECT..FreeZe!);
+#             MAX2/MAX V = 16 * (type - 1), 15 rows, widths 0x80013d1c / 0x80013c8c. The quad is
+#             centred on the judgment point, so a narrower word is centred in the cell.
+#   combo     EXTREME (0, 120) 50x13 (0x80051e10); MAX2 (0, 128) 42x10 (0x8005106c); MAX as MAX2.
+#   stage tag EXTREME U 76, V 78 + 11 * stage, 52x11 (0x8004961c); MAX2 U 84, V 72 + 8 * stage,
+#             44x8 (0x80048c20); MAX U 64, V 72 + 12 * stage, 64x12 (0x80048ac8).
+#   options   the gameplay option marks, 24x6 rows at x 104: EXTREME x0.25 x0.5 x1.5 ... FLAT from
+#             y 0; MAX2/MAX start at x1.5 from y 6 (no x0.25/x0.5: those stay the engine's).
+# Each word is its drawn pixels, centred (FIT: scaled down only when larger than the cell); "combo"
+# sits on the cell's bottom-left, where the word meets the combo digits. MARVELOUS!!, FAST and SLOW
+# (EXTREME only) stay the engine's (KEEP_RECTS, ART); MAX's LIGHT/STANDARD/HEAVY badges and small
+# tags stay MAX's.
+_GP_WORDS = {"extreme": [(0, 15 * k, w, 15 * k + 14) for k, w in enumerate((96, 68, 49, 38, 53, 43, 36, 74))],
+             "max2": [(0, 16 * k, w, 16 * k + 15) for k, w in enumerate((82, 62, 44, 38, 50, 42, 36, 56))]}
+_GP_WORDS["max"] = _GP_WORDS["max2"]
+_GP_COMBO = {"extreme": (0, 120, 50, 132), "max2": (0, 128, 42, 138), "max": (0, 128, 42, 138)}
+_GP_TAGS = {"extreme": [(76, 78 + 11 * k, 128, 89 + 11 * k) for k in range(6)],
+            "max2": [(84, 72 + 8 * k, 128, 80 + 8 * k) for k in range(6)],
+            "max": [(64, 72 + 12 * k, 128, 84 + 12 * k) for k in range(6)]}
+_GP_OPTS = {"extreme": {k: (104, 6 * i, 128, 6 * i + 6) for i, k in enumerate(
+    ("x0.25", "x0.5", "x1.5", "x2", "x3", "x5", "x8", "MIRR", "LEFT", "RIGH", "SHUF", "LITT", "FLAT"))}}
+_GP_OPTS["max2"] = {k: (104, r[1] - 6, 128, r[3] - 6) for k, r in _GP_OPTS["extreme"].items() if r[1] >= 12}
+_GP_OPTS["max"] = _GP_OPTS["max2"]
+# 5thMIX as a source: its words are 18 px apart (PERFECT..MISS, then "combo"; _GM below); the rest of
+# its atlas (stage tags, BASIC/TRICK/MANIAC, option names) has no counterpart here.
+_GP_5TH = [(0, 0, 86, 16), (0, 18, 62, 34), (0, 36, 45, 52), (0, 54, 37, 71), (0, 72, 56, 88)]
+_GP_5TH_COMBO = (0, 90, 45, 103)
+
+
+def _gp_pairs(e, s):
+    if s == "5th":
+        return ([(d, r, FIT) for d, r in zip(_GP_WORDS[e], _GP_5TH)]
+                + [(_GP_COMBO[e], _GP_5TH_COMBO, BOTTOM_LEFT)])
+    pairs = [(d, r, FIT) for d, r in zip(_GP_WORDS[e], _GP_WORDS[s])]
+    pairs.append((_GP_COMBO[e], _GP_COMBO[s], BOTTOM_LEFT))
+    pairs += [(d, r, FIT) for d, r in zip(_GP_TAGS[e], _GP_TAGS[s])]
+    pairs += [(_GP_OPTS[e][k], _GP_OPTS[s][k]) for k in _GP_OPTS[e] if k in _GP_OPTS[s]]
+    return pairs
+
+
+for _e in ("extreme", "max2", "max"):
+    for _s in ("extreme", "max2", "max", "5th"):
+        if _e != _s:
+            RECTS.setdefault((_e, "gpct/dance/gmob_25"), {})[_s] = _gp_pairs(_e, _s)
+
+
+def _flip(pairs):
+    """The same sprites the other way round (engine and source swapped), fitted to the cell."""
+    return [(s, d, FIT) if s != d else (s, d) for d, s, *_ in pairs]
+
+
+# Gameplay frame (mfrm_25): MAX2's has a 2x10 dark mark at (111, 53) that its own engine never
+# samples; EXTREME draws the bottom frame from a taller strip, so under the MAX2 theme a dark line
+# crossed the bottom frame and the CREDIT row. Everything else is copied as is.
+# It is covered with the plain black beside it (cleared to transparent, the strip showed whatever
+# was drawn under it).
+RECTS[("extreme", "gpct/dance/mfrm_25")] = {"max2": [((0, 0, 320, 240), (0, 0, 320, 240)),
+                                                     ((108, 51, 116, 64), (100, 51, 108, 64))]}
+
+# --- Nonstop/Oni gameplay frame (gpct/dance/mfrmo_25, EXTREME and MAX2 only) --------------------
+# The frame (rows 0-64), the teal and orange score digits keep their places; TIME (EXTREME x 110,
+# MAX2 x 120, the orange one under MAX2's ".") and the two GAME OVER plates moved (EXTREME 1P teal
+# at y 76 and 2P orange at y 128, 38 tall; MAX2 orange at y 95, blue at y 128, 33 tall). Copied
+# whole, the battery-life cells, small digits and plates were sampled from other sprites. The white
+# progress bars, small digits and battery cells, laid out otherwise, stay the engine's.
+_MO = [((0, 0, 320, 64), (0, 0, 320, 64)), ((0, 64, 110, 76), (0, 64, 110, 76)),
+       ((210, 64, 320, 76), (210, 64, 320, 76)),
+       ((110, 64, 170, 76), (120, 64, 180, 76)), ((110, 76, 170, 88), (120, 76, 180, 88)),
+       ((192, 76, 320, 114), (192, 128, 320, 161)), ((192, 128, 320, 166), (192, 95, 320, 128))]
+RECTS[("extreme", "gpct/dance/mfrmo_25")] = {"max2": _MO}
+RECTS[("max2", "gpct/dance/mfrmo_25")] = {"extreme": _flip(_MO)}
+
+# --- Nonstop/Oni result atlas (gpct/result/orsob_25): laid out like each mix's rslob_25 ----------
+# Judgment rows as on the Result screen (EXTREME from MARVELOUS, MAX2 from PERFECT), the same digit
+# rows and password panel. EXTREME's TIME, SINGLE/DOUBLE (+oni), MAX COMBO, COMPLETE bars and
+# course icons have no counterpart in MAX2's (SCORE, its own SINGLE/ONI rows) and stay the engine's.
+_OR = ([(_X_JUDGE[i + 1], _M_JUDGE[i]) for i in range(6)]
+       + [(_X_RING, _M_RING), (_X_PASSWORD, _X_PASSWORD), (_X_DIG_RED, _X_DIG_RED), (_X_DIG_GREY, _X_DIG_GREY),
+          ((96, 85, 196, 100), (96, 85, 196, 100))])
+RECTS[("extreme", "gpct/result/orsob_25")] = {"max2": _OR}
+RECTS[("max2", "gpct/result/orsob_25")] = {"extreme": _flip(_OR)}
+# The Result atlas the other way (MAX2/MAX engine, EXTREME theme): copied whole, MAX2's PERFECT row
+# showed EXTREME's MARVELOUS and every row below was one off.
+for _e in ("max2", "max"):
+    RECTS.setdefault((_e, "gpct/result/rslob_25"), {})["extreme"] = _flip(
+        _m_result((198, 118, 308, 142) if _e == "max2" else None))
+
+# --- Result rank letters and level panel (gpct/result/rsldl_25) ---------------------------------
+# AAA..E and the three kanji tiles sit in the same cells in EXTREME, MAX2 and MAX. The level panel
+# beside them differs: EXTREME stacks 1P/2P LEVEL and 1P/2P POINT bars (rows 184-240), MAX2 two
+# LEVEL bars on black plates; copied whole, EXTREME's POINT rows showed MAX2's plate. The panel stays
+# the engine's own.
+_RD = [(r, r) for r in ((0, 0, 104, 64), (104, 0, 212, 64), (212, 0, 320, 64), (0, 64, 104, 136),
+                        (104, 64, 212, 136), (212, 64, 320, 136), (0, 136, 104, 208),
+                        (272, 144, 320, 240))]
+for _e, _s in (("extreme", "max2"), ("extreme", "max"), ("max2", "extreme"), ("max", "extreme")):
+    RECTS.setdefault((_e, "gpct/result/rsldl_25"), {})[_s] = _RD
+# Nonstop/Oni result digits (orsdl_25): EXTREME's are 32 px cells in one row with a ".%" row and
+# a STAGE label; MAX2's 40 px cells in two rows, a second set in two rows and a grey set. No table
+# yet: each engine keeps its own.
+for _e, _s in (("extreme", "max2"), ("max2", "extreme")):
+    KEEP_OWN.setdefault((_e, _s), set()).add("gpct/result/orsdl_25")
+
+# --- Select Music atlas (gpct/select/mslob_25) among EXTREME, MAX2, MAX -------------------------
+# Stage labels, the 1P/2P panel, Edit Data, the rating tiles, grade letters, the bar and the
+# scroll arrows sit in the same places; the difficulty kanji column too, except the fourth tile
+# (EXTREME's BEGINNER kanji, MAX2/MAX's empty circle). Copied whole, EXTREME's sort tabs (PLAYER'S
+# BEST / SORT ABC / SORT SERIES / SORT BPM, y 176-208) showed MAX2's one-line BEST ABC BPM strip
+# cut up, its 1/2-player mini icons and the crossed-out pad went blank and the BEGINNER tile became
+# MAX2's circle. Those stay the engine's own (and, the other way, MAX2/MAX's strip and circle theirs).
+_MS = [((0, 0, 296, 40), (0, 0, 296, 40)), ((296, 0, 320, 56), (296, 0, 320, 56)),
+       ((296, 56, 320, 90), (296, 56, 320, 90)),
+       ((0, 80, 32, 176), (0, 80, 32, 176)), ((0, 208, 32, 240), (0, 208, 32, 240)),
+       ((32, 80, 252, 112), (32, 80, 252, 112)), ((32, 112, 320, 146), (32, 112, 320, 146)),
+       ((32, 146, 208, 176), (32, 146, 208, 176)), ((296, 168, 320, 240), (296, 168, 320, 240))]
+for _e, _s in (("extreme", "max2"), ("extreme", "max"), ("max2", "extreme"), ("max", "extreme")):
+    _pan = (0, 40, 144, 88) if _e == "extreme" else (0, 40, 152, 88)
+    _src = (0, 40, 144, 88) if _s == "extreme" else (0, 40, 152, 88)
+    _ed = ((144, 40, 296, 80) if _e == "extreme" else (152, 40, 296, 80),   # Edit Data, right of the panel
+           (144, 40, 296, 80) if _s == "extreme" else (152, 40, 296, 80), FIT)
+    RECTS.setdefault((_e, "gpct/select/mslob_25"), {})[_s] = [(_pan, _src, STRETCH), _ed] + _MS   # tiles over its foot
 
 # --- Select Option (EXTREME kslob_25 / kslwi_16) ------------------------------------------------
 # EXTREME's label atlas: eight row labels (Speed Boost Appearance Turn / Other Scroll Freeze Step),
@@ -285,6 +418,13 @@ _DIFF_RECOLOR = {
     "gpct/select/grnbk_16": [((0, 0, 240, 56), "blank"), (None, "panel")],
 }
 RECOLOR = {("extreme", n): {s: specs for s in THEME_COLOURS} for n, specs in _DIFF_RECOLOR.items()}
+# EXTREME sprites the theme has no counterpart for, kept by the tables above but olive/lime: the
+# Result level panel beside the rank letter (rsldl_25), Select Music's 1/2-player mini icons and
+# crossed-out pad (mslob_25), the Nonstop/Oni result COMPLETE bars (orsob_25).
+for _n, _sp in (("gpct/result/rsldl_25", [((120, 140, 272, 240), "panel")]),
+                ("gpct/select/mslob_25", [((208, 146, 296, 176), "accent")]),
+                ("gpct/result/orsob_25", [((96, 0, 250, 84), "accent")])):
+    RECOLOR[("extreme", _n)] = {s: _sp for s in THEME_COLOURS}
 _LIME_V = 192 / 255                                   # brightness of EXTREME's main lime
 
 
@@ -409,8 +549,8 @@ def compose(base_png, src_dir, name, pairs):
         if mode == KEY:                              # the piece's background colour keyed out, then FIT
             piece = key_out(piece)
             mode = FIT
-        if mode == FIT:                              # trimmed to its drawn pixels, scaled to fit, centred
-            box = piece.getchannel("A").getbbox()
+        if mode in (FIT, BOTTOM_LEFT):               # trimmed to its drawn pixels, scaled to fit, centred
+            box = piece.getchannel("A").getbbox()    # (BOTTOM_LEFT: on the cell's bottom-left corner)
             if not box:
                 continue
             piece = piece.crop(box)
@@ -421,7 +561,10 @@ def compose(base_png, src_dir, name, pairs):
                 rgb = piece.convert("RGB").resize((sw, sh), Image.LANCZOS)
                 a = piece.getchannel("A").resize((sw, sh), Image.NEAREST)
                 piece = Image.merge("RGBA", (*rgb.split(), a))
-            out.paste(piece, (dst[0] + (dw - sw) // 2, dst[1] + (dh - sh) // 2))
+            if mode == BOTTOM_LEFT:
+                out.paste(piece, (dst[0], dst[3] - sh))
+            else:
+                out.paste(piece, (dst[0] + (dw - sw) // 2, dst[1] + (dh - sh) // 2))
             continue
         sw, sh = piece.size
         if mode == STRETCH:                          # scaled to the whole cell

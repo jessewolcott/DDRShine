@@ -648,19 +648,25 @@ def cmd_build(args):
             del files[h]
         report["changed"].append(f"art: {len(cd_art)} song backgrounds moved from flash to "
                                  f"{P.movie_dir}/ ({sum(map(len, cd_art.values())) // 1024} KB on the CD)")
-    # The stock program reads 2,047 entries; tools/patch/filetable.py raises that to 3,071
+    # EXTREME's program reads 2,047 entries; tools/patch/filetable.py raises that to 3,071
     # (applied automatically for EXTREME when the library needs it, or with --filetable).
-    big_table = args.filetable or len(files) >= 0x800
-    if big_table and not P.clarity:
-        raise SystemExit(f"{len(files)} flash files; {P.name}'s file table holds 2047 "
-                         "(the file-table patch exists only for EXTREME)")
-    limit = filetable.MAX_FILES if big_table else 0x7FF
-    if P.id == "max2":   # MAX2's loader reads 1,024 entries; --songcap (max2_idcap) raises it to 2,048
+    # MAX2, MAX, 5thMIX and 4thMIX PLUS keep only 1,024 entries in RAM (P.file_table); files past
+    # that aren't found and the reader runs through RAM. MAX2's --songcap (max2_idcap) raises it to 2,048.
+    big_table = P.clarity and (args.filetable or len(files) >= 0x800)
+    if args.filetable and not P.clarity:
+        raise SystemExit("--filetable: the file-table patch exists only for EXTREME")
+    limit = (filetable.MAX_FILES if big_table else 0x7FF) if P.clarity else P.file_table
+    if P.id == "max2" and args.songcap is not None:
         import max2_idcap
-        limit = max2_idcap.FTAB_MAX if args.songcap is not None else max2_idcap.FTAB_OLD_MAX
+        limit = max2_idcap.FTAB_MAX
     if len(files) > limit:
-        raise SystemExit(f"{len(files)} flash files; the file table holds {limit}"
-                         + (" even with the file-table patch (docs/file-table.md)" if big_table else ""))
+        raise SystemExit(f"{len(files)} flash files; {P.name}'s file table holds {limit}"
+                         + (" even with the file-table patch" if big_table else
+                            "" if P.clarity or limit > P.file_table else
+                            f" (its program keeps only that many entries in RAM; stock uses "
+                            f"{len(manifest['files']):,}" + ("; --songcap raises it to 2,048" if P.id == "max2" else "")
+                            + ")")
+                         + ". Remove songs or add fewer (docs/file-table.md)")
 
     # 2b. announcer from another mix (tools/announcer.py): the SPU bank sits on the PC card outside the
     # file table, so it is written before the layout and its sectors are kept from new files
@@ -1093,7 +1099,8 @@ def cmd_disc(args):
             last[0] = pct
             print(f"progress {pct}%", flush=True)
     r = builds.make_disc(items, args.out, chd=not args.no_chd, mame_dir=MAME_DIR, progress=progress,
-                         menu_style="text" if args.text_menu else "graphical", video=args.video)
+                         menu_style="text" if args.text_menu else "graphical", video=args.video,
+                         verify=not args.no_verify)
     print("menu:")
     for i, m in enumerate(r["menu"]):
         print(f"  {i:2} {m['title']:28} {m['onboard']} {m['card'] or '-'}")
@@ -1362,6 +1369,8 @@ def main():
                     help="the whole menu in order instead: build:NAME, stock:ID and disc:PATH.iso#N items")
     dc.add_argument("--no-chd", action="store_true")
     dc.add_argument("--text-menu", action="store_true", help="the installer's plain text menu instead of the graphical one")
+    dc.add_argument("--no-verify", action="store_true",
+                    help="leave VERIFY INSTALLED out of the graphical menu (frees a slot: 14 mixes instead of 13)")
     dc.add_argument("--disc", action="append", help="a game from a Fix repo's installer disc: PATH.iso or "
                                                    "PATH.iso#N (game N from 0; repeatable; after the stock mixes)")
     dc.add_argument("--video", help="the graphical menu's background: a video file (ffmpeg) or a folder of PNGs, "

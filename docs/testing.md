@@ -226,6 +226,12 @@ Earlier (2026-12-20, contact-sheet review): Run on 2026-12-20 against `main` plu
 - `omni-max2` stopped at 160 songs, not 179, because `add-mix --max-songs` counted MAX2's 19
   Nonstop/Oni-only records as songs (179 − 135 = 44 added). Fixed 2026-12-30: they no longer count,
   so the case now fills to 179.
+- The flash file table: MAX, 5thMIX and 4thMIX PLUS keep 1,024 entries in RAM, like MAX2's stock
+  program. No battery case reaches it (their song caps bind first), so it was checked with alias
+  entries on stock builds (2027-01-01): at 1,024 entries each engine played a song to the stage end;
+  at 1,100, MAX stopped on "NOW LOADING...(48)", 5thMIX on a white screen, and 4thMIX PLUS froze
+  after choosing DEAD END, whose files had fallen out. `build` now refuses over 1,024 files on all
+  four older engines ([file-table.md](file-table.md#the-older-engines-1024-entries-max2-max-5thmix-4thmix-plus)).
 
 ### Fixed: MAX2 hung with 160 songs
 

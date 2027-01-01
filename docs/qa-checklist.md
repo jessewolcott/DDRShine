@@ -32,6 +32,11 @@ Write down the disc's build commit (`git log -1 --oneline`) before you start.
 - [ ] With DIP 4 on, 1P Start boots the installed game without reinstalling it.
 - [ ] With flash empty or corrupt, BOOT INSTALLED fails safely and the menu still works.
 - [ ] Repeat after installing a different mix: the newly installed one boots.
+- [ ] The omnimix gets past BOOT CHECK and plays a song (issue #2). Try it straight away, after a few
+  minutes idle in the menu, and after pressing the 2P buttons (the menu's note sounds).
+- [ ] The progress screen shows GAME FOUND IN THE FLASH, SOUND OFF, CD DRIVE: RESET... then READY,
+  STARTING THE GAME, then five coloured squares along the bottom (white, cyan, yellow, green,
+  magenta). If it stops, note the last line and the last square.
 
 ## 3. TEST MODE
 

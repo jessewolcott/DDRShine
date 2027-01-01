@@ -146,7 +146,7 @@ Three entries aren't installs:
 - **VERIFY INSTALLED**, just above TEST MODE: reads the onboard flash and the PC card and
   checks them against this disc's images (sums the disc builder stores per entry): MATCH with
   the installed mix's name, MISMATCH with the bad blocks and their chips (31M ... 27H), or
-  EMPTY. It writes nothing. `make_disc(verify=False)` leaves it out; it is also left out when
+  EMPTY. It writes nothing. `ddrshine.py disc --no-verify` (or `make_disc(verify=False)`) leaves it out; it is also left out when
   the menu has no slot for it (more than 13 mixes). `lib/k573tools/mame/lua/verify.lua` runs it
   in MAME.
 - **TEST MODE**, last: a sound, input and lamp check for the cabinet. DIP switch 1 on starts

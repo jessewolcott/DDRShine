@@ -113,6 +113,11 @@ highlighted; navigate.lua then presses right until the target id is highlighted.
 | mdb.bin | 12,192 bytes (0x2FA0) | the gap after the loaded copy before the next data (0x80185de0..0x80188d80) |
 | mp3_tab entries | 252 | stock + terminator |
 | all.csq | 25,860 bytes | largest stock chart |
+| flash files | 1,024 | the loader (FUN_80029df8) reads 8 sectors into RAM at 0x8011c4c0 and counts up to 0x400 (`sltiu` at 0x80029e5c); stock has 703, 4 per song, so about 80 more songs |
+
+With 1,100 table entries (alias entries, test only) a stock build stays on a white screen from
+boot; at 1,024 it plays. The song cap binds first today; `build` refuses a library over 1,024 files
+(docs/file-table.md, "The older engines").
 
 The song cap is the stock count: a library change can swap songs (remove one, add one) but not grow the
 list. The id table at 0x80188db4 has room after its 122 entries, but nothing has shown how far the game

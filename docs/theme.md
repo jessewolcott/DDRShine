@@ -365,10 +365,36 @@ Still open:
 - EXTREME + MAX Result/Select header: a small "?" box left of the title remains (not from `selob_25`'s icon cells; source texture not found yet).
 - MARVELOUS, FAST, SLOW, "No Data" and DATA/1P on EXTREME's Result stay EXTREME-styled (the other mixes have no such sprites).
 - EXTREME + MAX2/MAX/5th gameplay: the judgment atlas `gmob_25` takes the theme's words, but EXTREME's MARVELOUS!! (0,143)-(96,158) and FAST, SLOW and the green combo under each (0,158)-(64,213) are put back over it (`theme_rects.KEEP_RECTS`); before, they showed blank (MAX2), MAX's LIGHT/STANDARD/HEAVY badges or 5th stage tags.
+- EXTREME + MAX2/MAX/5th Select Music: the foot-rating panel under the radar ("/1 PLAYER  2 PLAYER/" over a black box, `mslob_25` (32,208)-(272,237)) stays EXTREME's (`theme_rects.KEEP_RECTS`). The screen doesn't clear that area each frame: the opaque panel is what wipes the previous song's feet and rating digit. MAX2's atlas is transparent there, so under the MAX2 theme the feet piled up as the wheel moved (the most feet of any song passed, digits drawn over each other) until a folder change redrew the screen (GitHub issue #4). MAX showed its STAGE/SPEED bar there and 5th a gradient.
 - MAX + EXTREME Best Ranking: MAX's own "BEST RANKING" header sprite sits over the title painted into EXTREME's background (`scrbk_16`).
 - MAX2/MAX + EXTREME: radar captions sit where MAX2/MAX place them (engine layout), now with the right text in each.
 - 5thMIX and 4thMIX PLUS engines: frames tinted and sprites mapped by meaning since 2026-12-30; what stays their own is listed under [Older engines](#older-engines-5thmix-and-4thmix-plus).
 - Atlases still without tables keep the engine's own, so those screens look like the engine's mix: Select Style, Best Ranking and 5th's select atlas. (Select Difficulty is mapped: next section.)
+
+### Sprite audit: EXTREME engine + MAX2 theme (2027-01-01, GitHub issues #1 and #3)
+
+Every atlas copied whole from MAX2 onto EXTREME was compared cell by cell (the stock exports, then
+MAME footage of stock EXTREME, stock MAX2 and the themed build: `Source/agents/max2theme`). The
+cells come from the drawers in each program, so the rectangles are the ones the engine samples.
+
+| Screen | Was | Cause | Fix (`tools/mixes/theme_rects.py`) |
+|---|---|---|---|
+| Gameplay | MISS drawn with BOO's last rows over its cut-off top (#1); every judgment 1-4 rows off | `gmob_25`: EXTREME's words are 15 px apart from y 0, 14 rows (V = 15 × (type − 2)); MAX2/MAX's 16 px, 15 rows | `RECTS` gmob tables: each word centred in the engine's cell |
+| Gameplay | "combo" squashed: FreeZe!'s bottom over half the word (#3) | EXTREME samples (0,120) 50×13, MAX2 keeps it at (0,128) 42×10 | pasted on the cell's bottom-left, next to the digits (`BOTTOM_LEFT`) |
+| Gameplay | Stage tag read "2nd" with part of "3rd" on the first stage | EXTREME's tags are 52×11 at (76, 78 + 11n), MAX2's 44×8 at (84, 72 + 8n), MAX's 64×12 at (64, 72 + 12n) | tag by tag |
+| Gameplay | Option marks two rows off (x1.5 showed where x0.25 is) | EXTREME has x0.25 and x0.5 first; MAX2/MAX start at x1.5 | row by row; x0.25/x0.5 stay EXTREME's |
+| Gameplay | A dark line through the bottom frame and the CREDIT row | a 2×10 mark in MAX2's `mfrm_25` (111,53) that MAX2 never samples | covered with the black beside it |
+| Nonstop/Oni gameplay | GAME OVER plates, TIME and battery cells sampled from other sprites | `mfrmo_25` laid out otherwise | frame, digits, TIME and both plates mapped; battery cells, small digits and progress bars stay EXTREME's |
+| Nonstop/Oni result | judgment rows one off, wrong labels | `orsob_25` laid out like `rslob_25` | the Result table (judgments, digits, password); `orsdl_25` big digits keep EXTREME's (`KEEP_OWN`) |
+| Result | the level panel beside the rank letter showed MAX2's plate, the POINT rows blank | `rsldl_25`: EXTREME stacks LEVEL and POINT bars, MAX2 two LEVEL bars | letters and kanji tiles mapped; the panel is EXTREME's, recoloured to MAX2's grey |
+| Select Music | sort tabs cut from MAX2's one-line BEST ABC BPM strip, BEGINNER tile became MAX2's circle, 1P/2P mini icons blank | `mslob_25` | the matching sprites mapped; sort tabs, BEGINNER tile and mini icons stay EXTREME's (icons recoloured) |
+
+The same tables map the other way and between MAX2 and MAX: MAX2/MAX engine + EXTREME theme
+(`gmob_25`, the Result atlas `rslob_25`, `mslob_25`, `rsldl_25`; MAX2 also `mfrmo_25`, `orsob_25`),
+EXTREME + MAX (`gmob_25`, `mslob_25`, `rsldl_25`) and EXTREME + 5thMIX (`gmob_25` words and combo).
+Checked and left as they are: `botan_25` rows sit a few pixels off EXTREME's (MAX2's own layout,
+drawn the same way), the STAGE/SPEED window (`mslwi_16`, another shape) stays EXTREME's cream box,
+and on EXTREME + MAX the stage tag covers part of MAX's STAGE plate (MAX's plate sits lower).
 
 ## Older engines: 5thMIX and 4thMIX PLUS
 

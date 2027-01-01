@@ -7,6 +7,7 @@ What doesn't work, or hasn't been checked. Details in the linked docs.
 - **Song caps:**
   - EXTREME's patched cap is 505 songs; the 444-song omnimix is the largest build tested.
   - MAX2's patched cap is 179 (`--songcap 179`), verified in MAME with a 179-song omnimix ([docs/mix-max2.md](mix-max2.md)). Builds made before 2026-12-30 hang past 155 songs; rebuild them.
+  - MAX, 5thMIX and 4thMIX PLUS keep only 1,024 flash file table entries in RAM (MAX2 too without `--songcap`). Their song caps bind first (MAX 119 songs = 733 files; 5thMIX and 4thMIX PLUS can only swap songs), and `build` refuses a library over 1,024 files. A future song-cap patch past about 177 MAX songs, or about 80 added on 5thMIX / 4thMIX PLUS, would need MAX2's table move too; past the limit MAME hangs at boot or on a song whose files fell out ([docs/file-table.md](file-table.md#the-older-engines-1024-entries-max2-max-5thmix-4thmix-plus)).
 - **Courses (EXTREME only):**
   - EXTREME allows 31 courses per mode. Stock uses 30 Oni and 25 Nonstop.
   - Stock courses are never dropped or replaced.

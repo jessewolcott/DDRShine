@@ -124,6 +124,8 @@ The build now refuses a MAX2 library with more than 1,024 flash files without `-
 more than 2,048 with it (2,048 entries end at onboard `0xFEC000`, below the checksum spare bytes
 at `0xFEF000`). 179 songs use 1,144. `max2_idcap.py check` reports builds patched before this fix (185 words) as
 `unknown`; rebuild them.
+MAX, 5thMIX and 4thMIX PLUS have the same 8-sector, 1,024-entry loader; `build` refuses them over
+1,024 files too ([file-table.md](file-table.md#the-older-engines-1024-entries-max2-max-5thmix-4thmix-plus)).
 
 Not changed on purpose: the card's save-slot loops (FUN_800338d0, FUN_8003fb34: slots < 0x78),
 the card score save's id check (FUN_800a4508: ids 1..119), coordinates (`0x80080088`,

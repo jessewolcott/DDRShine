@@ -103,5 +103,11 @@ The profile's navigation:
 | mdb.bin | 11,264 bytes (0x2C00) | the gap after the loaded copy (0x801678b0..0x8016a4b0) |
 | mp3_tab entries | 308 | stock + terminator |
 | all.csq | 22,884 bytes | largest stock chart |
+| flash files | 1,024 | the loader (FUN_8002a8dc) reads 8 sectors into RAM at 0x8010cb78 and counts up to 0x400 (`sltiu` at 0x8002a938; the second program copy at 0x150000 has the same loader); stock has 785, 3 per song, so about 79 more songs |
+
+With 1,100 table entries (alias entries, test only) a stock build boots and opens Select Music,
+but DEAD END, whose chart and background had fallen past the 1,024th entry, froze the game on
+Select Step; at 1,024 it plays. `build` refuses a library over 1,024 files (docs/file-table.md,
+"The older engines").
 
 As for 5thMIX, the song cap is the stock count (swap, don't grow) until the loader's tables are traced.

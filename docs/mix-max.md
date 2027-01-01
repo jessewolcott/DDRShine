@@ -58,6 +58,14 @@ Going past 119 would need a MAX2-style idcap patch, which hasn't been done.
 Other limits: `mp3_tab` holds 320 entries (two per song plus stock's extras, so about 140 songs);
 the PC card had 13.1 MB free after 18 added songs at about 70 KB each.
 
+**Flash file table: 1,024 entries.** The loader (FUN_8002d894) reads 8 sectors into a 16 KB RAM copy at
+`0x8012c248` and counts at most `0x400` entries (`sltiu` at `0x8002d8f8`), like MAX2's stock program.
+Stock MAX has 348 flash files and each added song adds 5, so the table holds 135 added songs (177
+in all); the song cap of 119 (77 added, 733 files) binds first. `build` refuses a MAX library over
+1,024 files. In MAME, a stock build given 1,100 entries (alias entries, test only) stopped on
+"NOW LOADING...(48)" at boot; the same build at 1,024 played. A MAX song-cap patch past 177 songs
+would need MAX2's table move too (docs/file-table.md, "The older engines").
+
 Verified in MAME (`Source/agents/maxcap/b60/boot_sheet.png`): 42 stock + 18 MAX2 songs (ids 43..60). The wheel shows them in order (BRILLIANT 2U, BROKEN MY HEART, BURNIN' THE FLOOR …); BROKEN MY HEART, **id 58**, loads its title card and plays (the harness's inputs fail it, so the run ends at GAME OVER, not a Result screen). Untested: card saves for save slots 43+, more than 60 songs, real hardware.
 
 New songs use LOVIN' YOU as their template and get flags 0x40018. The first try used CANDY, whose low flag byte includes the hidden bit 0x80, so the new song never appeared on the wheel.

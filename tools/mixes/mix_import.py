@@ -591,7 +591,9 @@ def est_song_bytes():
 
 
 def files_per_song():
-    return FILES_PER_SONG - (1 if ART_CD != "off" else 0)
+    """Flash files one imported song adds on the current engine (EXTREME, MAX2, MAX 5; 5thMIX 4;
+    4thMIX PLUS 3), less the background when --art-cd keeps it on the CD."""
+    return len(mixprofile.CURRENT.song_files) - (1 if ART_CD != "off" else 0)
 
 
 def song_flash_parts(built, code=None):
@@ -640,10 +642,14 @@ def card_free(ws, lib):
     return free + freed
 
 
-def table_files():
+def table_files(songcap=True):
     """Flash files the current engine's table can hold: EXTREME 3,071 (with tools/patch/filetable.py);
-    MAX2 2,048 (its program reads 1,024 entries, tools/patch/max2_idcap.py with --songcap 2,048)."""
-    return 0x800 if mixprofile.CURRENT.id == "max2" else FILE_TABLE_MAX - 1
+    MAX2 1,024 (2,048 with --songcap: tools/patch/max2_idcap.py moves the table); MAX, 5thMIX and
+    4thMIX PLUS 1,024, all their programs keep in RAM (mixprofile file_table, docs/file-table.md)."""
+    P = mixprofile.CURRENT
+    if P.clarity:
+        return FILE_TABLE_MAX - 1
+    return 0x800 if P.id == "max2" and songcap else P.file_table
 
 
 def limits(ws, lib, max_songs=MAX_SONGS):
@@ -658,9 +664,9 @@ def limits(ws, lib, max_songs=MAX_SONGS):
     for a in lib["add"]:
         b = os.path.join(ws, "library", a["code"], "built")
         used += song_flash_bytes(b, a["code"]) if os.path.isdir(b) else est_song_bytes()
-    n_removed_files = (files_per_song() if ART_CD == "all" else FILES_PER_SONG) * sum(1 for c in lib["remove"] if library.stock_mdb(ws).find(c))   # build drops them
+    n_removed_files = (files_per_song() if ART_CD == "all" else len(P.song_files)) * sum(1 for c in lib["remove"] if library.stock_mdb(ws).find(c))   # build drops them
     return dict(songs=max_songs - n_songs,
-                files=min(FILE_LIMIT, table_files()) - len(man["files"]) + n_removed_files
+                files=min(FILE_LIMIT, table_files(max_songs > P.max_song_id)) - len(man["files"]) + n_removed_files
                 - files_per_song() * len(lib["add"])
                 + (sum(1 for e in man["files"] if (e.get("path") or "").endswith("_bk.cmt")) if ART_CD == "all" else 0),
                 card=card_free(ws, lib) - used)
