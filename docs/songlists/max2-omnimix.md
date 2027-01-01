@@ -1,4 +1,4 @@
-# MAX2 omnimix (155 songs, the most verified in MAME)
+# MAX2 omnimix (155 songs)
 
 155 songs on the MAX2 engine. By origin: stock MAX2 116, EuroMIX 2 28, 5thMIX 6, MAX 5.
 

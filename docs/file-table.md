@@ -86,6 +86,60 @@ Capacity with the patch (EXTREME base, 1,641 stock files, 490 `/DAT` records):
 So after this patch, flash space is the binding limit. Getting past it needs smaller per-song art
 (`_bk`/`_ta`/`_nm`), sharing files, or moving art to the CD: a separate project.
 
+## The older engines: 1,024 entries (MAX2, MAX, 5thMIX, 4thMIX PLUS)
+
+Checked on 2027-01-01 from each program on the SuperDisc DVD (scratch scanner and MAME runs under
+`Source/agents/filetable/`, not in git). EXTREME's loader reads 16 sectors; the four older programs
+read **8 sectors (16 KB) from onboard sector `0x1fc8` into RAM and count at most `0x400` entries**
+(observed). The flash image may hold more, but the RAM copy keeps only the first 1,024 hashes, so
+every file whose hash sorts after them is missing. The lookup binary-searches the RAM copy; on a miss
+it computes a `FLASH ROM FILE ACCESS ERROR` message but the call that would show it is a `nop`
+(observed on MAX at `0x8002d174`, as on MAX2), so it returns with the sector and size unset and the
+reader goes on with garbage (MAX2's failure mode: docs/mix-max2.md).
+
+| Engine | Loader (reads, counts) | RAM copy, 16 KB | Count | Lookup | Stock files | Files per song | Room in the table |
+|---|---|---|---|---|---|---|---|
+| MAX2 (`7G`) | FUN_8002ab3c: 8 sectors, `sltiu …,0x400` at `0x8002aba4` | `0x801393d0` | `0x800cf808` | FUN_8002a660 | 829 | 5 | 39 songs (**155** total); `--songcap` moves it (2,048) |
+| MAX (`6G`) | FUN_8002d894: 8 sectors (`0x8002d8b0`), `sltiu …,0x400` at `0x8002d8f8` | `0x8012c248` | `0x800c112c` | bases at `0x8002d41c`/`0x8002d420` and `0x8002d470`/`0x8002d4a4` | 348 | 5 | 135 songs |
+| 5thMIX (`5G`) | FUN_80029df8: 8 sectors (`0x80029e14`), `sltiu …,0x400` at `0x80029e5c` | `0x8011c4c0` | `0x800cd0d0` | `0x80029980`/`0x80029984`, `0x800299d4`/`0x80029a08` | 703 | 4 | 80 songs |
+| 4thMIX PLUS (`4PG`, program at `0x60000`) | FUN_8002a8dc: 8 sectors (`0x8002a8ec`), `sltiu …,0x400` at `0x8002a938` | `0x8010cb78` | `0x80110b78` | `0x8002a634`/`0x8002a638`, `0x8002a688`/`0x8002a68c` | 785 | 3 | 79 songs |
+
+(The second program copy in `4PG` at `0x150000` has the same 8-sector, `0x400` loader.)
+
+Each engine's other limits bind first, so no library the builder accepts reaches 1,024 files there:
+
+| Engine | Song cap (no patch) | Most files a library can have | Binding limit |
+|---|---|---|---|
+| MAX | 119 (42 stock + 77 added) | 348 + 5 × 77 = 733 | song cap (and mp3_tab's 320 entries) |
+| 5thMIX | 122, the stock count: swap, don't grow | 703 | song cap |
+| 4thMIX PLUS | 150, the stock count | 785 | song cap |
+| MAX2 | 119, or up to 179 with `--songcap` (1,144 files) | 1,024 without `--songcap`, 2,048 with it | song cap |
+
+So the table only matters once a song-cap patch lets MAX grow past 177 songs (135 added) or
+5thMIX / 4thMIX PLUS grow by about 80. No relocation patch is written for them: there is nothing to
+test it with yet. It would be MAX2's seven words (the loader's base, sector count and limit and the
+lookup's bases above) plus free RAM verified the same way; the count word stays where it is.
+
+**Builder:** each profile carries `file_table` (`tools/mixes/mixprofile.py`: 0x400 for the four older
+engines, 0x7FF for EXTREME). `build` refuses a library over it with the engine's name, the limit and
+the stock count (`ddrshine.py`, before the layout); `--filetable` is refused off EXTREME.
+`mix_import.table_files()` and `limits()` (and so `add-mix`, `picks.py` and the app's room report)
+use the same limit, and count the engine's own files per song (5thMIX 4, 4thMIX PLUS 3).
+
+**Reproduced in MAME** (2027-01-01): a stock build of each engine, then
+`Source/agents/filetable/scratch/alias_old.py` adds alias entries with low hashes (pointing at
+`mp3_tab.bin`'s sectors, no flash space) so the table has exactly 1,024 or 1,100 entries; at 1,100
+the 76 real files that sort last fall past the RAM copy. Evidence in `Source/agents/filetable/evidence/`.
+
+| Build | What falls out | MAME (`test --song`) |
+|---|---|---|
+| MAX, 1,024 entries | nothing | boots; FLASH IN THE NIGHT (`then`, id 10) played to the stage end |
+| MAX, 1,100 | 76 files, among them `data/fpga/fpga_mp3.bin` and 51 song files of 27 songs | stuck on "NOW LOADING...(48) PLEASE WAIT" from 75 s to the end of the 300 s run. A PC probe (`scratch/probe.lua`): the count at `0x800c112c` reads 1,024; from 78 s the CPU sits in the BIOS exception loop (`pc 0x9fc20190`); a RAM dump at 100 s holds high-entropy data from `0x80114400` to `0x801c3000`, over the table copy: the failed lookup's garbage read, as on MAX2 |
+| 5thMIX, 1,024 | nothing | boots; TRIP MACHINE CLIMAX (id 117) played to the stage end, then a second stage (the target, ABSOLUTE, isn't on 5thMIX's wheel, so the harness started what was highlighted) |
+| 5thMIX, 1,100 | 76 files (mostly unnamed system files; `abso_bk.cmt`) | white screen from 3 s, scene stays 0 for 300 s |
+| 4thMIX PLUS, 1,024 | nothing | boots; DEAD END (id 32) played to the stage end |
+| 4thMIX PLUS, 1,100 | 76 files, among them `dead/all.csq` and `dead_bk.cmt` | boots and opens Select Music, but after DEAD END is chosen the screen freezes on Select Step for the rest of the 380 s run |
+
 ## Verified (MAME, 2026-12-19)
 
 Builds and runs are under `Source/agents/filetable/` (not in git).

@@ -11,6 +11,7 @@
   <div class="brand">DDR<span>SHINE</span></div>
   <nav>
     <button data-tab="library" class="active">Library</button>
+    <button data-tab="pool" title="Every song from your discs, and its wheel art">All songs</button>
     <button data-tab="theme">Theme</button>
     <button data-tab="voice">Voice</button>
     <button data-tab="build">Build</button>
@@ -42,6 +43,32 @@
       <div id="grid" class="grid"></div>
       <aside id="detail" class="detail empty"><p>Pick a song.</p></aside>
     </div>
+  </section>
+
+  <!-- ALL SONGS: every song from the discs (catalogue + exports) and its wheel art -->
+  <section id="tab-pool" class="tab">
+    <div class="toolbar">
+      <input id="pl-q" type="search" placeholder="Search title, artist or code">
+      <div class="seg" id="pl-filter">
+        <button data-f="have" class="on" title="Songs we can build: stock or exported from a disc">Available</button>
+        <button data-f="build">In the build</button><button data-f="out">Not in the build</button>
+        <button data-f="noart" title="Missing a title strip (any theme) or a banner">Missing art</button>
+        <button data-f="none" title="Catalogue songs with no export: not on any disc we have">Not ingested</button>
+      </div>
+      <label class="inl">Mix <select id="pl-mix"><option value="">Any</option></select></label>
+      <label class="inl">Strip theme <select id="pl-theme"></select></label>
+      <span class="grow"></span>
+      <span class="hint" id="pl-count"></span>
+    </div>
+    <div class="toolbar">
+      <p class="hint" id="pl-summary"></p>
+      <span class="grow"></span>
+      <button id="pl-sel-strips" class="ghost" disabled title="python tools/strips.py --only ...">Strips for ticked</button>
+      <button id="pl-sel-banners" class="ghost" disabled title="python tools/banners.py --only ...">Banners for ticked</button>
+      <button id="pl-all-strips" class="ghost" title="python tools/strips.py: every missing strip, every theme">All missing strips</button>
+      <button id="pl-all-banners" class="ghost" title="python tools/banners.py: every missing banner">All missing banners</button>
+    </div>
+    <div id="pl-groups"></div>
   </section>
 
   <!-- THEME -->
@@ -122,6 +149,14 @@
           <option value="">The engine's own</option><option value="theme">Follow the theme</option>
           <optgroup label="Mixes (by role)" id="b-announcer-mixes"><option value="max2">DDRMAX2</option><option value="max">DDRMAX</option></optgroup>
           <optgroup label="Voice packs (Voice tab)" id="b-announcer-packs"></optgroup></select></label>
+      <label>Title strips (--title-strips)
+        <select id="b-strips" title="EXTREME: every song in the build with a generated strip gets it (All songs tab, tools/strips.py)">
+          <option value="">Each song's own</option><option value="theme">Generated, in the theme's style</option>
+          <option value="extreme">Generated: EXTREME style</option><option value="max2">Generated: MAX2 style</option>
+          <option value="max">Generated: MAX style</option><option value="5th">Generated: 5thMIX style</option></select></label>
+      <label>Banners (--banners)
+        <select id="b-banners" title="EXTREME: every song in the build with a generated banner gets it (All songs tab, tools/banners.py)">
+          <option value="">Each song's own</option><option value="generated">Generated banners</option></select></label>
       <label>Song cap (--songcap) <input id="b-songcap" type="number" min="0" placeholder="stock"
         title="Extreme 248-505, MAX2 120-179: patch the program for more songs"></label>
       <label>Loading screen name <input id="b-loadname" maxlength="11" size="14" placeholder="EXTREME PRO"

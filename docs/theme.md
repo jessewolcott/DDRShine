@@ -31,6 +31,8 @@ How much of each theme reaches the EXTREME engine (textures mapped out of 151):
 | DDR 5thMIX | `5th` | 60 | SuperDisc |
 | DDR 4thMIX PLUS | `4thplus` | 37 | SuperDisc |
 
+On the 5thMIX and 4thMIX PLUS engines, whose screens use textures the newer mixes don't have, the engine's frames are recoloured to the theme's colours and shared sprites are mapped by meaning ([Older engines](#older-engines-5thmix-and-4thmix-plus)).
+
 The other way works too: EXTREME's theme maps 114 of 130 textures on MAX2. Older mixes share less
 with EXTREME's texture set, so their themes cover less. The 3rd-era mixes use their own texture
 names and share none. Your own art works as well: `tools/theme.py export` writes the engine's
@@ -315,7 +317,7 @@ doubled nearest-neighbour. A dash means the battery's path doesn't reach that sc
 | EXTREME | EXTREME Plus (bootleg) | — | — | <a href="images/theme-extreme-extremeplus-select.png"><img src="images/theme-extreme-extremeplus-select.png" width="160"></a> | <a href="images/theme-extreme-extremeplus-gameplay.png"><img src="images/theme-extreme-extremeplus-gameplay.png" width="160"></a> | <a href="images/theme-extreme-extremeplus-result.png"><img src="images/theme-extreme-extremeplus-result.png" width="160"></a> |
 | MAX2 | EXTREME Plus (bootleg) | — | <a href="images/theme-max2-extremeplus-difficulty.png"><img src="images/theme-max2-extremeplus-difficulty.png" width="160"></a> | <a href="images/theme-max2-extremeplus-select.png"><img src="images/theme-max2-extremeplus-select.png" width="160"></a> | <a href="images/theme-max2-extremeplus-gameplay.png"><img src="images/theme-max2-extremeplus-gameplay.png" width="160"></a> | <a href="images/theme-max2-extremeplus-result.png"><img src="images/theme-max2-extremeplus-result.png" width="160"></a> |
 
-Select Difficulty shots are from `Source/agents/diffsel/final` (2026-12-21; EXTREME sits on BEGINNER, which stays its own: see "Select Difficulty" for the themed LIGHT check). MAX2 + MAX and MAX + MAX2 were added to the battery for that screen; their other screens weren't reviewed. 4thMIX PLUS theming is out of scope.
+Select Difficulty shots are from `Source/agents/diffsel/final` (2026-12-21; EXTREME sits on BEGINNER, which stays its own: see "Select Difficulty" for the themed LIGHT check). MAX2 + MAX and MAX + MAX2 were added to the battery for that screen; their other screens weren't reviewed. 5thMIX and 4thMIX PLUS: see [Older engines](#older-engines-5thmix-and-4thmix-plus).
 
 More screens: MAX + EXTREME [Select Style](images/theme-max-extreme-style.png); 5thMIX + EXTREME [How to Play](images/theme-5th-extreme-howto.png), [Select Style](images/theme-5th-extreme-style.png); EXTREME + MegaMIX [How to Play](images/theme-extreme-megamix-howto.png), [Best Ranking](images/theme-extreme-megamix-ranking.png); EXTREME + EXTREME Plus [How to Play](images/theme-extreme-extremeplus-howto.png), [Hi Scores](images/theme-extreme-extremeplus-ranking.png); MAX2 + EXTREME Plus [Oni Hi Scores](images/theme-max2-extremeplus-ranking.png).
 
@@ -363,10 +365,119 @@ Still open:
 - EXTREME + MAX Result/Select header: a small "?" box left of the title remains (not from `selob_25`'s icon cells; source texture not found yet).
 - MARVELOUS, FAST, SLOW, "No Data" and DATA/1P on EXTREME's Result stay EXTREME-styled (the other mixes have no such sprites).
 - EXTREME + MAX2/MAX/5th gameplay: the judgment atlas `gmob_25` takes the theme's words, but EXTREME's MARVELOUS!! (0,143)-(96,158) and FAST, SLOW and the green combo under each (0,158)-(64,213) are put back over it (`theme_rects.KEEP_RECTS`); before, they showed blank (MAX2), MAX's LIGHT/STANDARD/HEAVY badges or 5th stage tags.
+- EXTREME + MAX2/MAX/5th Select Music: the foot-rating panel under the radar ("/1 PLAYER  2 PLAYER/" over a black box, `mslob_25` (32,208)-(272,237)) stays EXTREME's (`theme_rects.KEEP_RECTS`). The screen doesn't clear that area each frame: the opaque panel is what wipes the previous song's feet and rating digit. MAX2's atlas is transparent there, so under the MAX2 theme the feet piled up as the wheel moved (the most feet of any song passed, digits drawn over each other) until a folder change redrew the screen (GitHub issue #4). MAX showed its STAGE/SPEED bar there and 5th a gradient.
 - MAX + EXTREME Best Ranking: MAX's own "BEST RANKING" header sprite sits over the title painted into EXTREME's background (`scrbk_16`).
 - MAX2/MAX + EXTREME: radar captions sit where MAX2/MAX place them (engine layout), now with the right text in each.
-- 4thMIX PLUS theming is out of scope (decision 2026-12-21): 4th PLUS + EXTREME stays as it is (title, fonts and How to Play themed; its other screens use other texture names and keep 4th PLUS's look). No further theme work is planned for it.
+- 5thMIX and 4thMIX PLUS engines: frames tinted and sprites mapped by meaning since 2026-12-30; what stays their own is listed under [Older engines](#older-engines-5thmix-and-4thmix-plus).
 - Atlases still without tables keep the engine's own, so those screens look like the engine's mix: Select Style, Best Ranking and 5th's select atlas. (Select Difficulty is mapped: next section.)
+
+### Sprite audit: EXTREME engine + MAX2 theme (2027-01-01, GitHub issues #1 and #3)
+
+Every atlas copied whole from MAX2 onto EXTREME was compared cell by cell (the stock exports, then
+MAME footage of stock EXTREME, stock MAX2 and the themed build: `Source/agents/max2theme`). The
+cells come from the drawers in each program, so the rectangles are the ones the engine samples.
+
+| Screen | Was | Cause | Fix (`tools/mixes/theme_rects.py`) |
+|---|---|---|---|
+| Gameplay | MISS drawn with BOO's last rows over its cut-off top (#1); every judgment 1-4 rows off | `gmob_25`: EXTREME's words are 15 px apart from y 0, 14 rows (V = 15 × (type − 2)); MAX2/MAX's 16 px, 15 rows | `RECTS` gmob tables: each word centred in the engine's cell |
+| Gameplay | "combo" squashed: FreeZe!'s bottom over half the word (#3) | EXTREME samples (0,120) 50×13, MAX2 keeps it at (0,128) 42×10 | pasted on the cell's bottom-left, next to the digits (`BOTTOM_LEFT`) |
+| Gameplay | Stage tag read "2nd" with part of "3rd" on the first stage | EXTREME's tags are 52×11 at (76, 78 + 11n), MAX2's 44×8 at (84, 72 + 8n), MAX's 64×12 at (64, 72 + 12n) | tag by tag |
+| Gameplay | Option marks two rows off (x1.5 showed where x0.25 is) | EXTREME has x0.25 and x0.5 first; MAX2/MAX start at x1.5 | row by row; x0.25/x0.5 stay EXTREME's |
+| Gameplay | A dark line through the bottom frame and the CREDIT row | a 2×10 mark in MAX2's `mfrm_25` (111,53) that MAX2 never samples | covered with the black beside it |
+| Nonstop/Oni gameplay | GAME OVER plates, TIME and battery cells sampled from other sprites | `mfrmo_25` laid out otherwise | frame, digits, TIME and both plates mapped; battery cells, small digits and progress bars stay EXTREME's |
+| Nonstop/Oni result | judgment rows one off, wrong labels | `orsob_25` laid out like `rslob_25` | the Result table (judgments, digits, password); `orsdl_25` big digits keep EXTREME's (`KEEP_OWN`) |
+| Result | the level panel beside the rank letter showed MAX2's plate, the POINT rows blank | `rsldl_25`: EXTREME stacks LEVEL and POINT bars, MAX2 two LEVEL bars | letters and kanji tiles mapped; the panel is EXTREME's, recoloured to MAX2's grey |
+| Select Music | sort tabs cut from MAX2's one-line BEST ABC BPM strip, BEGINNER tile became MAX2's circle, 1P/2P mini icons blank | `mslob_25` | the matching sprites mapped; sort tabs, BEGINNER tile and mini icons stay EXTREME's (icons recoloured) |
+
+The same tables map the other way and between MAX2 and MAX: MAX2/MAX engine + EXTREME theme
+(`gmob_25`, the Result atlas `rslob_25`, `mslob_25`, `rsldl_25`; MAX2 also `mfrmo_25`, `orsob_25`),
+EXTREME + MAX (`gmob_25`, `mslob_25`, `rsldl_25`) and EXTREME + 5thMIX (`gmob_25` words and combo).
+Checked and left as they are: `botan_25` rows sit a few pixels off EXTREME's (MAX2's own layout,
+drawn the same way), the STAGE/SPEED window (`mslwi_16`, another shape) stays EXTREME's cream box,
+and on EXTREME + MAX the stage tag covers part of MAX's STAGE plate (MAX's plate sits lower).
+
+## Older engines: 5thMIX and 4thMIX PLUS
+
+EXTREME, MAX2 and MAX share most texture names, so a theme from one swaps almost completely on
+the others. 5thMIX and 4thMIX PLUS draw most screens from textures the newer mixes don't have
+under any name: 5th's cyan frames (`mslbk_16`, `sslbk_16`, `cslbk_16`, the `selup_16` title bars),
+4th PLUS's red and orange bars (`gslbk_16`, `mslbk_16`, `lslbk_16`), and their own atlases.
+Before 2026-12-30 those screens kept the engine's look, and some same-named atlases were copied
+whole from a theme with another layout. `tools/mixes/theme_rects.py` now reaches them in three ways:
+
+- **Sprites by meaning** (`OLDER_RECTS`, merged into `RECTS`): stage labels (1st..Final) on 5th's
+  Select Music, judgment words and "combo" in 5th's `gmob_25` and 4th PLUS's `gamen_25`, READY /
+  HERE WE GO / CLEARED / FAILED on 4th PLUS, SINGLE / VERSUS / DOUBLE on both Select Style screens,
+  4th PLUS's screen titles (Select Music, Select Step, Select Style, Result, Select Course: the
+  theme's title plates from `selob_25`, plate and all), GAME OVER from EXTREME's `hgove_25`, and
+  5th's 512×320 attract cards: the theme's title logo (`otitl_25`, cropped from its 640×480
+  title) and WARNING screen (`owarn_16`). 5th's gameplay score digits and rank letters
+  now also map from MAX2 and MAX. A sprite is trimmed to its drawn pixels and scaled down into the
+  engine's area for it (`FIT`; `KEY` removes the plate colour first, used for EXTREME's
+  SINGLE / VERSUS / DOUBLE on its white plate).
+- **Tint** (`TINT`): frames and backgrounds with no counterpart keep their layout and take the
+  theme's colours. `theme_tones` reads the theme's main panel and accent colours from its own
+  textures (EXTREME: dark olive and lime; MAX2: grey and orange; MAX: teal), and `tint` maps each
+  colour by brightness onto black, panel, accent, pale accent, white. Greys (white text, black
+  outlines) are kept. 5th: the Select Style, Select Character, Select Music and Result frames, the
+  title bars, the bottom strip, the wheel bars (`msltt_16`) and BPM dancers, the attract card frame
+  (`obk_16`, `oobj_25`). 4th PLUS: Select Genre and its list, Select Music's header, the mode and
+  link screens, the Result header.
+- **Fixes to name matches** that were wrong: EXTREME's `gover_25` is its "Try Extra Stage!!"
+  texture, but 5th's and 4th PLUS's hold GAME OVER and DANGER, which went black; 5th's `mslob_25`,
+  `sslob_25` and `gmob_25` were copied whole from MAX2 and MAX (garbled Select Style SINGLE, stage
+  label and wheel, "FreeZe!" over the gameplay stage tag, score `0101010101`).
+
+Coverage (mapped / engine textures, `themes.py coverage`):
+
+| Theme | 5thMIX before | 5thMIX now | 4thMIX PLUS before | 4thMIX PLUS now |
+|---|---|---|---|---|
+| EXTREME | 54/146 | 72/146 | 33/241 | 50/241 |
+| MAX2 | 59/146 | 72/146 | 34/241 | 50/241 |
+| MAX | 61/146 | 74/146 | 35/241 | 51/241 |
+
+("Before" counted the wrong whole copies above as mapped.) Stock builds are untouched: all of
+this runs only with `--theme` (stock 5th and 4th PLUS rebuilds still differ from the originals only
+in the checksum block). Themes on EXTREME, MAX2 and MAX map byte for byte as before.
+
+Checked in MAME (2026-12-30, `Source/agents/themes/`: `before/` with the old code, `after1/`,
+`after2/` and `after3/` with the new; battery cases `theme-5th+extreme`, `theme-5th+max2`,
+`theme-4thplus+extreme`, `theme-4thplus+max2`): each themed build installs, boots, reaches Select Music, plays its song
+and ends the stage.
+
+Before (left, the old code) and after (right), from those runs:
+
+| 5thMIX + EXTREME | 5thMIX + MAX2 | 4thMIX PLUS + EXTREME | 4thMIX PLUS + MAX2 |
+|---|---|---|---|
+| <a href="images/theme-older-5th-extreme.png"><img src="images/theme-older-5th-extreme.png" width="200"></a> | <a href="images/theme-older-5th-max2.png"><img src="images/theme-older-5th-max2.png" width="200"></a> | <a href="images/theme-older-4thplus-extreme.png"><img src="images/theme-older-4thplus-extreme.png" width="200"></a> | <a href="images/theme-older-4thplus-max2.png"><img src="images/theme-older-4thplus-max2.png" width="200"></a> |
+
+5thMIX + EXTREME: Select Style, Select Music, gameplay (EXTREME's GOOD), DANGER (black before:
+the `gover_25` name match) and the attract WARNING card. 5thMIX + MAX2: before, Select Style's
+SINGLE and the stage label were garbled, the difficulty feet were missing, the gameplay stage tag
+read "FreeZe!" and the score `0101010101`. 4thMIX PLUS + EXTREME: Select Genre, Select Music and
+gameplay against the gallery's earlier shots, then Select Style, Select Step and FAILED (no
+earlier shot). 4thMIX PLUS + MAX2: after only.
+
+5th's attract cards with the EXTREME theme, from an attract-only run (`Source/agents/themes/attract`):
+the WARNING card and the title card (`owarn_16`, `otitl_25`) inside the tinted frame.
+
+<img src="images/theme-older-5th-extreme-cards.png" width="480">
+
+What stays the engine's own, and why:
+
+| Screen | What | Why |
+|---|---|---|
+| 5th Select Character | the 15 character portraits (`chr*_25`, `cslic_25`), names | no theme has characters; the frame is tinted |
+| 5th Select Style | the pads (`sslop_25`), speech bubbles, stage counts | other layouts; tinting would recolour the pink/blue arrows |
+| 5th Select Music | the blue circles behind the wheel and the selection highlight | not found in any texture (likely drawn by the program) |
+| 5th Select Music | difficulty badges, sort tabs, EDIT DATA, rank letters in `mslob_25` | EXTREME/MAX2 have no such sprites or another set; rank letters only show with saved scores |
+| 5th attract | the Dancemania credit cards (`ocd_25`, `otosh_25`) | licensing cards, 5th's content |
+| 5th / 4th PLUS gameplay | DANGER word, stage tags, BASIC/TRICK/MANIAC badges, option names | no counterpart sprite (EXTREME's DANGER is a full picture with flames) |
+| 4th PLUS | Select Genre title "SELECT GENRE", the genre names | no theme has genres; tinted |
+| 4th PLUS | Select Step badges (BASIC/TRICK/MANIAC/BATTLE) | no counterpart |
+| both | fonts with another cell size (`nm2020`, 4th PLUS's `aa0808`, `nm1821`, `acxx20`) | glyph cells and metrics differ |
+| both | song wheel art, banners, title strips | library art, not theme |
+| both | boot screens | drawn by program text |
 
 ## Select Difficulty
 

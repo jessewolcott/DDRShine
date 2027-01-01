@@ -20,11 +20,15 @@ block is `boot/checksum.dat` at `0xFE0000`, which the build recomputes, plus the
 
 | Engine | Onboard image | Bytes a stock build changes | Card image |
 |---|---|---|---|
-| EXTREME | `8GP` | 4,154 | `8C` identical |
+| EXTREME | `8GP` | 6,491 | `8C` identical |
 | MAX2 | `7G` | 3,625 | `7C` identical |
 | MAX | `6G` | 3,888 | `6C` identical |
 | 5thMIX | `5G` | 3,890 | `5C` identical |
 | 4thMIX PLUS | `4PG` | 3,625 | `4PC` identical |
+
+EXTREME's count is the checksum block (4,154 bytes) plus the patches every EXTREME build gets,
+stock or not: the operator-menu fix (testmenu), fastlookup and wheelsort. `main` at `a487026` gives
+6,491 too.
 
 Run it after any change to the build path. Every merge since it was added has passed.
 
@@ -219,20 +223,33 @@ Earlier (2026-12-20, contact-sheet review): Run on 2026-12-20 against `main` plu
 
 - MAX 300's chart is 23,588 bytes once 4thMIX PLUS's couple and battle charts are added, over
   the largest stock 4thMIX PLUS chart (22,884), so the build refuses it. `swap-4thplus` uses CANDY.
-- `omni-max2` stops at 160 songs, not 179: the fill runs out of PC card space first.
+- `omni-max2` stopped at 160 songs, not 179, because `add-mix --max-songs` counted MAX2's 19
+  Nonstop/Oni-only records as songs (179 − 135 = 44 added). Fixed 2026-12-30: they no longer count,
+  so the case now fills to 179.
+- The flash file table: MAX, 5thMIX and 4thMIX PLUS keep 1,024 entries in RAM, like MAX2's stock
+  program. No battery case reaches it (their song caps bind first), so it was checked with alias
+  entries on stock builds (2027-01-01): at 1,024 entries each engine played a song to the stage end;
+  at 1,100, MAX stopped on "NOW LOADING...(48)", 5thMIX on a white screen, and 4thMIX PLUS froze
+  after choosing DEAD END, whose files had fallen out. `build` now refuses over 1,024 files on all
+  four older engines ([file-table.md](file-table.md#the-older-engines-1024-entries-max2-max-5thmix-4thmix-plus)).
 
-### Open: MAX2 hangs with 160 songs
+### Fixed: MAX2 hung with 160 songs
 
 The 160-song MAX2 build installs and boots, but after Select Difficulty the "Go for it!" loading
 screen never ends, so Select Music never opens. Bisecting with the same fill order: 140, 150 and
 155 songs open Select Music and play; 160 hangs. Dropping the first five added songs instead of the
 last five (155 songs, including the five that pushed it to 160) also works, so it's the count, not
-a particular song. The limit is somewhere from 156 to 159. Until it's traced, treat **155** as
-the most songs verified on MAX2 (`omni-max2-155`); `--songcap 179` still builds more.
+a particular song.
+
+Cause (2026-12-30): MAX2's program keeps only 1,024 flash file table entries in RAM, and 155 songs
+make exactly 1,024. Past that, a Select Music texture that sorts near the end of the table isn't
+found, and the failed lookup overwrites RAM and crashes into the BIOS. `--songcap` (max2_idcap)
+now moves the table and reads 2,048 entries. A 179-song build plays song id 179 to the Result screen
+([mix-max2.md](mix-max2.md#going-past-119-songs-build---mix-max2---songcap-n)).
 
 ## Screen checks: scripts for `test --script`
 
-Three MAME scripts in `tools/mame/lua/` drive an EXTREME-engine build to one screen and record
+Four MAME scripts in `tools/mame/lua/` drive an EXTREME-engine build to one screen and record
 what is there. Each is run on a build that already has a disc image (`build` without `--nochd`):
 
 ```
@@ -246,6 +263,7 @@ python tools/ddrshine.py test --out BUILD --seconds 400 --script tools/mame/lua/
 | `themeshots.lua` | A theme's Select Difficulty and Select Option screens: screenshots as the cursor moves on each ([theme.md](theme.md)) | Screenshots |
 | `roulette.lua` | RANDOM and ROULETTE on Select Music: spins ROULETTE, stops it, plays the song. They are only on the wheel in the new sort, so build with `--default-sort new`; the wheel opens just below ROULETTE | Screenshots; the log lists each highlighted song id |
 | `versionwheel.lua` | The version sort's order: opens each version folder and logs its songs, for checking title order (`wheelsort.py`, [mods.md](mods.md)). The build must open in the version sort (the omnimix default) | `T id rank title` per song and `F folder ids` per folder |
+| `foldercheck.lua` | Custom folders (`build --folders`, [builder.md](builder.md#custom-folders---folders)): logs every folder's group key and songs, opens each folder, then plays the first song of folder `DDRS_PLAY_FOLDER` (0-based) through to its stage end. Works for any folder sort (version, abc) | `G n key start count`, `F header ids`, `P folder song`, scene changes |
 
 Screenshots go to `BUILD/snap/` and a contact sheet to `BUILD/boot_sheet.png`; the log is
 `BUILD/script_out.txt` (`DDRS_OUT`). Each script coins in at 110 s (`DDRS_COIN_AT`).

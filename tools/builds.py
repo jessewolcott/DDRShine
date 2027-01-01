@@ -46,7 +46,7 @@ RECIPE_OPTS = {"theme": "--theme", "remaster": "--remaster", "unlocks": "--unloc
                "songcap": "--songcap", "allow_streamed_previews": "--allow-streamed-previews",
                "loading_name": "--loading-name", "memcard": "--memcard", "marvelous": "--marvelous",
                "courses": "--courses", "menu_music": "--menu-music", "announcer": "--announcer",
-               "title_strips": "--title-strips", "banners": "--banners"}
+               "title_strips": "--title-strips", "banners": "--banners", "folders": "--folders"}
 
 # The SuperDisc DVD's mixes: id -> (menu title, onboard image, card image, CD folders, root files)
 _DCT_ROOT = tuple([f"D{n:04d}.DAT" for n in range(32)] + [f"DATA{n:02d}JC.BIN" for n in range(33)])
@@ -529,25 +529,15 @@ def _fpga_bitstream(files):
     return fancymenu.fpga_bitstream(images())
 
 
-def make_disc(items, out_iso, chd=True, mame_dir=None, progress=None, menu_style="graphical", video=None):
+def make_disc(items, out_iso, chd=True, mame_dir=None, progress=None, menu_style="graphical", video=None,
+              verify=True):
+    """verify: add VERIFY INSTALLED to the graphical menu (if there's a slot for it)."""
     menu, files, notes = plan(items)
     from iso9660 import Iso
     iso = Iso(DVD)
     exe = installer.write_menu(bytearray(iso.read_file("PSX.EXE")), menu)
     iso.close()
-    if menu_style == "graphical":
-        import fancymenu
-        ents = menu_entries(items, menu)
-        table = fancymenu.table_address(exe)
-        test = {"fpga": _fpga_bitstream(files)}
-        room = fancymenu.DATA_MAX - len(fancymenu.data_block(table, ents, None, test, boot=True)) - 4096
-        vid = menu_video(video, min(room, 600 * 1024))
-        exe, menu_file = fancymenu.install(bytes(exe), fancymenu.data_block(table, ents, vid, test, boot=True))
-        # PSX.EXE keeps the SuperDisc's size and load address; its stub reads the menu file
-        files[fancymenu.MENU_FILE] = ("bytes", menu_file)
-        notes.append("graphical menu, " + (f"background video {len(vid) // 1024} KB" if vid else "no video"))
-    for n in BOOT_NAMES:
-        files[n] = ("bytes", bytes(exe))
+    # the images in their final form first: VERIFY INSTALLED's sums are made from them
     for path, src in list(files.items()):
         if src[0] == "patch":
             _, g, c, engine, mapping, seal = src
@@ -556,6 +546,25 @@ def make_disc(items, out_iso, chd=True, mame_dir=None, progress=None, menu_style
             _reseal(img, open(c, "rb").read(), seal)
             files[path] = ("bytes", bytes(img))
             notes.append(f"{path}: {n} folder names patched, checksum resealed")
+    sums = None
+    if menu_style == "graphical":
+        import fancymenu
+        ents = menu_entries(items, menu)
+        table = fancymenu.table_address(exe)
+        test = {"fpga": _fpga_bitstream(files)}
+        # VERIFY INSTALLED takes a menu slot (16 at most, BOOT INSTALLED and TEST MODE included)
+        if verify and len(ents) + 3 <= 16:
+            sums = fancymenu.verify_records(menu, files)
+        room = fancymenu.DATA_MAX - len(fancymenu.data_block(table, ents, None, test, boot=True, verify=sums)) - 4096
+        vid = menu_video(video, min(room, 600 * 1024))
+        exe, menu_file = fancymenu.install(bytes(exe), fancymenu.data_block(table, ents, vid, test, boot=True,
+                                                                            verify=sums))
+        # PSX.EXE keeps the SuperDisc's size and load address; its stub reads the menu file
+        files[fancymenu.MENU_FILE] = ("bytes", menu_file)
+        notes.append("graphical menu, " + (f"background video {len(vid) // 1024} KB" if vid else "no video")
+                     + (", VERIFY INSTALLED" if sums else ""))
+    for n in BOOT_NAMES:
+        files[n] = ("bytes", bytes(exe))
     # order: root files, the builds' folders, the stock folders, the IN images last
     def key(p):
         top = p.split("/")[0] if "/" in p else ""
@@ -568,7 +577,8 @@ def make_disc(items, out_iso, chd=True, mame_dir=None, progress=None, menu_style
     result = {"iso": os.path.abspath(out_iso), "sectors": sectors, "bytes": sectors * 2048,
               "menu": [{"title": t, "onboard": g, "card": c} for t, g, c in menu], "notes": notes,
               "items": items, "menu_style": menu_style,
-              **({"menu_first": 1, "menu_extra": 2} if menu_style == "graphical" else {}), "made": time.strftime("%Y-%m-%d %H:%M:%S")}
+              **({"menu_first": 1, "menu_extra": 3 if sums else 2, "menu_verify": bool(sums)}
+                 if menu_style == "graphical" else {}), "made": time.strftime("%Y-%m-%d %H:%M:%S")}
     if chd:
         mame_dir = mame_dir or os.environ.get("DDRSHINE_MAME", r"H:\Github\mame")
         out_chd = os.path.splitext(out_iso)[0] + ".chd"

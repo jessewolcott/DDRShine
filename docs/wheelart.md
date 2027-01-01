@@ -112,9 +112,15 @@ uses the best art any of the song's mixes has:
 | Method | Source | What it does |
 |---|---|---|
 | copy | MAX, MAX2, EuroMIX 2, 4thMIX PLUS, console discs | Takes the real banner as it is. |
-| logo | 3rdMIX PLUS, 3rdMIX Korea, EuroMIX, Solo 2000 | Scales the title logo up to fill the banner, over the song's dimmed background. The import places the logo at its own size, so it looks small. |
+| logo | 3rdMIX PLUS, 3rdMIX Korea, EuroMIX, Solo 2000 | Scales the title logo up into x 6..182, over the song's dimmed background. The import places the logo at its own size, so it looks small. |
 | jacket | 5thMIX | 5thMIX's own banners are tight crops. This finds the lettering in the full jacket and frames it. |
 | text | No art at all (Disney's RAVE, Dreams Come True, TRUE KiSS DESTiNATiON) | Draws a DDR SHINE style banner from the title and artist. |
+
+The game draws the song's version badge over the banner's top right (about x 185-255, y 0-45, animated).
+The logo and text banners keep their lettering in x 6..182, left of it. Checked in MAME on an EXTREME
+omnimix (MAX2 theme, `--banners generated`): the text banners of Disco Inferno, It's a Small World
+(Ducking Hardcore Mix) and Supercalifragilisticexpialidocious and the jacket banner of 17才 show
+clear of the badge. Before the fix, the logo of (Mucho Mambo)Sway ran under it.
 
 `sources.csv` records the method and the source mix for each banner. `--sheet` writes contact sheets of
 the logo, jacket and text banners.

@@ -6,7 +6,8 @@ What doesn't work, or hasn't been checked. Details in the linked docs.
 - **Lights:** checked in MAME on the four cabinet lamps (EXTREME, MAX2, 5thMIX engines); the neon (lamp bit 0) isn't exposed by MAME, and a 5thMIX stock song wasn't followed to the end (the harness fails it early). [docs/lights.md](lights.md)
 - **Song caps:**
   - EXTREME's patched cap is 505 songs; the 444-song omnimix is the largest build tested.
-  - MAX2's patched cap is 179, but only 155 songs are verified in MAME. At 160 songs it hangs on the loading screen after Select Difficulty ([docs/testing.md](testing.md)). Keep MAX2 builds at 155 or fewer.
+  - MAX2's patched cap is 179 (`--songcap 179`), verified in MAME with a 179-song omnimix ([docs/mix-max2.md](mix-max2.md)). Builds made before 2026-12-30 hang past 155 songs; rebuild them.
+  - MAX, 5thMIX and 4thMIX PLUS keep only 1,024 flash file table entries in RAM (MAX2 too without `--songcap`). Their song caps bind first (MAX 119 songs = 733 files; 5thMIX and 4thMIX PLUS can only swap songs), and `build` refuses a library over 1,024 files. A future song-cap patch past about 177 MAX songs, or about 80 added on 5thMIX / 4thMIX PLUS, would need MAX2's table move too; past the limit MAME hangs at boot or on a song whose files fell out ([docs/file-table.md](file-table.md#the-older-engines-1024-entries-max2-max-5thmix-4thmix-plus)).
 - **Courses (EXTREME only):**
   - EXTREME allows 31 courses per mode. Stock uses 30 Oni and 25 Nonstop.
   - Stock courses are never dropped or replaced.
@@ -19,7 +20,7 @@ What doesn't work, or hasn't been checked. Details in the linked docs.
   - **MAX** can't take the four long versions: their charts are larger than MAX's chart limit (DYNAMITE RAVE Long ver. is 19,148 bytes against 15,532), so the library refuses them.
 - **MARVELOUS on MAX2, MAX and 5thMIX** is display only: a sprite for the tightest window. Scoring, the result screen and rankings are unchanged ([docs/mods.md](mods.md)).
 - **Themes:**
-  - On 5th and 4th Plus engines a theme only partly applies ([docs/builder.md](builder.md)).
+  - On 5th and 4th Plus engines a theme applies as recolouring plus shared sprites: their character portraits, genre names, Select Step badges, pads and some fonts stay the engine's own ([docs/theme.md](theme.md#older-engines-5thmix-and-4thmix-plus)).
   - Some screens keep the engine's own art inside a swapped theme (atlases with another layout, fonts, the result groove panel); see [docs/theme.md](theme.md#theme-swaps-fit).
 - **Songs:**
   - MAX 300 is too big for 4th Plus: its chart with 4th Plus's couple and battle charts (23,588 bytes) is over the largest stock chart there, so the build refuses it ([docs/testing.md](testing.md)).

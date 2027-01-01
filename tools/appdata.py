@@ -133,6 +133,19 @@ def song(ws, code):
     }
 
 
+def _max_songcap(stock_cap):
+    """The highest --songcap the engine's cap patch allows (EXTREME: idcap, MAX2: max2_idcap)."""
+    import mix_import
+    eng = mixprofile.CURRENT.id
+    if eng == "extreme":
+        return mix_import.MAX_SONGS
+    if eng == "max2":
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "patch"))
+        import max2_idcap
+        return max2_idcap.nid_to_songs(max2_idcap.NID_MAX)
+    return stock_cap
+
+
 def room(ws, songcap=0, art_cd="auto", library_file=""):
     """What the library uses of the build's three limits (tools/mixes/picks.py prints the same)."""
     import library
@@ -144,10 +157,10 @@ def room(ws, songcap=0, art_cd="auto", library_file=""):
     stock_cap = mdbmod.MAX_SONG_ID
     cap = songcap or stock_cap
     left = mix_import.limits(ws, lib, cap)
-    files_total = min(mix_import.FILE_LIMIT, mix_import.FILE_TABLE_MAX - 1)
+    files_total = min(mix_import.FILE_LIMIT, mix_import.table_files(cap > stock_cap))
     out = {
         "art_cd": mix_import.ART_CD, "songcap": cap, "stock_cap": stock_cap,
-        "max_songcap": mix_import.MAX_SONGS if mixprofile.CURRENT.id == "extreme" else stock_cap,
+        "max_songcap": _max_songcap(stock_cap),
         "songs": {"total": cap, "free": left["songs"], "used": cap - left["songs"]},
         "files": {"total": files_total, "free": left["files"], "used": files_total - left["files"],
                   "per_song": mix_import.files_per_song()},

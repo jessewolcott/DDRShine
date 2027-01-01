@@ -152,7 +152,7 @@ The short list:
 
 - Everything is tested in MAME first. On a cabinet the installer menu and the omnimix have
   run; BOOT INSTALLED, the test mode and the new menu look haven't yet.
-- MAX2 builds are verified up to 155 songs. At 160 the game hangs on loading.
+- MAX2 builds are verified up to the 179-song cap in MAME.
 - Courses can't be added yet (stock courses are kept), and long versions cost two stages on
   most engines.
 - Themes only partly apply on the 5thMIX and 4thMIX PLUS engines.

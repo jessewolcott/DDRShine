@@ -138,16 +138,23 @@ Discs get a graphical installer menu unless `disc --text-menu` is given:
 
 The controls are the stock menu's: P1 button 2 steps back, P1 button 3 forward, Start.
 
-Two entries aren't installs:
+Three entries aren't installs:
 - **BOOT INSTALLED**, first, where the cursor starts: 1P Start boots the game already in the
   onboard flash, as the BIOS does with DIP switch 4 on flash. So a cabinet can keep DIP switch 4
   on the CD and the disc in the drive: power on, press Start, play.
   `tools/mame/lua/bootinstalled.lua` runs it in MAME.
+- **VERIFY INSTALLED**, just above TEST MODE: reads the onboard flash and the PC card and
+  checks them against this disc's images (sums the disc builder stores per entry): MATCH with
+  the installed mix's name, MISMATCH with the bad blocks and their chips (31M ... 27H), or
+  EMPTY. It writes nothing. `ddrshine.py disc --no-verify` (or `make_disc(verify=False)`) leaves it out; it is also left out when
+  the menu has no slot for it (more than 13 mixes). `lib/k573tools/mame/lua/verify.lua` runs it
+  in MAME.
 - **TEST MODE**, last: a sound, input and lamp check for the cabinet. DIP switch 1 on starts
   the menu in it. `tools/mame/lua/testmode.lua` runs it in MAME.
 
-See k573tools' README, "Boot installed" and "Test mode". Discs record these entries in their
-`.json` (`menu_first`, `menu_extra`), so `test --entry N` still counts N from the first mix.
+See k573tools' README, "Boot installed", "Verify installed" and "Test mode". Discs record these
+entries in their `.json` (`menu_first`, `menu_extra`, `menu_verify`), so `test --entry N` still
+counts N from the first mix.
 Evidence: `Source/agents/fancymenu/menu_sheet.png` and `t-entry1/proof_sheet.png`.
 
 **INST.STR isn't the installer's video.** PSX.EXE has no reference to it, and its menu is
@@ -169,7 +176,7 @@ prepended the menu) did not boot on one. So the menu is its own file in the disc
 
 | Address | What |
 |---|---|
-| `0x80220000` | `menu.bin`, the menu program (`lib/k573tools/k573/fancymenu/menu.c` and `test.c`, about 21 KB plus a 20 KB buffer) |
+| `0x80220000` | `menu.bin`, the menu program (`lib/k573tools/k573/fancymenu/menu.c`, `boot.c`, `test.c`, `verify.c`: about 36 KB plus 22 KB of buffers; 64 KB at most) |
 | `0x80230000` | the data block, 832 KB at most: pictures, the background video, the MDEC tables |
 
 `fancymenu.install` changes two things inside PSX.EXE's own bytes:

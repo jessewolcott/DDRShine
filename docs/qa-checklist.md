@@ -10,6 +10,9 @@ and which step it was, and add a photo or video if you can.
   DDR5thMixFix, DDR3rdMixFix and the test mode;
 - a way to set DIP switches 1 and 4.
 
+Sections 3a and 7 need a disc built from the `dev` branch, with the omnimix built using
+`--folders` and `--speeds plus`, and a 5thMIX or 4thMIX PLUS build with a theme.
+
 Write down the disc's build commit (`git log -1 --oneline`) before you start.
 
 ## 1. Installer menu (DDR SHINE look)
@@ -29,6 +32,11 @@ Write down the disc's build commit (`git log -1 --oneline`) before you start.
 - [ ] With DIP 4 on, 1P Start boots the installed game without reinstalling it.
 - [ ] With flash empty or corrupt, BOOT INSTALLED fails safely and the menu still works.
 - [ ] Repeat after installing a different mix: the newly installed one boots.
+- [ ] The omnimix gets past BOOT CHECK and plays a song (issue #2). Try it straight away, after a few
+  minutes idle in the menu, and after pressing the 2P buttons (the menu's note sounds).
+- [ ] The progress screen shows GAME FOUND IN THE FLASH, SOUND OFF, CD DRIVE: RESET... then READY,
+  STARTING THE GAME, then five coloured squares along the bottom (white, cyan, yellow, green,
+  magenta). If it stops, note the last line and the last square.
 
 ## 3. TEST MODE
 
@@ -40,6 +48,17 @@ Enter it from the menu entry, then again by booting with DIP 1 on.
 - [ ] **Lights:** each lamp lights in turn and matches the drawn cabinet: top lamps, bass neons, both pads, panel buttons.
 - [ ] **Lights:** ALL ON lights everything, and leaving the page turns everything off.
 - [ ] Leaving the test mode returns to the menu, or reboots with DIP 1 off.
+
+## 3a. VERIFY INSTALLED
+
+- [ ] VERIFY INSTALLED sits just above TEST MODE.
+- [ ] After installing a mix: the scan finishes and shows MATCH with that mix's name. Write down how long the scan took.
+- [ ] Watch the whole scan: no reset, the progress bar moves, the screen keeps redrawing.
+- [ ] 1P Start during the scan cancels it and returns to the menu.
+- [ ] Any 1P button on the result screen returns to the menu.
+- [ ] With the PC card removed, the result says the card is missing (NONE IN SLOT 2?), and with the card in it doesn't.
+- [ ] With a game on flash that isn't on this disc, the result is NOT A MIX ON THIS DISC.
+- [ ] Afterwards, BOOT INSTALLED still boots the game (the check writes nothing).
 
 ## 4. EXTREME omnimix
 
@@ -59,7 +78,7 @@ Enter it from the menu entry, then again by booting with DIP 1 on.
 ## 5. Other engines (if they are on the disc)
 
 - [ ] **MAX2 / MAX / 5thMIX:** MARVELOUS!! shows on well-timed steps, and x0.25 speed is selectable.
-- [ ] **MAX2:** a build over 119 songs loads (verified up to 155).
+- [ ] **MAX2:** a build over 119 songs loads (verified in MAME up to 179).
 - [ ] **Theme swap:** title, Select Music and results show the chosen theme, with no corrupt graphics.
 - [ ] **EXTREME PRO:** in the operator menu, LAMP CHECK and DIP SWITCH CHECK open without crashing.
 
@@ -68,6 +87,14 @@ Enter it from the menu entry, then again by booting with DIP 1 on.
 - [ ] **DDR5thMixFix:** installs from the menu. The song wheel timer is 60 s, and the 1st PASS songs are unlocked.
 - [ ] **DDR3rdMixFix (Korea2 and PLUS):** installs. SSR is the default, VIVID arrows can be chosen, and every 3rd-era song is on one wheel.
 
+## 7. New in `dev`
+
+- [ ] **Custom folders (`--folders`):** Select Music shows the custom folders with readable labels next to the version folders. A song in each custom folder plays; the version folders still open.
+- [ ] **More speeds (`--speeds plus`):** the speed row on Select Option lists x0.5 x1 x1.25 x1.5 x1.75 x2 x2.5 x3 x8 and every choice fits on screen. Play at x1.25 and x1.75: arrows scroll at that speed and timing feels the same as x1.
+- [ ] **MAX2 at 179 songs:** the build boots, Select Music scrolls to the last song, it plays, and a second stage plays.
+- [ ] **5thMIX / 4thMIX PLUS with a theme:** title, Select Style, Select Music, gameplay words (READY, judgments, CLEARED/FAILED), DANGER and GAME OVER show the theme's art or colours, with no garbled sprites. Check the Result screen and, on 5thMIX, Select Character (not reached in MAME).
+- [ ] **Logo banners:** on the omnimix, songs with a logo banner (e.g. (Mucho Mambo)Sway) are not covered by the version badge.
+
 ## Results
 
 | Section | Pass/Fail | Notes or issue link |
@@ -75,6 +102,8 @@ Enter it from the menu entry, then again by booting with DIP 1 on.
 | 1. Installer menu | | |
 | 2. BOOT INSTALLED | | |
 | 3. TEST MODE | | |
+| 3a. VERIFY INSTALLED | | |
 | 4. EXTREME omnimix | | |
 | 5. Other engines | | |
 | 6. Fix games | | |
+| 7. New in `dev` | | |

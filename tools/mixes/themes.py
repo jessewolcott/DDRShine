@@ -244,6 +244,23 @@ def map_theme(src, ws, out, log=print):
         if _encode_or_restore(ws, out, name, rec, skipped) and name not in mapped:
             mapped.append(name)
             cov[screen(name)]["mapped"] += 1
+    # theme_rects.TINT: the older engines' own frames and backgrounds recoloured to the theme's colours
+    tints = theme_rects.TINT.get(mixprofile.CURRENT.id, {}) if lay != mixprofile.CURRENT.id else {}
+    tones = theme_rects.theme_tones(src) if tints else None
+    for name, rects in (tints.items() if tones else ()):
+        rec = eng.get(name)
+        if rec is None or (rects is None and name in mapped):
+            continue
+        png = os.path.join(out, rec["file"])
+        theme_rects.tint(png, tones, rects).save(png)
+        if _encode_or_restore(ws, out, name, rec, skipped):
+            if name not in mapped:
+                mapped.append(name)
+                cov[screen(name)]["mapped"] += 1
+            renamed.append(f"{name}: tinted to the theme's colours")
+        elif name in mapped:
+            mapped.remove(name)
+            cov[screen(name)]["mapped"] -= 1
     # theme_rects.PALETTE / RECOLOR: engine-only pieces (EXTREME's lime Select Option panel, the Select
     # Difficulty frame) put into the theme's colours, over whatever the passes above left there
     for table, fn in ((theme_rects.PALETTE, theme_rects.palette_swap), (theme_rects.RECOLOR, None)):

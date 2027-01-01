@@ -56,6 +56,11 @@ class Profile:
     # record flag bit for a long version (costs two stages outside event mode); 0 = the engine
     # has no such bit. Found at each engine's stage-cost check, docs/mdb.md "Long versions".
     long_flag: int = 0
+    # flash file-table entries the stock program keeps in RAM (docs/file-table.md): EXTREME's loader
+    # reads 16 sectors and counts up to 0x800, the build allows 2,047 (3,071 with filetable.py). MAX2,
+    # MAX, 5thMIX and 4thMIX PLUS read 8 sectors (16 KB) into RAM and count up to 0x400: files past
+    # the 1,024th hash are not found and the reader runs through RAM (docs/mix-max2.md).
+    file_table: int = 0x7FF
 
     @property
     def title_off(self):           # title, title_alt pointers follow the radar block
@@ -94,7 +99,7 @@ PROFILES = {
         tick_rate=75, chart_slots=("basic", "difficult", "expert"),
         audio_dir="7TH/D", movie_dir="7TH", menu_presses=8, clarity=False, template="amin",
         new_flags=0, max_records=255, max_song_id=119, max_save_index=119, max_file_size=0x6C00,
-        mp3_cap=320, max_chart_size=20416, extra_ids=range(120, 0x100), empty_charts=("challenge",),
+        mp3_cap=320, max_chart_size=20416, extra_ids=range(120, 0x100), empty_charts=("challenge",), file_table=0x400,
         # Song select is open once the highlighted id (u16) leaves 0xffff; ROULETTE is 199.
         nav=dict(DDRS_SELECTED_ADDR="800e68f6", DDRS_SELECTED_BITS="16", DDRS_COIN_AT="110",
                  DDRS_START_EVERY="3", DDRS_WAIT_SELECT="1", DDRS_RIGHT_EVERY="0.3",
@@ -108,7 +113,7 @@ PROFILES = {
         tick_rate=75, chart_slots=("basic", "difficult", "expert"),
         audio_dir="6TH/D", movie_dir="6TH", menu_presses=9, clarity=False, template="lovi",
         new_flags=0x40000, max_records=255, max_song_id=119, max_save_index=119, max_file_size=0x6400,
-        mp3_cap=320, max_chart_size=15532,
+        mp3_cap=320, max_chart_size=15532, file_table=0x400,
         nav=dict(DDRS_SELECTED_ADDR="800d4754", DDRS_SELECTED_BITS="16", DDRS_COIN_AT="110",
                  DDRS_START_EVERY="3", DDRS_WAIT_SELECT="1", DDRS_RIGHT_EVERY="0.3",
                  DDRS_RIGHT_UNTIL="400", DDRS_STATE_ADDR="800d9758", **SCENES)),
@@ -120,7 +125,7 @@ PROFILES = {
         tick_rate=75, chart_slots=("basic", "difficult", "expert"),
         audio_dir="5TH", movie_dir="5TH", menu_presses=10, clarity=False, template="abso",
         new_flags=0, max_records=129, max_song_id=122, max_save_index=122, max_file_size=0x2FA0,
-        mp3_cap=252, max_chart_size=25860, program=0x60000,
+        mp3_cap=252, max_chart_size=25860, program=0x60000, file_table=0x400,
         song_files=(("all.csq", None, None, 1), ("{c}_ta.cmt", "ta", (128, 40, 8), 1),
                     ("{c}_nm.cmt", "nm", (192, 32, 4), 1), ("{c}_bk.cmt", "bk", (320, 240, 8), 1)),
         # highlighted song: u16, 0xffff outside song select (MAME RAM dumps; docs/mix-5th.md)
@@ -133,7 +138,7 @@ PROFILES = {
         tick_rate=75, chart_slots=("basic", "difficult", "expert"),
         audio_dir="4PL", movie_dir="4PL", menu_presses=11, clarity=False, template="afro",
         new_flags=0, max_records=159, max_song_id=150, max_save_index=150, max_file_size=0x2C00,
-        mp3_cap=308, max_chart_size=22884, program=0x60000, couple_battle=True,
+        mp3_cap=308, max_chart_size=22884, program=0x60000, couple_battle=True, file_table=0x400,
         song_files=(("all.csq", None, None, 1), ("{c}_ta.cmt", "wh", (192, 55, 8), 1),
                     ("{c}_bk.cmt", "bk", (320, 240, 8), 1)),
         # highlighted song u16 (0xffff outside Select Music). SELECT GENRE opens at ~124 s with the
