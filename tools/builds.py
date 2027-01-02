@@ -373,6 +373,10 @@ def plan(items):
                 for p, (lba, size) in tree.items():
                     if p.startswith(top + "/"):
                         files[new + p[len(top):]] = ("iso", path, lba, size)
+            for p in g.get("files", []):   # files a game reads from the disc's root (Battle Mode's data)
+                if p in files:
+                    raise SystemExit(f"disc: {p} of {path} is already on the disc (from an earlier item)")
+                files[p] = ("iso", path) + tuple(tree[p])
             if renames and cdpaths.has_checksum(G) and not cdpaths.onboard_sealed(G):
                 cdpaths.reseal_onboard(G)
             missing = sorted(p for p in cdpaths.literal_paths(bytes(G))
