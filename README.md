@@ -70,6 +70,8 @@ speakers, pads and lamps.
 - **Up to 16 mixes on one DVD:** your saved builds, the SuperDisc's stock mixes, and the
   games from [DDR5thMixFix and DDR3rdMixFix](docs/projects.md#fix-games-on-a-ddrshine-disc),
   in any order.
+- **DDR SHINE Battle Mode on the disc:** the two-player party game installs from the same menu
+  ([SuperDisc](docs/superdisc.md#ddr-shine-battle-mode-on-a-disc-toolsdiscbattleimagespy)).
 - **The DDR SHINE installer menu.** The sunburst, logo and colours of the DDR SHINE BIOS boot
   screen, with a banner and info panel for each mix (engine, theme, song count).
 - **BOOT INSTALLED.** It's the menu's first entry, selected at start. Leave the cabinet on the
@@ -93,6 +95,8 @@ speakers, pads and lamps.
   tests ([app](app/README.md)).
 - **A MAME machine for DDR** (the 573 with DDR's I/O board, a flash card and a CD drive), and a
   test battery of build-and-play cases across every engine ([testing](docs/testing.md)).
+- **Marquee art:** a print-ready 27" x 26" DDR SHINE marquee (or translite) with bleed, as a vector
+  PDF and a 300 dpi TIFF, plus a Battle Mode version (`tools/marquee.py`).
 
 ## Cool stuff we can do
 
@@ -171,6 +175,8 @@ checksums and the disc builder.
   1st PASS songs unlocked on 5thMIX.
 - [DDR3rdMixFix](https://github.com/jessewolcott/DDR3rdMixFix): SSR by default, VIVID arrows,
   and every 3rd-era song on one wheel, for Korea2 and PLUS.
+- [DDRShine-BattleMode](https://github.com/jessewolcott/DDRShine-BattleMode): DDR SHINE BATTLE
+  MODE!, a two-player party game for the cabinet; it can go on a DDRShine disc.
 - [700a01](https://github.com/jessewolcott/700a01): the DDR SHINE BIOS boot screen the menu's
   look comes from.
 - DDRSN2Shine: the sister project for DDR SuperNOVA 2.

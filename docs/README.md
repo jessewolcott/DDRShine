@@ -33,7 +33,7 @@ not exercised. Addresses are for the EXTREME PRO + Clarity program unless a page
 | [movies.md](movies.md) | Background movies (`MOV/*.SBS`): format, how songs pick them, encoding new ones. `tools/disc/sbs.py`, `songmovie.py`. |
 | [file-table.md](file-table.md) | The flash file table and CD directory limits, and the patch that raises them to 3,071 files. `tools/patch/filetable.py`, `build --filetable`. |
 | [sound.md](sound.md) | Menu music (CD `E*.DAT`, the non-song mdb records), the announcer and sound effects (one SPU bank per engine on the PC card), how each engine compares, the announcer source, rate and line coverage of all 13 mixes with a voice, shared recordings, and the built `--menu-music` and `--announcer`. `tools/disc/spubank.py`, `voice_newer.py`, `voice_older.py`, `voice_early.py`. |
-| [superdisc.md](superdisc.md) | The SuperDisc installer (`PSX.EXE`): its menu table, limits, install path, how we write discs of our own, and the graphical menu with its DDR SHINE look, BOOT INSTALLED and TEST MODE (`lib/k573tools/k573/fancymenu.py`, `mdecvid.py`, Press Start 2P font). `lib/k573tools/k573/installer.py`, `isowrite.py`, `ddrshine.py disc`. |
+| [superdisc.md](superdisc.md) | The SuperDisc installer (`PSX.EXE`): its menu table, limits, install path, how we write discs of our own, and the graphical menu with its DDR SHINE look, BOOT INSTALLED and TEST MODE (`lib/k573tools/k573/fancymenu.py`, `mdecvid.py`, Press Start 2P font). `lib/k573tools/k573/installer.py`, `isowrite.py`, `ddrshine.py disc`; the installer's flash stamp and Battle Mode as an entry (`tools/disc/battleimages.py`). |
 
 ## Engines and mixes
 
@@ -130,7 +130,7 @@ Every patch checks the words it changes and has a `check` command. Stock builds 
 `ddrfs.py` (flash filesystem), `mdb.py` (music database), `csq.py`/`csq2sm.py` (charts),
 `k573mp3.py` (audio encryption), `konami_lz.py` (compression), `tim.py` (textures),
 `sbs.py`/`songmovie.py` (movies), `checksum.py` (flash checksums), `iso9660.py`/`isowrite.py`
-(ISO read and write), `installer.py` (SuperDisc menu), `smimport.py`/`smcheck.py` (StepMania
+(ISO read and write), `installer.py` (SuperDisc menu), `battleimages.py` (Battle Mode as a SuperDisc entry), `smimport.py`/`smcheck.py` (StepMania
 import), `onsets.py`/`radar.py` (chart alignment and groove radar), `map_disc.py`.
 
 ### Top level (`tools/`)
@@ -138,7 +138,7 @@ import), `onsets.py`/`radar.py` (chart alignment and groove radar), `map_disc.py
 `ddrshine.py` is the command line (`extract`, `library`, `build`, `builds`, `disc`, `test`).
 `library.py`, `builds.py`, `theme.py`, `remaster.py`, `synctest.py`, `appdata.py` and `songpool.py` (the app's
 data; `songpool.py` is the All songs tab: every song from your discs and its wheel art) sit behind it. `catalogue.py` writes the full song list (Source/catalogue.csv) and
-`wheelart.py` dumps every mix's song-wheel art and writes the Claude Design packs for new title strips ([wheelart.md](wheelart.md)). `menumusic.py` is
+`wheelart.py` dumps every mix's song-wheel art and writes the Claude Design packs for new title strips ([wheelart.md](wheelart.md)). `marquee.py` writes print-ready marquee or translite art (27" x 26" with bleed, vector PDF and TIFF), with a Battle Mode version. `menumusic.py` is
 `build --menu-music`: another mix's menu music, fitted to the preload cache. `announcer.py`:
 `build --announcer`: another mix's announcer by role, or a voice pack from the app's Voice tab; its
 role table (labels, approvals, flags, shared recordings) is `tools/mixes/announcer_roles.json`, and the
@@ -177,3 +177,11 @@ records by reviewer.
   - the "new" sort order (`unk_0a`) and the checksum file (only the test menu checks it) found ([mdb.md](mdb.md), [disc-map.md](disc-map.md));
   - the boot hang with many added songs traced to the CD directory size, which the file table patch already fixes ([file-table.md](file-table.md));
   - the 3rd-era sync drift was a rounding error in the test tool, not the charts ([mixes-older.md](mixes-older.md)).
+- **2027-01-01, 1.1:**
+  - MAX2 theme fixes: judgments, combo and the foot rating drawn from the right sprites (issues #1, #3, #4; [theme.md](theme.md));
+  - BOOT INSTALLED with DIP switch 4 on the CD starts the game after a full hardware reset (issue #2; [superdisc.md](superdisc.md));
+  - MAX, 5thMIX and 4thMIX PLUS builds over 1,024 files are refused instead of hanging ([file-table.md](file-table.md)).
+- **2027-01-01, 1.2:**
+  - DDR SHINE Battle Mode as a SuperDisc entry, and the installer's flash stamp found ([superdisc.md](superdisc.md#ddr-shine-battle-mode-on-a-disc-toolsdiscbattleimagespy));
+  - the tester SuperDisc (omnimix, 5thMIX Fix, 3rdMIX Korea2 and PLUS Fix, Battle Mode, EXTREME PRO) passed 30 MAME runs: every install, both boot paths, VERIFY, TEST MODE, overwrites;
+  - `tools/marquee.py`: print-ready marquee art.

@@ -9,6 +9,7 @@ the DDR games on it. This page says what each one is, what it shares, and how th
 | [k573tools](https://github.com/jessewolcott/k573tools) | The shared library: ISO images, the installer menu, flash checksums, the disc builder, MAME scripts. | (is it) | private |
 | [DDR5thMixFix](https://github.com/jessewolcott/DDR5thMixFix) | 5thMIX fixes: a 60 s song wheel and the 1st PASS songs unlocked. | yes, `lib/k573tools` | public |
 | [DDR3rdMixFix](https://github.com/jessewolcott/DDR3rdMixFix) | 3rdMIX Korea2 and PLUS fixes: SSR by default, VIVID, every 3rd-era song on one wheel. | yes, `lib/k573tools` | public |
+| [DDRShine-BattleMode](https://github.com/jessewolcott/DDRShine-BattleMode) | DDR SHINE BATTLE MODE!: a two-player party game of mini games for the cabinet, with its own installer disc. | no | private |
 | [700a01](https://github.com/jessewolcott/700a01) | The DDR SHINE BIOS: an animated boot screen for the 573's 700A01 BIOS, and a map of the BIOS. | no | public |
 | DDRSN2Shine | The sister project for DDR SuperNOVA 2 on Python 2 hardware (a PS2 with an I/O board). | no | private |
 
@@ -84,6 +85,11 @@ uses is renamed in the game's program, and its `checksum.dat` resealed: 5thMIX F
 next to its ISO. The `ddrshine.py disc --disc PATH.iso#N` option does the same after the
 stock mixes. A Fix game on a DDRShine disc doesn't need that repo's k573tools to be up to
 date: only its game images and folders are taken. The menu is DDRShine's.
+
+Battle Mode goes on the same way, from the small disc `tools/disc/battleimages.py` makes of its
+own (`disc:Source/discs/battle/battle-images.iso`): the SuperDisc installer overwrites the start of
+the flash, where Battle Mode's own install keeps its record. See
+[superdisc.md](superdisc.md#ddr-shine-battle-mode-on-a-disc-toolsdiscbattleimagespy).
 
 ## 700a01: the DDR SHINE BIOS
 

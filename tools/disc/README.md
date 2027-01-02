@@ -16,6 +16,8 @@ output. See `docs/disc-map.md` for the formats.
 - `voice_newer.py`, `voice_older.py`, `voice_early.py`: every other mix's announcer
   clips as PCM at the rate its game plays them (5th, 4th PLUS, EuroMIX 2; 3rd PLUS,
   3rd KOREA, EuroMIX, Solo 2000; Disney's Rave, DCT, TKD), for `tools/announcer.py`.
+- `battleimages.py`: DDR SHINE Battle Mode's disc as a SuperDisc entry (program-only
+  onboard image, its data at the disc root; `docs/superdisc.md`).
 
 ```sh
 "/c/Program Files/7-Zip/7z.exe" x -oSource/iso Source/clarity-with-stage2-cd.iso
