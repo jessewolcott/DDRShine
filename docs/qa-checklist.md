@@ -7,7 +7,7 @@ and which step it was, and add a photo or video if you can.
 **You need:**
 - a DDR cabinet with the CD drive, flash card and memory card slots in working order;
 - a DVD burned from a current `ddrshine.py disc` build: the EXTREME omnimix, stock EXTREME PRO,
-  DDR5thMixFix, DDR3rdMixFix and the test mode;
+  DDR5thMixFix, DDR3rdMixFix, DDR SHINE Battle Mode and the test mode;
 - a way to set DIP switches 1 and 4.
 
 Sections 3a and 7 need a disc built from the `dev` branch, with the omnimix built using
@@ -86,6 +86,10 @@ Enter it from the menu entry, then again by booting with DIP 1 on.
 
 - [ ] **DDR5thMixFix:** installs from the menu. The song wheel timer is 60 s, and the 1st PASS songs are unlocked.
 - [ ] **DDR3rdMixFix (Korea2 and PLUS):** installs. SSR is the default, VIVID arrows can be chosen, and every 3rd-era song is on one wheel.
+- [ ] **DDR SHINE Battle Mode:** installs with every chip OK and INSTALLATION COMPLETE (no ERROR 153). With the disc in the drive it boots with DIP 4 on and from BOOT INSTALLED, and a full 5-stage game plays for both players.
+- [ ] **Battle Mode, VERIFY INSTALLED:** says MATCH after installing it.
+- [ ] **Battle Mode's own installer** (TEST on its title): says CAN'T READ THE DISC, and Battle Mode still boots afterwards.
+- [ ] **Battle Mode over the omnimix, and the omnimix over it:** each install completes and the new game boots.
 
 ## 7. New in `dev`
 

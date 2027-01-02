@@ -56,6 +56,12 @@ The install screen shows the onboard flash chips (31M ... 27H) and `PCCARD2`, ea
 The installer copies the two images and nothing else (`tools/mixes/superdisc.py` notes). The
 game then runs from flash and reads its CD folders from the disc, which must stay in the drive.
 
+**The installer's stamp:** after writing the onboard image, the installer writes its own 24 bytes
+("G\*C36 ... JAA ...") over bytes `0x00-0x17` of the onboard flash, on every install (MAME). The BIOS
+doesn't read them: it checks the program's checksum at `0x20` and "PS-X EXE" at `0x24`. An image
+must leave `0x00-0x1f` as `0xff`, or the read-back fails with **ERROR 153, installation failed**
+(chips 31M and 27M BAD). Konami's images and our builds keep nothing there.
+
 ## Our menu: `lib/k573tools/k573/installer.py`
 
 `write_menu(exe, entries)` writes a new table and strings into freed space, then patches the
@@ -256,6 +262,35 @@ needs no compiler. To change `menu.c`:
    block.
 
 `python lib/k573tools/k573/fancymenu.py preview out.png TITLE...` renders the pictures without a disc.
+
+## DDR SHINE Battle Mode on a disc: `tools/disc/battleimages.py`
+
+[DDRShine-BattleMode](https://github.com/jessewolcott/DDRShine-BattleMode) is a bare-metal party
+game with its own installer disc. On its own, it installs with a record (`BMFL`) at byte 0 of the
+onboard flash, where the SuperDisc installer's stamp lands, so its images can't go on a SuperDisc
+as they are. `battleimages.py` makes an entry that can:
+
+```sh
+python tools/disc/battleimages.py BATTLE.ISO Source/discs/battle
+python tools/ddrshine.py disc --out Source/discs/mine/mine.iso --order build:omni \
+    disc:Source/discs/battle/battle-images.iso stock:extreme
+```
+
+- **Onboard image:** only the program. `0x00-0x1f` stay `0xff`, the BIOS checksum (BATTLE.ID's
+  `boot_crc`) is at `0x20` and `PSX.EXE` at `0x24`.
+- **Card image:** all `0xff`. Battle Mode doesn't use the card from the SuperDisc.
+- **Data:** with no record in flash, Battle Mode reads `PACKS.BIN` and `MUSIC.BIN` by name from the
+  disc's root. The entry's `.json` lists them under `files`, and `builds.py` puts a disc entry's
+  `files` at the SuperDisc's root (a name another entry already uses stops the build). So **the
+  SuperDisc must stay in the drive** to play Battle Mode, as it must for the omnimix.
+- **No `BATTLE.ID`:** the SuperDisc leaves it out, so Battle Mode's own installer (TEST on its
+  title) stops at "CAN'T READ THE DISC" before it erases anything, and Battle Mode still boots.
+- **Checks first:** the program's CRC-32 against `BATTLE.ID` and the data's CRC-32 against the
+  volume id, as Battle Mode's build records them.
+
+MAME, on the 1.2 tester disc: it installs, boots with DIP switch 4 on and from BOOT INSTALLED,
+plays its mini games, VERIFY INSTALLED says MATCH, and installing it over the omnimix (or the
+omnimix over it) works.
 
 ## MAME evidence (`Source/agents/superdisc/`)
 

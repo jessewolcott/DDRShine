@@ -132,6 +132,11 @@ python tools/ddrshine.py disc --out Source/discs/mine/mine.iso --order build:omn
 A folder that clashes with another entry's is renamed in that game's program (5thMIX Fix's
 `DAT` becomes `5TH` next to EXTREME), and its checksum is resealed.
 
+DDR SHINE Battle Mode goes on from a small disc made of its own first:
+`python tools/disc/battleimages.py BATTLE.ISO Source/discs/battle`, then
+`disc:Source/discs/battle/battle-images.iso` in `--order`
+([superdisc.md](superdisc.md#ddr-shine-battle-mode-on-a-disc-toolsdiscbattleimagespy)).
+
 That writes `mine.iso` (burn it to a DVD-R for the cabinet) and `mine.chd` (for MAME). To play
 it yourself, from the MAME folder:
 
